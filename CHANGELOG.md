@@ -1,6 +1,7 @@
 <h1 align="center">Caelus Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xi--celeritas">RC XI</a> ·
   <a href="#rc-x--fundamentum">RC X</a> ·
   <a href="#rc-ix--vox-humana">RC IX</a> ·
   <a href="#rc-viii--stabilis">RC VIII</a> ·
@@ -17,6 +18,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| RC XI | Celeritas | 12 Dec 2026 | Answers start speaking sooner |
 | RC X | Fundamentum | 12 Dec 2026 | Fixes the crash when the knowledge core answers |
 | RC IX | Vox Humana | 12 Dec 2026 | Natural Kokoro voice (George), sentence-by-sentence speech |
 | RC VIII | Stabilis | 12 Dec 2026 | Fixes the crash after an answer |
@@ -27,6 +29,14 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XI · Celeritas
+
+*12 December 2026*
+
+**Changed**
+- Answers start speaking as soon as the first sentence is written, while the knowledge core is still writing the rest, instead of after the whole answer.
+- Background voice warm-up now pauses whenever Caelus is speaking or answering, so it never delays a reply.
 
 ## RC X · Fundamentum
 

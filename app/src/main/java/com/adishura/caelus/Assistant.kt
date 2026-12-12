@@ -16,6 +16,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
@@ -142,7 +144,11 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         val lines = listOf(greeting(), "Yes, $you?", NOT_RECOGNISED.format(you), NO_INPUT.format(you)) +
             list.filter { it.hasReply }.map { reply(it) } +
             list.filter { it.hasLink }.flatMap { launchLines(it) }
-        lines.forEach { line -> speech.sentences(spoken(line)).forEach { runCatching { speech.render(it) } } }
+        for (line in lines) for (part in speech.sentences(spoken(line))) {
+            // Warm-up gives way: a reply or answer being spoken right now always comes first.
+            while (sayJob?.isActive == true || askJob?.isActive == true) delay(300)
+            runCatching { speech.render(part) }
+        }
     }
 
     private fun reply(p: Protocol) = p.reply.replace("{you}", you)
@@ -159,33 +165,10 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(mode = Mode.Speaking, line = text) }
         if (speech.ready) {
             _state.update { it.copy(thinking = true) }
-            sayJob?.cancel()
-            // Sentence by sentence: the first plays while the next is being made.
-            sayJob = viewModelScope.launch {
-                val parts = speech.sentences(spoken(text))
-                val files = Channel<File?>(Channel.UNLIMITED)
-                val maker = launch(Dispatchers.Default) {
-                    for (p in parts) files.send(runCatching { speech.render(p) }.getOrNull())
-                    files.close()
-                }
-                var played = false
-                try {
-                    for (file in files) {
-                        if (token != sayToken) return@launch
-                        _state.update { it.copy(thinking = false) }
-                        if (file == null) continue
-                        val ok = suspendCancellableCoroutine { cont ->
-                            if (!speech.play(file) { if (cont.isActive) cont.resume(true) }) cont.resume(false)
-                        }
-                        played = played || ok
-                    }
-                } finally {
-                    maker.cancel()
-                }
-                if (token != sayToken) return@launch
-                _state.update { it.copy(thinking = false) }
-                if (played) then() else main.postDelayed(then, 900)
-            }
+            val parts = Channel<String>(Channel.UNLIMITED)
+            speech.sentences(spoken(text)).forEach { parts.trySend(it) }
+            parts.close()
+            speakParts(parts, then)
             return
         }
         val t = fallback
@@ -195,6 +178,40 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             t.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
         } else {
             main.postDelayed(then, 1200)
+        }
+    }
+
+    /**
+     * Speaks sentences as they arrive on [parts]: each is made while the one before plays, so speech
+     * starts as soon as the first sentence is ready (for answers, even before the model has finished).
+     */
+    private fun speakParts(parts: ReceiveChannel<String>, then: () -> Unit) {
+        val token = ++sayToken
+        speech.stop()
+        sayJob?.cancel()
+        sayJob = viewModelScope.launch {
+            val files = Channel<File?>(Channel.UNLIMITED)
+            val maker = launch(Dispatchers.Default) {
+                for (p in parts) files.send(runCatching { speech.render(p) }.getOrNull())
+                files.close()
+            }
+            var played = false
+            try {
+                for (file in files) {
+                    if (token != sayToken) return@launch
+                    if (file == null) continue
+                    _state.update { it.copy(thinking = false, mode = Mode.Speaking) }
+                    val ok = suspendCancellableCoroutine { cont ->
+                        if (!speech.play(file) { if (cont.isActive) cont.resume(true) }) cont.resume(false)
+                    }
+                    played = played || ok
+                }
+            } finally {
+                maker.cancel()
+            }
+            if (token != sayToken) return@launch
+            _state.update { it.copy(thinking = false) }
+            if (played) then() else main.postDelayed(then, 900)
         }
     }
 
@@ -523,25 +540,46 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(mode = Mode.Thinking, question = q, answer = "", line = "Analysing…", heard = q) }
         askJob = viewModelScope.launch {
             var raw = ""
+            // Finished sentences go to the voice while the model is still writing the rest.
+            val stream = speech.ready
+            val parts = Channel<String>(Channel.UNLIMITED)
+            var sent = 0
+            fun feed(final: Boolean) {
+                if (!stream) return
+                val all = speech.sentences(Brain.forSpeech(raw, sentences = MAX_SPOKEN))
+                val done = if (final) all else all.dropLast(1) // the last piece may be unfinished
+                while (sent < done.size) {
+                    parts.trySend(spoken(done[sent]))
+                    if (sent == 0) speakParts(parts) { idle() }
+                    sent++
+                }
+            }
             try {
                 brain.ask(q, you).flowOn(Dispatchers.Default).collect { s ->
                     raw = s
-                    _state.update { it.copy(answer = Brain.forSpeech(s, sentences = 99)) }
+                    val shown = Brain.forSpeech(s, sentences = 99)
+                    _state.update { it.copy(answer = shown, line = if (it.mode == Mode.Speaking) shown else it.line) }
+                    feed(final = false)
                 }
             } catch (e: CancellationException) {
+                parts.close()
                 throw e
             } catch (e: Throwable) {
                 if (raw.isBlank()) {
+                    parts.close()
                     _state.update { it.copy(answer = "") }
+                    askJob = null
                     say("My knowledge core reported a fault, $you.")
                     return@launch
                 }
             }
             val shown = Brain.forSpeech(raw, sentences = 99)
-            val spokenAnswer = Brain.forSpeech(raw).ifBlank { "I have no answer to that, $you." }
-            _state.update { it.copy(answer = shown.ifBlank { spokenAnswer }) }
+            val spokenAnswer = Brain.forSpeech(raw, sentences = MAX_SPOKEN).ifBlank { "I have no answer to that, $you." }
+            _state.update { it.copy(answer = shown.ifBlank { spokenAnswer }, line = shown.ifBlank { spokenAnswer }) }
+            feed(final = true)
+            parts.close()
             askJob = null
-            say(spokenAnswer)
+            if (sent == 0) say(spokenAnswer)
         }
     }
 
@@ -557,6 +595,8 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     companion object {
         const val LISTEN_MS = 7000
         const val QUESTION_MS = 10000
+        /** Most sentences of an answer that are read aloud (all are shown). */
+        const val MAX_SPOKEN = 4
         const val CRASH_LOG = "last_crash.txt"
 
         /** Saves the error behind an app crash (first lines of the stack trace) so the next start can show it. */
