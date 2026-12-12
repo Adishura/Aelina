@@ -77,16 +77,16 @@ class ProtocolStore(context: Context) {
         get() = prefs.getLong("last_crash_seen", 0L)
         set(v) { prefs.edit().putLong("last_crash_seen", v).apply() }
 
-    /** Lines typed on the Speak screen, newest first. */
+    /** Lines typed on the Speak screen, newest first. Only the last few are kept, so the list stays tidy. */
     var spoken: List<String>
         get() = prefs.getString("spoken", null)?.let { raw ->
             runCatching { JSONArray(raw).let { a -> (0 until a.length()).map { a.getString(it) } } }.getOrNull()
-        }.orEmpty()
+        }.orEmpty().take(MAX_SPOKEN)
         set(v) { prefs.edit().putString("spoken", JSONArray(v.take(MAX_SPOKEN)).toString()).apply() }
 
     companion object {
         const val MAX = 50
-        const val MAX_SPOKEN = 20
+        const val MAX_SPOKEN = 6
         // A fresh list: nothing from earlier versions is carried over.
         private const val KEY = "protocols_v2"
 

@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xvii--brevis">RC XVII</a> ·
   <a href="#rc-xvi--nomen">RC XVI</a> ·
   <a href="#rc-xv--subtilis">RC XV</a> ·
   <a href="#rc-xiv--glacies">RC XIV</a> ·
@@ -23,6 +24,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| RC XVII | Brevis | 12 Dec 2026 | Speak history keeps only the last 6 lines |
 | RC XVI | Nomen | 12 Dec 2026 | Shows the real model name; Gemma 4 E2B setup; roomier answers on phones |
 | RC XV | Subtilis | 12 Dec 2026 | Finer core, corner readouts, calmer motion |
 | RC XIV | Glacies | 12 Dec 2026 | Listening turns the HUD ice blue |
@@ -39,6 +41,13 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XVII · Brevis
+
+*12 December 2026*
+
+**Changed**
+- The Speak screen's RECENT list keeps only the last 6 lines (was 20); older lines drop off automatically to avoid clutter. Existing longer lists are trimmed on the next start.
 
 ## RC XVI · Nomen
 
