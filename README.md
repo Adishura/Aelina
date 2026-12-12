@@ -14,6 +14,7 @@
   <a href="#features">Features</a> ·
   <a href="#controls">Controls</a> ·
   <a href="#knowledge-core-setup">Knowledge core</a> ·
+  <a href="#gauntlet-concept">Gauntlet</a> ·
   <a href="#technology">Technology</a> ·
   <a href="#credits">Credits</a> ·
   <a href="#releases">Releases</a> ·
@@ -78,6 +79,31 @@ The language model is about 2.5 GB, so it is not inside the APK. Set it up once 
 2. Open Aelina → Ask → LOAD MODEL FILE and pick it. Aelina copies it in and loads it (about 20 seconds).
 
 The downloaded copy can then be deleted. Other `.litertlm` models also work (Gemma 3 1B is smaller and faster, but weaker); the Ask screen shows which one is installed. The knowledge core needs a 64-bit ARM processor and about 2 GB of free memory. A small model can state a wrong fact confidently: treat answers as quick explanations, not a reference.
+
+## Gauntlet (concept)
+
+<p align="center">
+  <img src="assets/gauntlet_concept.jpg" alt="Aelina Gauntlet: design and circuit concept" width="100%">
+</p>
+
+A conceptual overview of a wearable controller for Aelina. A button on the wrist wakes Aelina over Bluetooth, so the teacher can trigger it from anywhere in the room; a clip-on wireless mic carries the voice to the panel. The render is a concept illustration: the built version will look simpler.
+
+| Part | Role |
+|:--|:--|
+| ESP32 dev board (WROOM-32) | Acts as a Bluetooth keyboard: the Listen button sends Space, which Aelina treats as a tap on the core |
+| Tactile button (GPIO 27 to GND, internal pull-up) | Listen trigger |
+| 0.96" OLED, SSD1306 (I²C: SDA GPIO 21, SCL GPIO 22) | Status: connection, battery, mode |
+| Li-Po 3.7 V, 1000–2000 mAh | Power for a teaching day |
+| TP4056 module with battery protection | USB charging of the Li-Po |
+| 3.3 V low-dropout regulator, 500 mA or more (AP2112K-3.3 or ME6211) | Powers the ESP32 from the Li-Po |
+| Clip-on wireless mic with USB-C receiver | Carries the voice to the panel; separate from the ESP32 |
+
+**Wiring notes**
+
+- The ESP32 never takes the Li-Po directly: a full cell is 4.2 V and the ESP32 is rated to 3.6 V. Wire TP4056 OUT+ / OUT− to the regulator, and the regulator's 3.3 V to the board's 3V3 pin. Do not use an adjustable buck converter.
+- Choose a regulator rated for at least 500 mA: the ESP32 draws short bursts of that while Bluetooth transmits.
+- Unplug the battery before connecting USB to the ESP32 board.
+- The link is one-way (gauntlet to panel). Lighting the gauntlet blue while Aelina listens would need a return Bluetooth link from the app; this is not built yet.
 
 ## Technology
 
