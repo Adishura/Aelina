@@ -70,6 +70,19 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
     fun panelTapFlare() = shot("panel_tap", ready, tap = true)
 
+    /** The core on its own, for the README banner (assets/banner.png is composed from it). */
+    @Test @Config(qualifiers = "w440dp-h440dp-land-xhdpi")
+    fun bannerCore() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            Box(Modifier.background(Night).padding(20.dp)) {
+                Core(Mode.Idle, 0, Modifier.size(400.dp))
+            }
+        }
+        compose.mainClock.advanceTimeBy(5200)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/banner_core.png")
+    }
+
     @Test @Config(qualifiers = "w600dp-h300dp-land-mdpi")
     fun icon() {
         compose.setContent {
