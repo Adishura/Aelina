@@ -38,7 +38,7 @@
 
 **Notes**
 - New lines take a moment longer to start than before; lines Caelus has said once are instant.
-- The APK is larger (about 205 MB).
+- The APK is larger (about 160 MB).
 
 ## RC VIII · Stabilis
 
