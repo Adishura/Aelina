@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xiv--glacies">RC XIV</a> ·
   <a href="#rc-xiii--purgatio">RC XIII</a> ·
   <a href="#rc-xii--aelina">RC XII</a> ·
   <a href="#rc-xi--celeritas">RC XI</a> ·
@@ -20,6 +21,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| RC XIV | Glacies | 12 Dec 2026 | Listening turns the HUD ice blue |
 | RC XIII | Purgatio | 12 Dec 2026 | Code cleanup, tighter R8, 64-bit only, smaller APK |
 | RC XII | Aelina | 12 Dec 2026 | Renamed from Caelus; fast British female voice Jenny |
 | RC XI | Celeritas | 12 Dec 2026 | Answers start speaking sooner |
@@ -33,6 +35,13 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XIV · Glacies
+
+*12 December 2026*
+
+**Changed**
+- Listening: the core, its rings, the background and the transcript frame fade from gold to ice blue and back, instead of a cyan centre inside orange rings. The warm glow is dimmed while listening, so the colours never mix into brown.
 
 ## RC XIII · Purgatio
 

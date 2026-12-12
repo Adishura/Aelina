@@ -76,6 +76,23 @@ val Night = Color(0xFF070504)
 val Cyan = Color(0xFF5FE3FF)
 /** Arc-reactor blue for listening. */
 val Reactor = Color(0xFF8FE9FF)
+
+// Listening palette: while Aelina listens the whole HUD fades from gold to ice blue (and back).
+val IceGold = Color(0xFF7FD6F5)
+val IceOrange = Color(0xFF2B9BD6)
+val IceEmber = Color(0xFF1F6FA8)
+val IcePale = Color(0xFFE6FAFF)
+
+/** Gold → ice blue as [cool] goes 0 → 1. */
+private fun cooled(warm: Color, ice: Color, cool: Float) = lerp(warm, ice, cool)
+
+/** 0 normally, 1 while listening; animated so the colours glide rather than jump. */
+@Composable
+fun rememberCool(mode: Mode): Float {
+    val listening = mode == Mode.Listening || mode == Mode.Teaching
+    val v by animateFloatAsState(if (listening) 1f else 0f, tween(650, easing = FastOutSlowInEasing), label = "cool")
+    return v
+}
 /** Hot-rod red for the tap flare. */
 val HotRod = Color(0xFFE0262E)
 
@@ -98,11 +115,17 @@ val Mono = FontFamily.Monospace
 fun Shell(state: CaelusState, tab: Tab, onTab: (Tab) -> Unit, content: @Composable (wide: Boolean) -> Unit) {
     val t = rememberInfiniteTransition(label = "shell")
     val drift by t.animateFloat(0f, 360f, infiniteRepeatable(tween(60000, easing = LinearEasing)), label = "drift")
+    val cool = rememberCool(state.mode)
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.radialGradient(listOf(Color(0xFF2A1208), Color(0xFF110A06), Night), radius = 1600f))
-            .drawBehind { backdrop(drift) },
+            .background(
+                Brush.radialGradient(
+                    listOf(lerp(Color(0xFF2A1208), Color(0xFF081A2A), cool), lerp(Color(0xFF110A06), Color(0xFF060D16), cool), lerp(Night, Color(0xFF03060A), cool)),
+                    radius = 1600f,
+                ),
+            )
+            .drawBehind { backdrop(drift, cool) },
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp)) {
             val wide = maxWidth > maxHeight * 1.15f
@@ -243,18 +266,19 @@ private fun CoreArea(state: CaelusState, onListen: () -> Unit, modifier: Modifie
 
 @Composable
 fun Transcript(state: CaelusState) {
+    val cool = rememberCool(state.mode)
     Column(
-        Modifier.fillMaxWidth().drawBehind { corners(Gold.copy(alpha = 0.7f), 14.dp.toPx(), 1.5.dp.toPx()) }.padding(horizontal = 20.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().drawBehind { corners(cooled(Gold, IceGold, cool).copy(alpha = 0.7f), 14.dp.toPx(), 1.5.dp.toPx()) }.padding(horizontal = 20.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            state.line, color = Pale, fontSize = 24.sp, fontWeight = FontWeight.Light, textAlign = TextAlign.Center,
+            state.line, color = cooled(Pale, IcePale, cool), fontSize = 24.sp, fontWeight = FontWeight.Light, textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 1000.dp),
         )
         Spacer(Modifier.height(4.dp))
         Text(
             if (state.heard.isNotBlank()) "INPUT  ›  “${state.heard.uppercase()}”" else hint(state),
-            color = if (state.heard.isNotBlank()) Gold else Dim, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 2.sp,
+            color = if (state.heard.isNotBlank()) cooled(Gold, IceGold, cool) else Dim, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 2.sp,
             textAlign = TextAlign.Center,
         )
     }
@@ -314,7 +338,7 @@ fun DrawScope.corners(color: Color, len: Float, w: Float) {
 }
 
 /** Faint grid, tilted orbit ellipses and scattered readouts behind everything. */
-fun DrawScope.backdrop(drift: Float) {
+fun DrawScope.backdrop(drift: Float, cool: Float = 0f) {
     val step = 48.dp.toPx()
     var x = 0f
     while (x < size.width) { drawLine(Line.copy(alpha = 0.18f), Offset(x, 0f), Offset(x, size.height), 1f); x += step }
@@ -326,7 +350,7 @@ fun DrawScope.backdrop(drift: Float) {
         val w = size.width * rx / 2
         val h = size.height * ry
         rotate(tilt, c) {
-            drawOval(Orange.copy(alpha = 0.14f), Offset(c.x - w, c.y - h / 2), Size(w * 2, h), style = Stroke(1.2f, pathEffect = dash))
+            drawOval(cooled(Orange, IceOrange, cool).copy(alpha = 0.14f), Offset(c.x - w, c.y - h / 2), Size(w * 2, h), style = Stroke(1.2f, pathEffect = dash))
         }
     }
 }
@@ -387,6 +411,10 @@ internal fun Core(mode: Mode, taps: Int, modifier: Modifier) {
     val listening = mode == Mode.Listening || mode == Mode.Teaching
     val active = listening || mode == Mode.Speaking || mode == Mode.Thinking
     val energy by animateFloatAsState(if (active) 1f else 0f, tween(500), label = "energy")
+    val cool = rememberCool(mode)
+    val gold = cooled(Gold, IceGold, cool)
+    val orange = cooled(Orange, IceOrange, cool)
+    val ember = cooled(Ember, IceEmber, cool)
     val t = rememberInfiniteTransition(label = "core")
     val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(30000, easing = LinearEasing)), label = "spin")
     val pulse by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "pulse")
@@ -406,7 +434,7 @@ internal fun Core(mode: Mode, taps: Int, modifier: Modifier) {
     val flaring = taps > 0 && f < 1f
     val heat = if (flaring) (1f - f) else 0f
     // Listening: cool reactor blue. Otherwise gold, warmed toward red by the flare.
-    val inner = if (listening) Reactor else lerp(Gold, HotRod, heat * 0.85f)
+    val inner = lerp(lerp(Gold, HotRod, heat * 0.85f), Reactor, cool)
 
     Canvas(modifier) {
         val c = center
@@ -416,22 +444,23 @@ internal fun Core(mode: Mode, taps: Int, modifier: Modifier) {
         fun stage(start: Float) = ((b - start) / (1f - start).coerceAtLeast(0.01f) * 1.6f).coerceIn(0f, 1f)
 
         // Outer glow.
-        drawCircle(Brush.radialGradient(listOf(Orange.copy(alpha = 0.22f + 0.12f * energy), Color.Transparent), c, r), r, c)
+        // Kept low while listening so blue never mixes with warm haze into a muddy brown.
+        drawCircle(Brush.radialGradient(listOf(orange.copy(alpha = (0.22f + 0.12f * energy) * (1f - 0.45f * cool)), Color.Transparent), c, r), r, c)
 
         // Crosshair lines through the centre.
-        drawLine(Gold.copy(alpha = 0.18f), Offset(c.x - r, c.y), Offset(c.x - r * 0.62f, c.y), px)
-        drawLine(Gold.copy(alpha = 0.18f), Offset(c.x + r * 0.62f, c.y), Offset(c.x + r, c.y), px)
-        drawLine(Gold.copy(alpha = 0.18f), Offset(c.x, c.y - r), Offset(c.x, c.y - r * 0.62f), px)
-        drawLine(Gold.copy(alpha = 0.18f), Offset(c.x, c.y + r * 0.62f), Offset(c.x, c.y + r), px)
+        drawLine(gold.copy(alpha = 0.18f), Offset(c.x - r, c.y), Offset(c.x - r * 0.62f, c.y), px)
+        drawLine(gold.copy(alpha = 0.18f), Offset(c.x + r * 0.62f, c.y), Offset(c.x + r, c.y), px)
+        drawLine(gold.copy(alpha = 0.18f), Offset(c.x, c.y - r), Offset(c.x, c.y - r * 0.62f), px)
+        drawLine(gold.copy(alpha = 0.18f), Offset(c.x, c.y + r * 0.62f), Offset(c.x, c.y + r), px)
 
         val s1 = stage(0.45f); val s2 = stage(0.30f); val s3 = stage(0.15f); val s4 = stage(0f)
-        ticks(c, r * 0.97f, (120 * s1).toInt(), Gold.copy(alpha = 0.35f * s1), spin * 0.2f, every = 10)
-        arcs(c, r * 0.90f, Orange.copy(alpha = 0.75f * s1), 2.5f * px, spin - 90f * (1 - s1), listOf(10f to 60f * s1, 95f to 18f * s1, 130f to 85f * s1, 240f to 30f * s1, 290f to 50f * s1))
-        arcs(c, r * 0.83f, Gold.copy(alpha = 0.35f * s2), 1f * px, -spin * 0.6f, listOf(0f to 170f * s2, 190f to 150f * s2))
-        ticks(c, r * 0.78f, (60 * s2).toInt(), lerp(Ember, HotRod, heat).copy(alpha = 0.55f * s2 + 0.4f * heat), -spin * (0.8f + 2f * energy + 6f * heat), every = 5)
-        arcs(c, r * 0.70f, lerp(Gold, HotRod, heat * 0.7f).copy(alpha = 0.9f * s3), 5f * px, spin * (1.5f + 4f * energy + 10f * heat), listOf(0f to 40f * s3, 60f to 12f * s3, 120f to 40f * s3, 180f to 12f * s3, 240f to 40f * s3, 300f to 12f * s3))
-        drawCircle(Gold.copy(alpha = 0.25f * s3), r * 0.62f, c, style = Stroke(px))
-        arcs(c, r * 0.55f, Orange.copy(alpha = 0.55f * s4), 1.5f * px, -spin * (2f + 6f * energy), listOf(30f to 100f * s4, 210f to 100f * s4))
+        ticks(c, r * 0.97f, (120 * s1).toInt(), gold.copy(alpha = 0.35f * s1), spin * 0.2f, every = 10)
+        arcs(c, r * 0.90f, orange.copy(alpha = 0.75f * s1), 2.5f * px, spin - 90f * (1 - s1), listOf(10f to 60f * s1, 95f to 18f * s1, 130f to 85f * s1, 240f to 30f * s1, 290f to 50f * s1))
+        arcs(c, r * 0.83f, gold.copy(alpha = 0.35f * s2), 1f * px, -spin * 0.6f, listOf(0f to 170f * s2, 190f to 150f * s2))
+        ticks(c, r * 0.78f, (60 * s2).toInt(), lerp(ember, HotRod, heat).copy(alpha = 0.55f * s2 + 0.4f * heat), -spin * (0.8f + 2f * energy + 6f * heat), every = 5)
+        arcs(c, r * 0.70f, lerp(gold, HotRod, heat * 0.7f).copy(alpha = 0.9f * s3), 5f * px, spin * (1.5f + 4f * energy + 10f * heat), listOf(0f to 40f * s3, 60f to 12f * s3, 120f to 40f * s3, 180f to 12f * s3, 240f to 40f * s3, 300f to 12f * s3))
+        drawCircle(gold.copy(alpha = 0.25f * s3), r * 0.62f, c, style = Stroke(px))
+        arcs(c, r * 0.55f, orange.copy(alpha = 0.55f * s4), 1.5f * px, -spin * (2f + 6f * energy), listOf(30f to 100f * s4, 210f to 100f * s4))
 
         // Tap flare: hot-rod red and gold rings racing outward.
         if (flaring) {
@@ -452,7 +481,7 @@ internal fun Core(mode: Mode, taps: Int, modifier: Modifier) {
         drawCircle(inner.copy(alpha = 0.5f), ring * 0.86f, c, style = Stroke(1.5f * px))
         segments(c, ring * 0.72f, inner, 10, spin * 3f, 5f * px)
         val core = ring * 0.42f
-        drawCircle(Brush.radialGradient(listOf(Color.White, if (listening) Color(0xFFDDF8FF) else Pale, inner.copy(alpha = 0.3f)), c, core), core * (0.3f + 0.7f * s4), c)
+        drawCircle(Brush.radialGradient(listOf(Color.White, cooled(Pale, IcePale, cool), inner.copy(alpha = 0.3f)), c, core), core * (0.3f + 0.7f * s4), c)
 
         if (energy > 0.01f) {
             // Voice bars around the inner ring while listening or speaking.

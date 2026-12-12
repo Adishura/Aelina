@@ -146,6 +146,7 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 
 | Release | Title | Date |
 |:--|:--|:--|
+| [RC XIV](CHANGELOG.md#rc-xiv--glacies) | Glacies | 12 Dec 2026 |
 | [RC XIII](CHANGELOG.md#rc-xiii--purgatio) | Purgatio | 12 Dec 2026 |
 | [RC XII](CHANGELOG.md#rc-xii--aelina) | Aelina | 12 Dec 2026 |
 | [RC XI](CHANGELOG.md#rc-xi--celeritas) | Celeritas | 12 Dec 2026 |
