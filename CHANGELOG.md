@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xv--subtilis">RC XV</a> ·
   <a href="#rc-xiv--glacies">RC XIV</a> ·
   <a href="#rc-xiii--purgatio">RC XIII</a> ·
   <a href="#rc-xii--aelina">RC XII</a> ·
@@ -21,6 +22,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| RC XV | Subtilis | 12 Dec 2026 | Finer core, corner readouts, calmer motion |
 | RC XIV | Glacies | 12 Dec 2026 | Listening turns the HUD ice blue |
 | RC XIII | Purgatio | 12 Dec 2026 | Code cleanup, tighter R8, 64-bit only, smaller APK |
 | RC XII | Aelina | 12 Dec 2026 | Renamed from Caelus; fast British female voice Jenny |
@@ -35,6 +37,17 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XV · Subtilis
+
+*12 December 2026*
+
+**Changed**
+- Core rings drawn about a third thinner for a finer, more precise look.
+- Rings turn about 40% slower, and react more gently while Aelina speaks.
+
+**Added**
+- Four corner readouts around the core with leader lines: live time, state, knowledge core and voice. They turn ice blue with the rest of the core while listening.
 
 ## RC XIV · Glacies
 

@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -54,6 +55,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -253,9 +257,17 @@ private fun CoreArea(state: CaelusState, onListen: () -> Unit, modifier: Modifie
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val side: Dp = (min(maxWidth.value, maxHeight.value) * 0.94f).dp
         var taps by remember { mutableIntStateOf(0) }
+        // Live clock for the corner readout.
+        val clock by produceState(now()) { while (true) { value = now(); kotlinx.coroutines.delay(1000) } }
         Core(
             mode = state.mode,
             taps = taps,
+            readouts = listOf(
+                "TIME" to clock,
+                "STATE" to statusLabel(state.mode),
+                "KNOWLEDGE" to knowledgeLabel(state.knowledge),
+                "VOICE" to if (state.voiceReady) "JENNY" else "--",
+            ),
             modifier = Modifier
                 .size(side)
                 .clickable(remember { MutableInteractionSource() }, indication = null) { taps++; onListen() },
@@ -407,7 +419,7 @@ private fun hint(s: CaelusState) = when {
  * speeds. Listening turns the inner ring cyan and spins everything up; speaking makes it pulse.
  */
 @Composable
-internal fun Core(mode: Mode, taps: Int, modifier: Modifier) {
+internal fun Core(mode: Mode, taps: Int, modifier: Modifier, readouts: List<Pair<String, String>> = emptyList()) {
     val listening = mode == Mode.Listening || mode == Mode.Teaching
     val active = listening || mode == Mode.Speaking || mode == Mode.Thinking
     val energy by animateFloatAsState(if (active) 1f else 0f, tween(500), label = "energy")
@@ -415,8 +427,9 @@ internal fun Core(mode: Mode, taps: Int, modifier: Modifier) {
     val gold = cooled(Gold, IceGold, cool)
     val orange = cooled(Orange, IceOrange, cool)
     val ember = cooled(Ember, IceEmber, cool)
+    val measurer = rememberTextMeasurer()
     val t = rememberInfiniteTransition(label = "core")
-    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(30000, easing = LinearEasing)), label = "spin")
+    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(48000, easing = LinearEasing)), label = "spin")
     val pulse by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "pulse")
 
     // Opening the app: the rings draw themselves in, one after another.
@@ -455,10 +468,10 @@ internal fun Core(mode: Mode, taps: Int, modifier: Modifier) {
 
         val s1 = stage(0.45f); val s2 = stage(0.30f); val s3 = stage(0.15f); val s4 = stage(0f)
         ticks(c, r * 0.97f, (120 * s1).toInt(), gold.copy(alpha = 0.35f * s1), spin * 0.2f, every = 10)
-        arcs(c, r * 0.90f, orange.copy(alpha = 0.75f * s1), 2.5f * px, spin - 90f * (1 - s1), listOf(10f to 60f * s1, 95f to 18f * s1, 130f to 85f * s1, 240f to 30f * s1, 290f to 50f * s1))
+        arcs(c, r * 0.90f, orange.copy(alpha = 0.75f * s1), 1.6f * px, spin - 90f * (1 - s1), listOf(10f to 60f * s1, 95f to 18f * s1, 130f to 85f * s1, 240f to 30f * s1, 290f to 50f * s1))
         arcs(c, r * 0.83f, gold.copy(alpha = 0.35f * s2), 1f * px, -spin * 0.6f, listOf(0f to 170f * s2, 190f to 150f * s2))
         ticks(c, r * 0.78f, (60 * s2).toInt(), lerp(ember, HotRod, heat).copy(alpha = 0.55f * s2 + 0.4f * heat), -spin * (0.8f + 2f * energy + 6f * heat), every = 5)
-        arcs(c, r * 0.70f, lerp(gold, HotRod, heat * 0.7f).copy(alpha = 0.9f * s3), 5f * px, spin * (1.5f + 4f * energy + 10f * heat), listOf(0f to 40f * s3, 60f to 12f * s3, 120f to 40f * s3, 180f to 12f * s3, 240f to 40f * s3, 300f to 12f * s3))
+        arcs(c, r * 0.70f, lerp(gold, HotRod, heat * 0.7f).copy(alpha = 0.9f * s3), 3.5f * px, spin * (1.2f + 3f * energy + 10f * heat), listOf(0f to 40f * s3, 60f to 12f * s3, 120f to 40f * s3, 180f to 12f * s3, 240f to 40f * s3, 300f to 12f * s3))
         drawCircle(gold.copy(alpha = 0.25f * s3), r * 0.62f, c, style = Stroke(px))
         arcs(c, r * 0.55f, orange.copy(alpha = 0.55f * s4), 1.5f * px, -spin * (2f + 6f * energy), listOf(30f to 100f * s4, 210f to 100f * s4))
 
@@ -477,9 +490,9 @@ internal fun Core(mode: Mode, taps: Int, modifier: Modifier) {
         // Inner ring and lit centre.
         val ring = r * (0.40f + 0.02f * pulse * (0.3f + energy) + 0.05f * heat) * (0.6f + 0.4f * s4)
         drawCircle(Brush.radialGradient(listOf(inner.copy(alpha = 0.55f), Color.Transparent), c, ring * 1.5f), ring * 1.5f, c)
-        drawCircle(inner, ring, c, style = Stroke(6f * px))
+        drawCircle(inner, ring, c, style = Stroke(4f * px))
         drawCircle(inner.copy(alpha = 0.5f), ring * 0.86f, c, style = Stroke(1.5f * px))
-        segments(c, ring * 0.72f, inner, 10, spin * 3f, 5f * px)
+        segments(c, ring * 0.72f, inner, 10, spin * 2.2f, 3.5f * px)
         val core = ring * 0.42f
         drawCircle(Brush.radialGradient(listOf(Color.White, cooled(Pale, IcePale, cool), inner.copy(alpha = 0.3f)), c, core), core * (0.3f + 0.7f * s4), c)
 
@@ -495,12 +508,36 @@ internal fun Core(mode: Mode, taps: Int, modifier: Modifier) {
                     inner.copy(alpha = 0.8f),
                     Offset(c.x + r0 * cos(a).toFloat(), c.y + r0 * sin(a).toFloat()),
                     Offset(c.x + (r0 + len) * cos(a).toFloat(), c.y + (r0 + len) * sin(a).toFloat()),
-                    2.5f * px, StrokeCap.Round,
+                    1.8f * px, StrokeCap.Round,
                 )
             }
         }
+
+        // Corner readouts with thin leader lines to the outer ring, like callouts on a schematic.
+        val label = TextStyle(color = gold.copy(alpha = 0.55f * s1), fontFamily = Mono, fontSize = 9.sp, letterSpacing = 1.5.sp)
+        val value = TextStyle(color = cooled(Pale, IcePale, cool).copy(alpha = 0.9f * s1), fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.5.sp)
+        readouts.take(4).forEachIndexed { i, (name, v) ->
+            val left = i % 2 == 0
+            val top = i < 2
+            val sx = if (left) -1f else 1f
+            val sy = if (top) -1f else 1f
+            val ring45 = Offset(c.x + sx * r * 0.70f, c.y + sy * r * 0.70f)
+            val elbow = Offset(c.x + sx * r * 0.80f, c.y + sy * r * 0.80f)
+            val end = Offset(c.x + sx * r * 0.98f, elbow.y)
+            drawLine(gold.copy(alpha = 0.35f * s1), ring45, elbow, px)
+            drawLine(gold.copy(alpha = 0.35f * s1), elbow, end, px)
+            drawCircle(gold.copy(alpha = 0.7f * s1), 1.8f * px, ring45)
+            val a = measurer.measure(name, label)
+            val b = measurer.measure(v, value)
+            val x = if (left) end.x else end.x - maxOf(a.size.width, b.size.width)
+            val y = if (top) elbow.y - a.size.height - b.size.height - 3f * px else elbow.y + 3f * px
+            drawText(a, topLeft = Offset(if (left) x else end.x - a.size.width, y))
+            drawText(b, topLeft = Offset(if (left) x else end.x - b.size.width, y + a.size.height))
+        }
     }
 }
+
+private fun now(): String = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.UK).format(java.util.Date())
 
 private fun DrawScope.arcs(c: Offset, radius: Float, color: Color, width: Float, angle: Float, segs: List<Pair<Float, Float>>) {
     rotate(angle, c) {
