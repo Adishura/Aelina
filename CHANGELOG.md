@@ -1,0 +1,88 @@
+<h1 align="center">Caelus Changelog</h1>
+
+<p align="center">
+  <a href="#rc-vi--tabula">RC VI</a> ·
+  <a href="#rc-v--fresh">RC V</a> ·
+  <a href="#rc-iv--nexus">RC IV</a> ·
+  <a href="#rc-iii--timbre">RC III</a> ·
+  <a href="#rc-ii--herald">RC II</a> ·
+  <a href="#rc-i--ignition">RC I</a>
+</p>
+
+## Release Summary
+
+| Release | Title | Date | Focus |
+|---|---|---|---|
+| RC VI | Tabula | 12 Dec 2026 | Own repository, Blend 1 voice, cleanup, smaller APK |
+| RC V | Fresh | 12 Dec 2026 | Starts with an empty protocol list |
+| RC IV | Nexus | 12 Dec 2026 | On-device voice, Speak, Protocols, new icon |
+| RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
+| RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
+| RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC VI · Tabula
+
+*12 December 2026*
+
+**Changed**
+- Voice now uses the **Blend 1 (light)** sound: mostly human with a slight digital edge, matched to the chosen sample within 0.4 dB.
+- Calmer, steadier delivery, as in Blend 1.
+- Caelus's own lines now sound like a system addressing its operator, for example "Command not recognised, sir." and "No input detected, sir."
+- Smaller APK: native libraries are compressed and the Play dependency list is left out.
+- Speech models are downloaded and checked by SHA-256 at build time instead of being stored in git.
+- License is now GPL 3.0, as required by espeak-ng.
+
+**Fixed**
+- **Rough, hoarse voice** in RC IV and RC V. The compressor reacted to every vocal pulse; it now measures loudness over 10 ms and smooths its gain. Added roughness fell from 0.068 to 0.003.
+
+**Added**
+- Own repository with README, changelog, build workflow and tests.
+
+## RC V · Fresh
+
+*12 December 2026*
+
+**Changed**
+- Starts with an empty protocol list (one example reply). Nothing from earlier versions is carried over.
+
+## RC IV · Nexus
+
+*12 December 2026*
+
+**Added**
+- **On-device voice**: Caelus can say anything, including new names and any "Caelus calls me" name.
+- **Speak** screen: type a line and Caelus says it; last 20 lines kept.
+- **Protocols**: up to 50 phrases, each a reply, a link, or both, with Teach my voice, Hear reply and Test.
+- MD3 adaptive icon with a themed one-colour version.
+- Boot sequence: rings draw in while systems load.
+- Tapping the core sends out a red and gold flare; listening turns it reactor blue.
+
+## RC III · Timbre
+
+*12 December 2026*
+
+**Changed**
+- Film-style AI voice processing, tone matched to a reference clip.
+- "Caelus" pronounced "KAY-lus".
+
+## RC II · Herald
+
+*12 December 2026*
+
+**Added**
+- Startup line: "Caelus at your service. Importing all preferences to home interface."
+- "What do you say?" reply.
+- Three launch lines, picked at random.
+
+## RC I · Ignition
+
+*12 December 2026*
+
+**Added**
+- Renamed to Caelus, with its own app ID.
+- Greetings by the time of day, including late night.
+- Saying "Caelus" before a command works.
+
+<p align="center">
+  <sub><a href="README.md">README</a> · <a href="https://github.com/Adishura/Caelus/releases">Releases</a></sub>
+</p>

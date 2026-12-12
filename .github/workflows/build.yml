@@ -1,0 +1,89 @@
+name: Build
+
+# Uses no third-party actions (this repo only allows its own), just shell commands.
+
+on:
+  push:
+    branches: [main]
+    tags: ["RC-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Get the code
+        run: |
+          git init -q .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+
+      - name: Fetch speech models
+        run: ./tools/fetch_models.sh
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::No signing secrets set; the APK is signed with a debug key."
+            exit 0
+          fi
+          # Pasted secrets often pick up spaces or line breaks: strip them.
+          printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/release.jks" \
+            || { echo "::error::KEYSTORE_BASE64 is not valid base64. Paste it again as one line."; exit 1; }
+          "$JAVA_HOME_17_X64/bin/keytool" -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null \
+            || { echo "::error::Keystore, KEYSTORE_PASSWORD or KEY_ALIAS is wrong. Check the three secrets."; exit 1; }
+          echo "Signing key OK"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Test, lint and build
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest lintRelease assembleRelease
+
+      - name: Prepare APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/*.apk out/Caelus.apk
+          cd out
+          sha256sum Caelus.apk > SHA256SUMS.txt
+          sha1sum Caelus.apk > SHA1SUMS.txt
+          cat SHA256SUMS.txt
+
+      # Every build: refresh a private draft release named "Latest build" with the APK.
+      - name: Update "Latest build" draft
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        run: |
+          gh release delete latest-build --yes -R "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh release create latest-build out/* -R "$GITHUB_REPOSITORY" --draft \
+            --target "$GITHUB_SHA" --title "Latest build" \
+            --notes "Built from ${GITHUB_SHA::7}. Private draft, replaced on every push."
+
+      # RC-* tag: attach the APK and checksums to that release (created if missing).
+      - name: Publish release files
+        if: startsWith(github.ref, 'refs/tags/RC-')
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" out/* -R "$GITHUB_REPOSITORY" --title "$TAG"
+          fi
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"

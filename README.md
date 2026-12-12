@@ -1,0 +1,142 @@
+<p align="center">
+  <img src="assets/banner.png" alt="Caelus" width="100%">
+</p>
+
+<h1 align="center">Caelus</h1>
+
+<p align="center"><i>An offline voice assistant for the classroom smart panel</i></p>
+
+<p align="center"><b><a href="https://github.com/Adishura/Caelus/releases/latest">Download the latest release</a></b></p>
+
+<p align="center">
+  <a href="#about">About</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#controls">Controls</a> ·
+  <a href="#technology">Technology</a> ·
+  <a href="#credits">Credits</a> ·
+  <a href="#releases">Releases</a> ·
+  <a href="#license">License</a>
+</p>
+
+---
+
+## About
+
+Caelus is a voice assistant for Android smart panels and phones. Say a phrase and Caelus answers in its own voice, opens a link, or both. Everything runs on the device: no internet, no account and no cloud service.
+
+It greets you by the time of day, understands made-up names through sound-alike matching and a "Teach my voice" button, and speaks anything you type in a calm British voice with a light AI edge. It was built for opening teaching simulations on a classroom panel, but any phrase, reply and link can be set up.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/screenshot_core.png" alt="Core"><br><sub><b>1 · Core</b></sub></td>
+    <td width="50%"><img src="assets/screenshot_tap.png" alt="Tap flare"><br><sub><b>2 · Tapping the core</b></sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/screenshot_speak.png" alt="Speak"><br><sub><b>3 · Speak</b></sub></td>
+    <td width="50%"><img src="assets/screenshot_protocols.png" alt="Protocols"><br><sub><b>4 · Protocols</b></sub></td>
+  </tr>
+</table>
+
+## Features
+
+| Feature | What it does | How to use |
+|:--|:--|:--|
+| Core | Greets you by the time of day, then listens for one protocol | Tap the core, or press Space, Enter or a headset button |
+| Protocols | Up to 50 phrases. Each one replies (VOX), opens a link (ACT), or replies then opens (A+V) | Protocols → New protocol: "When I say", a reply, a link |
+| Speak | Says anything you type; keeps your last 20 lines for one-tap repeats | Speak → type → SPEAK |
+| Teach my voice | Learns how you pronounce a phrase, so made-up names are understood | In a protocol, tap Teach my voice and say the phrase |
+| Launch lines | Three spoken lines for opening a link, picked at random, never the same twice in a row | Automatic for ACT protocols |
+| Address | Caelus calls you sir, ma'am or any name; `{you}` in a reply becomes that name | Protocols → Caelus calls me |
+
+**Highlights:** fully offline · own voice, no cloud · sound-alike matching · wake word "Caelus" · works with a Bluetooth remote or ESP32 keyboard
+
+## Controls
+
+| Control | Function |
+|:--|:--|
+| Tap the core | Caelus answers "Yes, sir?" and listens |
+| Space · Enter · F1 · headset button | Same as tapping the core (on the Core screen) |
+| "Caelus, …" | Optional: say the name before a protocol |
+| RUN | Runs a protocol without speaking it |
+| Hear reply · Test | Preview a protocol while editing it |
+| Back | Returns to the Core screen |
+
+## Technology
+
+Kotlin · Jetpack Compose · Material 3 · Vosk (hearing) · sherpa-onnx with a Piper voice (speaking) · R8 · GitHub Actions
+
+<details>
+<summary><b>Project files</b></summary>
+
+| File | Contents |
+|:--|:--|
+| `Assistant.kt` | Listening, greetings, running protocols, Speak screen logic |
+| `Matcher.kt` | Sound-alike matching of what was heard to a protocol |
+| `Speech.kt` | On-device voice: generation, caching and playback |
+| `VoiceFx.kt` | The AI voice effect: robotic layer, deeper double, shimmer, echo, compression, tone |
+| `Protocols.kt` | Protocols and settings, saved on the device |
+| `Hud.kt` | Core screen, header, holographic core and boot sequence |
+| `Screens.kt` | Speak and Protocols screens |
+| `tools/fetch_models.sh` | Downloads and checks the speech models (kept out of git) |
+| `app/src/test/` | Matching, voice effect and screenshot tests |
+
+</details>
+
+<details>
+<summary><b>Building</b></summary>
+
+You need Java 17 and the Android SDK (API 35).
+
+```bash
+./tools/fetch_models.sh
+./gradlew testDebugUnitTest lintRelease assembleRelease
+```
+
+The speech models (about 180 MB) are downloaded and checked by SHA-256, not stored in git. GitHub Actions builds every push; pushing an `RC-*` tag publishes a release with the APK and checksums. Release builds are signed with the key in **Settings → Secrets and variables → Actions** (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
+
+</details>
+
+## Credits
+
+| Contributor | Role |
+|:--|:--|
+| Aditya Sai Prasad, M.Sc Agri Entomology (ASRB NET) | Concept and Science |
+| Claude Opus 5.5 | Development |
+
+<details>
+<summary><b>Models and libraries</b></summary>
+
+| Component | Licence |
+|:--|:--|
+| Vosk and the small Indian-English model | Apache 2.0 |
+| sherpa-onnx | Apache 2.0 |
+| ONNX Runtime | MIT |
+| espeak-ng (pronunciation, inside sherpa-onnx) | GPL 3.0 |
+| Piper voice "semaine", speaker "spike" | CC BY-NC-SA 4.0 (non-commercial) |
+| Jetpack Compose, AndroidX | Apache 2.0 |
+
+The voice is processed into Caelus's own sound on the device; it is not a copy of any real person's voice.
+
+</details>
+
+## Releases
+
+| Release | Title | Date |
+|:--|:--|:--|
+| [RC VI](CHANGELOG.md#rc-vi--tabula) | Tabula | 12 Dec 2026 |
+| [RC V](CHANGELOG.md#rc-v--fresh) | Fresh | 12 Dec 2026 |
+| [RC IV](CHANGELOG.md#rc-iv--nexus) | Nexus | 12 Dec 2026 |
+| [RC III](CHANGELOG.md#rc-iii--timbre) | Timbre | 12 Dec 2026 |
+| [RC II](CHANGELOG.md#rc-ii--herald) | Herald | 12 Dec 2026 |
+| [RC I](CHANGELOG.md#rc-i--ignition) | Ignition | 12 Dec 2026 |
+
+## License
+
+Caelus is free and open source under the **GNU General Public License v3.0** (see [LICENSE](LICENSE)), because it includes espeak-ng. The voice model is for non-commercial use only.
+
+<p align="center">
+  <sub><a href="https://github.com/Adishura/Caelus">GitHub</a></sub>
+</p>

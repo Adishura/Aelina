@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Caelus" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF05080D</item>
+        <item name="android:statusBarColor">#FF05080D</item>
+        <item name="android:navigationBarColor">#FF05080D</item>
+    </style>
+</resources>
