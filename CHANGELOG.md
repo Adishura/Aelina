@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xvi--nomen">RC XVI</a> ·
   <a href="#rc-xv--subtilis">RC XV</a> ·
   <a href="#rc-xiv--glacies">RC XIV</a> ·
   <a href="#rc-xiii--purgatio">RC XIII</a> ·
@@ -22,6 +23,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| RC XVI | Nomen | 12 Dec 2026 | Shows the real model name; Gemma 4 E2B setup; roomier answers on phones |
 | RC XV | Subtilis | 12 Dec 2026 | Finer core, corner readouts, calmer motion |
 | RC XIV | Glacies | 12 Dec 2026 | Listening turns the HUD ice blue |
 | RC XIII | Purgatio | 12 Dec 2026 | Code cleanup, tighter R8, 64-bit only, smaller APK |
@@ -37,6 +39,17 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XVI · Nomen
+
+*12 December 2026*
+
+**Fixed**
+- The Ask screen always said "GEMMA 3 1B". It now shows the model actually installed (for example GEMMA 4 E2B), read from the picked file's name; models loaded before this version are recognised by size.
+
+**Changed**
+- Setup steps now point to Gemma 4 E2B, which needs no Hugging Face sign-in.
+- On phones and portrait screens the question and answer come first and the answer gets the full width and height; the knowledge core panel moves below.
 
 ## RC XV · Subtilis
 

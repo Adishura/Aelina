@@ -2,6 +2,7 @@ package com.adishura.caelus
 
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
@@ -25,6 +26,7 @@ import java.io.File
 class Brain(private val context: Context) {
     private val dir = File(context.filesDir, "brain").apply { mkdirs() }
     val file = File(dir, "model.litertlm")
+    private val nameFile = File(dir, "model.name")
     private var engine: Engine? = null
 
     /**
@@ -66,6 +68,7 @@ class Brain(private val context: Context) {
         }
         file.delete()
         if (!tmp.renameTo(file)) error("Could not save the model.")
+        nameFile.writeText(displayName(uri) ?: "")
     }
 
     /** Loads the model into memory (5–15 s). Call off the main thread. */
@@ -148,7 +151,20 @@ class Brain(private val context: Context) {
     fun delete() {
         release()
         file.delete()
+        nameFile.delete()
     }
+
+    /** Readable name of the installed model, e.g. "GEMMA 4 E2B". */
+    fun modelName(): String {
+        val saved = runCatching { nameFile.readText() }.getOrDefault("")
+        return if (saved.isNotBlank()) prettyName(saved) else guessFromSize(file.length() / (1024 * 1024))
+    }
+
+    private fun displayName(uri: Uri): String? = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+    }.getOrNull()
 
     private fun text(m: Message): String =
         m.contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }
@@ -165,6 +181,33 @@ class Brain(private val context: Context) {
             Be calm, precise and slightly formal, but warm and friendly. Scientific accuracy matters most.
             If you are not sure of a fact, say so briefly instead of guessing.
         """.trimIndent().replace("\n", " ")
+
+        /** "gemma-4-E2B-it.litertlm" → "GEMMA 4 E2B"; unknown files keep a tidied file name. */
+        fun prettyName(fileName: String): String {
+            val n = fileName.lowercase()
+            KNOWN.forEach { (pattern, name) -> if (Regex(pattern).containsMatchIn(n)) return name }
+            return fileName.substringBeforeLast('.').replace(Regex("[-_]+"), " ").uppercase().take(22)
+        }
+
+        /** Models installed before names were recorded: tell them apart by size. */
+        fun guessFromSize(mb: Long) = when (mb) {
+            in 450L..700L -> "GEMMA 3 1B"
+            in 2200L..2800L -> "GEMMA 4 E2B"
+            in 3200L..4200L -> "GEMMA 4 E4B"
+            else -> "CUSTOM MODEL"
+        }
+
+        private val KNOWN = listOf(
+            "gemma-?4-?e2b" to "GEMMA 4 E2B",
+            "gemma-?4-?e4b" to "GEMMA 4 E4B",
+            "gemma-?3-?1b" to "GEMMA 3 1B",
+            "gemma-?3-?270m" to "GEMMA 3 270M",
+            "lfm2\\.5-1\\.2b" to "LFM2.5 1.2B",
+            "qwen3[-_]?0\\.6b" to "QWEN3 0.6B",
+            "qwen3[-_]?1\\.7b" to "QWEN3 1.7B",
+            "phi-?4-?mini" to "PHI-4 MINI",
+            "smollm3" to "SMOLLM3 3B",
+        )
 
         /** Makes model text fit to be spoken: no markdown, no lists, at most [sentences] sentences. */
         fun forSpeech(text: String, sentences: Int = 4): String {

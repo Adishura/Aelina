@@ -26,7 +26,7 @@
 
 Aelina is a voice assistant for Android smart panels and phones. Say a phrase and Aelina answers in its own voice, opens a link, or both. Everything runs on the device: no internet, no account and no cloud service.
 
-From RC VII, Aelina can also answer questions. Its knowledge core is a small language model (Gemma 3 1B) that runs offline on the panel and replies in two or three spoken sentences.
+From RC VII, Aelina can also answer questions. Its knowledge core is a small language model (recommended: Gemma 4 E2B) that runs offline on the panel and replies in two or three spoken sentences.
 
 It greets you by the time of day, understands made-up names through sound-alike matching and a "Teach my voice" button, and speaks anything you type in a natural, calm British female voice with a faint AI edge. It was built for opening teaching simulations on a classroom panel, but any phrase, reply and link can be set up.
 
@@ -53,7 +53,7 @@ It greets you by the time of day, understands made-up names through sound-alike 
 | Teach my voice | Learns how you pronounce a phrase, so made-up names are understood | In a protocol, tap Teach my voice and say the phrase |
 | Launch lines | Three spoken lines for opening a link, picked at random, never the same twice in a row | Automatic for ACT protocols |
 | Ask | Answers any question offline from the knowledge core, shown on screen and read aloud | Ask → type a question → ASK, or tap the core and say "Question" |
-| Knowledge core | Gemma 3 1B language model, loaded from a file once, switchable on and off | Ask → LOAD MODEL FILE (see Knowledge core setup) |
+| Knowledge core | Offline language model (Gemma 4 E2B recommended), loaded from a file once, switchable on and off | Ask → LOAD MODEL FILE (see Knowledge core setup) |
 | Address | Aelina calls you sir, ma'am or any name; `{you}` in a reply becomes that name | Protocols → Aelina calls me |
 
 **Highlights:** fully offline · own voice, no cloud · sound-alike matching · wake word "Aelina" · works with a Bluetooth remote or ESP32 keyboard
@@ -72,17 +72,16 @@ It greets you by the time of day, understands made-up names through sound-alike 
 
 ## Knowledge core setup
 
-The language model is about 529 MB, so it is not inside the APK. Set it up once per panel:
+The language model is about 2.5 GB, so it is not inside the APK. Set it up once per panel (no sign-in needed):
 
-1. Sign in at huggingface.co and accept the Gemma licence on [litert-community/Gemma3-1B-IT](https://huggingface.co/litert-community/Gemma3-1B-IT).
-2. Download `gemma3-1b-it-int4.litertlm` and copy it to the panel.
-3. Open Aelina → Ask → LOAD MODEL FILE and pick it. Aelina copies it in and loads it (about 10 seconds).
+1. Download [`gemma-4-E2B-it.litertlm`](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm) from [litert-community/gemma-4-E2B-it-litert-lm](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm) and copy it to the panel.
+2. Open Aelina → Ask → LOAD MODEL FILE and pick it. Aelina copies it in and loads it (about 20 seconds).
 
-The downloaded copy can then be deleted. The knowledge core needs a 64-bit ARM processor and about 1 GB of free memory. A small model can state a wrong fact confidently: treat answers as quick explanations, not a reference.
+The downloaded copy can then be deleted. Other `.litertlm` models also work (Gemma 3 1B is smaller and faster, but weaker); the Ask screen shows which one is installed. The knowledge core needs a 64-bit ARM processor and about 2 GB of free memory. A small model can state a wrong fact confidently: treat answers as quick explanations, not a reference.
 
 ## Technology
 
-Kotlin · Jetpack Compose · Material 3 · Vosk (hearing) · sherpa-onnx with the Piper voice "Jenny (Dioco)" (speaking) · LiteRT-LM with Gemma 3 1B (knowledge) · R8 · GitHub Actions
+Kotlin · Jetpack Compose · Material 3 · Vosk (hearing) · sherpa-onnx with the Piper voice "Jenny (Dioco)" (speaking) · LiteRT-LM with Gemma 4 E2B (knowledge) · R8 · GitHub Actions
 
 <details>
 <summary><b>Project files</b></summary>
@@ -135,7 +134,7 @@ The speech models (about 120 MB) are downloaded and checked by SHA-256, not stor
 | espeak-ng (pronunciation, inside sherpa-onnx) | GPL 3.0 |
 | Piper voice "Jenny (Dioco)" | Jenny dataset terms: free incl. commercial use, credit as "Jenny (Dioco)" |
 | LiteRT-LM | Apache 2.0 |
-| Gemma 3 1B (installed separately by the user) | Gemma Terms of Use |
+| Gemma 4 E2B (installed separately by the user) | Apache 2.0 |
 | Jetpack Compose, AndroidX | Apache 2.0 |
 
 The voice is processed into Aelina's own sound on the device; it is not a copy of any real person's voice.
@@ -146,6 +145,7 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 
 | Release | Title | Date |
 |:--|:--|:--|
+| [RC XVI](CHANGELOG.md#rc-xvi--nomen) | Nomen | 12 Dec 2026 |
 | [RC XV](CHANGELOG.md#rc-xv--subtilis) | Subtilis | 12 Dec 2026 |
 | [RC XIV](CHANGELOG.md#rc-xiv--glacies) | Glacies | 12 Dec 2026 |
 | [RC XIII](CHANGELOG.md#rc-xiii--purgatio) | Purgatio | 12 Dec 2026 |

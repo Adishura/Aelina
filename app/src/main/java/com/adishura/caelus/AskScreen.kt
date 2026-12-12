@@ -48,7 +48,7 @@ fun AskScreen(
     val busy = state.mode == Mode.Thinking || state.mode == Mode.Speaking
 
     @Composable
-    fun asker(modifier: Modifier) = Column(modifier) {
+    fun asker(modifier: Modifier, fill: Boolean) = Column(modifier) {
         PanelTitle("ASK AELINA")
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
@@ -76,13 +76,14 @@ fun AskScreen(
             }
         }
         Spacer(Modifier.height(16.dp))
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+        // Wide: the answer scrolls in its own space. Narrow: the whole screen scrolls instead.
+        Column(if (fill) Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()) {
             if (state.question.isNotBlank()) {
                 Text("QUERY  ›  " + state.question.uppercase(), color = Gold, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp)
                 Spacer(Modifier.height(10.dp))
                 Text(
                     state.answer.ifBlank { "Analysing…" },
-                    color = Pale, fontSize = 22.sp, fontWeight = FontWeight.Light, lineHeight = 32.sp,
+                    color = Pale, fontSize = if (fill) 22.sp else 19.sp, fontWeight = FontWeight.Light, lineHeight = if (fill) 32.sp else 28.sp,
                 )
             } else {
                 Text(
@@ -95,14 +96,14 @@ fun AskScreen(
 
     if (wide) {
         Row(Modifier.fillMaxSize()) {
-            asker(Modifier.weight(1.5f).fillMaxHeight().padding(end = 24.dp))
+            asker(Modifier.weight(1.5f).fillMaxHeight().padding(end = 24.dp), fill = true)
             CorePanel(state, onPick, onToggle, onRemove, Modifier.width(340.dp).fillMaxHeight())
         }
     } else {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            asker(Modifier.fillMaxWidth(), fill = false)
+            Spacer(Modifier.height(28.dp))
             CorePanel(state, onPick, onToggle, onRemove, Modifier.fillMaxWidth())
-            Spacer(Modifier.height(20.dp))
-            asker(Modifier.height(520.dp).fillMaxWidth())
         }
     }
 }
@@ -117,7 +118,7 @@ private fun CorePanel(state: CaelusState, onPick: () -> Unit, onToggle: (Boolean
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PanelTitle("KNOWLEDGE CORE")
         Readout("STATUS", knowledgeLabel(k), k == Knowledge.Online)
-        Readout("MODEL", if (installed) "GEMMA 3 1B  ·  ${state.modelMb} MB" else "NONE", installed)
+        Readout("MODEL", if (installed) "${state.modelName.ifBlank { "MODEL" }}  ·  ${state.modelMb} MB" else "NONE", installed)
         Readout("RUNS ON", "CPU  ·  OFFLINE", true)
         if (k == Knowledge.Installing) {
             LinearProgressIndicator(progress = { state.installProgress }, modifier = Modifier.fillMaxWidth(), color = Gold, trackColor = Line)
@@ -144,9 +145,9 @@ private fun CorePanel(state: CaelusState, onPick: () -> Unit, onToggle: (Boolean
         }
         if (!installed) {
             Text(
-                "Setup, once:\n" +
-                    "1. Sign in at huggingface.co and accept the Gemma licence on litert-community/Gemma3-1B-IT.\n" +
-                    "2. Download gemma3-1b-it-int4.litertlm (529 MB) and copy it to the panel.\n" +
+                "Setup, once (no sign-in needed):\n" +
+                    "1. On huggingface.co open litert-community/gemma-4-E2B-it-litert-lm → Files.\n" +
+                    "2. Download gemma-4-E2B-it.litertlm (2.5 GB) and copy it to the panel.\n" +
                     "3. Tap LOAD MODEL FILE and pick it.",
                 color = Dim, fontSize = 13.sp, lineHeight = 19.sp,
             )

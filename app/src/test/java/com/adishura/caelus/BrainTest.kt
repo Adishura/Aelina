@@ -22,4 +22,9 @@ class BrainTest {
     @Test fun capsSentences() = assertEquals("One. Two. Three. Four.", Brain.forSpeech("One. Two. Three. Four. Five. Six."))
 
     @Test fun personaUsesAddress() = assertTrue("\"Mr. E\"" in Brain.persona("Mr. E"))
+
+    @Test fun nameGemma4() = assertEquals("GEMMA 4 E2B", Brain.prettyName("gemma-4-E2B-it.litertlm"))
+    @Test fun nameGemma3() = assertEquals("GEMMA 3 1B", Brain.prettyName("gemma3-1b-it-int4.litertlm"))
+    @Test fun nameUnknown() = assertEquals("MY TINY MODEL", Brain.prettyName("my_tiny-model.litertlm"))
+    @Test fun sizeGuess() = assertEquals("GEMMA 4 E2B", Brain.guessFromSize(2468))
 }

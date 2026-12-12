@@ -66,6 +66,8 @@ data class CaelusState(
     val knowledgeOn: Boolean = true,
     /** Size of the installed model file in MB, 0 if none. */
     val modelMb: Int = 0,
+    /** Readable name of the installed model, e.g. "GEMMA 4 E2B". */
+    val modelName: String = "",
     /** Last question asked and its answer (grows while the model writes). */
     val question: String = "",
     val answer: String = "",
@@ -114,7 +116,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             }
             if (ok) warmUp()
         }
-        _state.update { it.copy(knowledgeOn = store.brainOn, modelMb = modelMb(), knowledge = restingKnowledge(), crashNote = lastCrash()) }
+        _state.update { it.copy(knowledgeOn = store.brainOn, modelMb = modelMb(), modelName = brain.modelName(), knowledge = restingKnowledge(), crashNote = lastCrash()) }
         if (brain.installed && store.brainOn) loadBrain()
     }
 
@@ -483,7 +485,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
                 }
             }
             withContext(Dispatchers.Main) {
-                _state.update { it.copy(modelMb = modelMb()) }
+                _state.update { it.copy(modelMb = modelMb(), modelName = brain.modelName()) }
                 r.onFailure { e -> _state.update { it.copy(knowledge = Knowledge.Fault, knowledgeNote = e.message ?: "Copy failed.") } }
                 r.onSuccess {
                     store.brainOn = true
@@ -509,7 +511,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     fun removeBrain() {
         stopTalking()
         brain.delete()
-        _state.update { it.copy(knowledge = restingKnowledge(), modelMb = 0, knowledgeNote = "", answer = "", question = "") }
+        _state.update { it.copy(knowledge = restingKnowledge(), modelMb = 0, modelName = "", knowledgeNote = "", answer = "", question = "") }
     }
 
     private fun knowledgeOffline(): String = when (_state.value.knowledge) {

@@ -102,7 +102,7 @@ class ScreenshotTest {
     fun panelAsk() = shot(
         "panel_ask",
         ready.copy(
-            knowledge = Knowledge.Online, modelMb = 529,
+            knowledge = Knowledge.Online, modelMb = 2468, modelName = "GEMMA 4 E2B",
             question = "Why do insects have six legs?",
             answer = "Six legs let an insect always keep three on the ground, a stable tripod, while the other three move. " +
                 "This gait is fast and steady on almost any surface, and it suits a small body with a hard exoskeleton.",
@@ -115,6 +115,17 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
     fun panelProtocols() = shot("panel_protocols", ready, Tab.Protocols)
+
+    @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
+    fun phoneAsk() = shot(
+        "phone_ask",
+        ready.copy(
+            knowledge = Knowledge.Online, modelMb = 2468, modelName = "GEMMA 4 E2B",
+            question = "what are okazaki fragments",
+            answer = "Okazaki fragments are short DNA fragments that are synthesized on the lagging strand during DNA replication. They are then joined by DNA ligase into one continuous strand.",
+        ),
+        Tab.Ask,
+    )
 
     @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
     fun phone() = shot("phone_core", ready.copy(mode = Mode.Speaking, line = "Indeed, sir. Summoning the Zeus Cyclonix simulation.", heard = "initiate zeus cyclone nix"))
