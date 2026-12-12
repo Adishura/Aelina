@@ -113,6 +113,8 @@ A wrist controller for Aelina, worn on the left forearm. The ESP32 pairs with th
   </tr>
 </table>
 
+Full-size sheets (3200 × 2120) for printing are in [`docs/gauntlet`](docs/gauntlet).
+
 | Button | Where | GPIO (to GND) | Key | Action |
 |:--|:--|:--|:--|:--|
 | Launch | Palm, below the index finger base | 26 | F9 | Opens Aelina from any app (hold 0.5 s) |
