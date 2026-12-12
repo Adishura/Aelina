@@ -14,35 +14,52 @@
   <a href="#features">Features</a> ·
   <a href="#controls">Controls</a> ·
   <a href="#knowledge-core-setup">Knowledge core</a> ·
-  <a href="#gauntlet-concept">Gauntlet</a> ·
+  <a href="#gauntlet-mk-ii">Gauntlet</a> ·
   <a href="#technology">Technology</a> ·
   <a href="#credits">Credits</a> ·
   <a href="#releases">Releases</a> ·
   <a href="#license">License</a>
 </p>
 
+<p align="center"><i>Project dedicated to Lord Vishnu</i></p>
+
 ---
 
 ## About
 
-Aelina is a voice assistant for Android smart panels and phones. Say a phrase and Aelina answers in its own voice, opens a link, or both. Everything runs on the device: no internet, no account and no cloud service.
+Aelina is an offline voice assistant for Android smart panels and phones. Say a phrase and she answers in her own voice, opens a teaching simulation, or both. Ask a question and a small language model on the panel answers in two or three spoken sentences. No internet, no account and no cloud service.
 
-From RC VII, Aelina can also answer questions. Its knowledge core is a small language model (recommended: Gemma 4 E2B) that runs offline on the panel and replies in two or three spoken sentences.
-
-It greets you by the time of day, understands made-up names through sound-alike matching and a "Teach my voice" button, and speaks anything you type in a natural, calm British female voice with a faint AI edge. It was built for opening teaching simulations on a classroom panel, but any phrase, reply and link can be set up.
+She greets you by the time of day, understands made-up names through sound-alike matching and a "Teach my voice" button, and reads aloud anything you type in a calm British voice. The Aelina Gauntlet, an ESP32 wrist controller, lets the teacher open Aelina, make her listen or stop her from anywhere in the room.
 
 ## Screenshots
 
 <table>
   <tr>
-    <td width="50%"><img src="assets/screenshot_core.png" alt="Core"><br><sub><b>1 · Core</b></sub></td>
-    <td width="50%"><img src="assets/screenshot_tap.png" alt="Tap flare"><br><sub><b>2 · Tapping the core</b></sub></td>
+    <td width="50%"><img src="assets/screenshot_core.png" alt="Core"><br><sub><b>1 · Core, standing by</b></sub></td>
+    <td width="50%"><img src="assets/screenshot_listening.png" alt="Listening"><br><sub><b>2 · Listening (ice blue)</b></sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="assets/screenshot_speak.png" alt="Speak"><br><sub><b>3 · Speak</b></sub></td>
-    <td width="50%"><img src="assets/screenshot_protocols.png" alt="Protocols"><br><sub><b>4 · Protocols</b></sub></td>
+    <td width="50%"><img src="assets/screenshot_ask.png" alt="Ask"><br><sub><b>3 · Ask, answered offline by Gemma 4 E2B</b></sub></td>
+    <td width="50%"><img src="assets/screenshot_speak.png" alt="Speak"><br><sub><b>4 · Speak, with recent lines</b></sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/screenshot_protocols.png" alt="Protocols"><br><sub><b>5 · Protocols and the Gauntlet switch</b></sub></td>
+    <td width="50%"><img src="assets/screenshot_tap.png" alt="Tap"><br><sub><b>6 · Tapping the core</b></sub></td>
   </tr>
 </table>
+
+<details>
+<summary><b>On a phone</b></summary>
+
+<table>
+  <tr>
+    <td width="33%"><img src="assets/screenshot_phone_core.png" alt="Phone core"><br><sub><b>Core</b></sub></td>
+    <td width="33%"><img src="assets/screenshot_phone_ask.png" alt="Phone ask"><br><sub><b>Ask</b></sub></td>
+    <td width="33%"><img src="assets/screenshot_phone_protocols.png" alt="Phone protocols"><br><sub><b>Protocols</b></sub></td>
+  </tr>
+</table>
+
+</details>
 
 ## Features
 
@@ -81,46 +98,53 @@ The language model is about 2.5 GB, so it is not inside the APK. Set it up once 
 
 The downloaded copy can then be deleted. Other `.litertlm` models also work (Gemma 3 1B is smaller and faster, but weaker); the Ask screen shows which one is installed. The knowledge core needs a 64-bit ARM processor and about 2 GB of free memory. A small model can state a wrong fact confidently: treat answers as quick explanations, not a reference.
 
-## Gauntlet (concept)
+## Gauntlet Mk II
 
 <p align="center">
-  <img src="assets/gauntlet_concept.jpg" alt="Aelina Gauntlet: design and circuit concept" width="100%">
+  <img src="assets/gauntlet_render.jpg" alt="Aelina Gauntlet Mk II, labelled concept render" width="100%">
 </p>
 
-A conceptual overview of a wearable controller for Aelina. Buttons on the wrist control Aelina over Bluetooth, so the teacher can trigger it from anywhere in the room; a clip-on wireless mic carries the voice to the panel. The render is a concept illustration: the built version will look simpler.
+A wrist controller for Aelina, worn on the left forearm. The ESP32 pairs with the panel as a Bluetooth keyboard named "Aelina Gauntlet" and sends one key per button. Two buttons sit on the palm on a thin flex cable; Listen sits on the forearm deck beside the OLED and the power switch. A clip-on wireless mic carries the teacher's voice to the panel separately. The render is an AI concept illustration; the sheets below are the build reference.
 
-**Buttons and keys.** The ESP32 pairs with the panel as a Bluetooth keyboard named "Aelina Gauntlet". The sketch is in [`tools/gauntlet/AelinaGauntlet`](tools/gauntlet/AelinaGauntlet/AelinaGauntlet.ino).
+<table>
+  <tr>
+    <td width="50%"><a href="assets/gauntlet_design.jpg"><img src="assets/gauntlet_design.jpg" alt="Design and circuit sheet"></a><br><sub><b>Sheet 1 · Design and circuit</b></sub></td>
+    <td width="50%"><a href="assets/gauntlet_wiring.png"><img src="assets/gauntlet_wiring.png" alt="Wiring sketch"></a><br><sub><b>Sheet 2 · Wiring sketch</b></sub></td>
+  </tr>
+</table>
 
-| Button | GPIO (to GND) | Key | Action |
-|:--|:--|:--|:--|
-| Launch | 26 | F9 | Opens Aelina, from any app |
-| Listen | 27 | F10 | Opens Aelina and starts listening (waits for start-up if Aelina was closed) |
-| Stop | 25 | F11 | Stops speech, listening or an answer at once |
+| Button | Where | GPIO (to GND) | Key | Action |
+|:--|:--|:--|:--|:--|
+| Launch | Palm, below the index finger base | 26 | F9 | Opens Aelina from any app (hold 0.5 s) |
+| Listen | Forearm deck, glowing ring | 27 | F10 | Opens Aelina and starts listening |
+| Stop | Centre of the palm, recessed | 25 | F11 | Stops speech, listening or an answer at once |
+| Power | Forearm deck | — | — | Push on, push off; cuts the battery to the regulator |
 
 **Setup on the panel**
 
-1. Flash the sketch (library: ESP32 BLE Keyboard by T-vK; board package esp32 2.0.17).
+1. Flash [`tools/gauntlet/AelinaGauntlet`](tools/gauntlet/AelinaGauntlet/AelinaGauntlet.ino) (library: ESP32 BLE Keyboard by T-vK; board package esp32 2.0.17).
 2. Pair "Aelina Gauntlet" in the panel's Bluetooth settings.
-3. In Aelina, go to Protocols → GAUNTLET OFF (or Settings → Accessibility) and switch on **Aelina Gauntlet**. This lets the three keys work when Aelina is closed or another app is in front. Aelina reads only F9, F10 and F11; it does not read the screen or other typing.
+3. In Aelina, go to Protocols → GAUNTLET OFF (or Settings → Accessibility) and switch on **Aelina Gauntlet**, so the keys work when Aelina is closed. Aelina reads only F9, F10 and F11; it does not read the screen or other typing.
 
-Without step 3 the keys still work while Aelina is on screen.
+<details>
+<summary><b>Parts and wiring notes</b></summary>
 
 | Part | Role |
 |:--|:--|
-| ESP32 dev board (WROOM-32) | Acts as a Bluetooth keyboard: the Listen button sends Space, which Aelina treats as a tap on the core |
-| Tactile button (GPIO 27 to GND, internal pull-up) | Listen trigger |
-| 0.96" OLED, SSD1306 (I²C: SDA GPIO 21, SCL GPIO 22) | Status: connection, battery, mode |
-| Li-Po 3.7 V, 1000–2000 mAh | Power for a teaching day |
-| TP4056 module with battery protection | USB charging of the Li-Po |
+| ESP32 dev board (WROOM-32, 38 pin) | Bluetooth keyboard; reads the three buttons |
+| 3 buttons + 1 push-on, push-off switch | Launch and Stop on the palm, Listen and Power on the deck |
+| 0.96" OLED, SSD1306 (I²C: SDA GPIO 21, SCL GPIO 22) | Status display (wired; status firmware not written yet) |
+| Li-Po 3.7 V, 1000 mAh | Power for a teaching day |
+| TP4056 module with battery protection | USB-C charging |
 | 3.3 V low-dropout regulator, 500 mA or more (AP2112K-3.3 or ME6211) | Powers the ESP32 from the Li-Po |
-| Clip-on wireless mic with USB-C receiver | Carries the voice to the panel; separate from the ESP32 |
+| Clip-on wireless mic with USB receiver | Carries the voice to the panel; separate from the ESP32 |
 
-**Wiring notes**
+- Never wire the Li-Po straight to the ESP32: a full cell is 4.2 V and the ESP32 is rated to 3.6 V. Battery → TP4056 → switch → regulator → 3V3.
+- Switch the gauntlet off before plugging USB into the ESP32 to flash it.
+- Buttons use the ESP32's internal pull-ups, so no resistors are needed.
+- The link is one-way (gauntlet to panel). Lighting the gauntlet while Aelina listens would need a return link; not built yet.
 
-- The ESP32 never takes the Li-Po directly: a full cell is 4.2 V and the ESP32 is rated to 3.6 V. Wire TP4056 OUT+ / OUT− to the regulator, and the regulator's 3.3 V to the board's 3V3 pin. Do not use an adjustable buck converter.
-- Choose a regulator rated for at least 500 mA: the ESP32 draws short bursts of that while Bluetooth transmits.
-- Unplug the battery before connecting USB to the ESP32 board.
-- The link is one-way (gauntlet to panel). Lighting the gauntlet blue while Aelina listens would need a return Bluetooth link from the app; this is not built yet.
+</details>
 
 ## Technology
 
@@ -165,6 +189,10 @@ The speech models (about 120 MB) are downloaded and checked by SHA-256, not stor
 |:--|:--|
 | Aditya Sai Prasad, M.Sc Agri Entomology (ASRB NET) | Concept and Science |
 | Claude Opus 5.5 | Development |
+| [zabukadump](https://t.me/zabukadump) | Special thanks |
+| @niyush_04 | Special thanks |
+| Mrs Anuradha | Special thanks |
+| Canva AI | Gauntlet concept render |
 
 <details>
 <summary><b>Models and libraries</b></summary>
@@ -185,6 +213,11 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 </details>
 
 ## Releases
+
+Latest: **[RC XXI · Manus](CHANGELOG.md#rc-xxi--manus)**, 12 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
+
+<details>
+<summary><b>All releases</b></summary>
 
 | Release | Title | Date |
 |:--|:--|:--|
@@ -209,6 +242,8 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 | [RC III](CHANGELOG.md#rc-iii--timbre) | Timbre | 12 Dec 2026 |
 | [RC II](CHANGELOG.md#rc-ii--herald) | Herald | 12 Dec 2026 |
 | [RC I](CHANGELOG.md#rc-i--ignition) | Ignition | 12 Dec 2026 |
+
+</details>
 
 ## License
 
