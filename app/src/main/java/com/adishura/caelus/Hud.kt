@@ -12,6 +12,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +77,8 @@ val Orange = Color(0xFFFF7A1A)
 val Ember = Color(0xFFE0412F)
 val Pale = Color(0xFFFFE6BF)
 val Dim = Color(0xFF8A6A48)
+/** Soft grey-beige for secondary text and inactive states. */
+val Muted = Color(0xFFB3A391)
 val Line = Color(0xFF4A3322)
 val Night = Color(0xFF070504)
 val Cyan = Color(0xFF5FE3FF)
@@ -117,25 +121,23 @@ val Mono = FontFamily.Monospace
 /** Background, header and navigation shared by every screen. */
 @Composable
 fun Shell(state: CaelusState, tab: Tab, onTab: (Tab) -> Unit, content: @Composable (wide: Boolean) -> Unit) {
-    val t = rememberInfiniteTransition(label = "shell")
-    val drift by t.animateFloat(0f, 360f, infiniteRepeatable(tween(60000, easing = LinearEasing)), label = "drift")
     val cool = rememberCool(state.mode)
     Box(
         Modifier
             .fillMaxSize()
             .background(
                 Brush.radialGradient(
-                    listOf(lerp(Color(0xFF2A1208), Color(0xFF081A2A), cool), lerp(Color(0xFF110A06), Color(0xFF060D16), cool), lerp(Night, Color(0xFF03060A), cool)),
+                    listOf(lerp(Color(0xFF1E0E06), Color(0xFF071624), cool), lerp(Color(0xFF0E0805), Color(0xFF050B13), cool), lerp(Night, Color(0xFF03060A), cool)),
                     radius = 1600f,
                 ),
             )
-            .drawBehind { backdrop(drift, cool) },
+            .drawBehind { backdrop(cool) },
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp)) {
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp)) {
             val wide = maxWidth > maxHeight * 1.15f
             Column(Modifier.fillMaxSize()) {
                 TopBar(state, tab, compact = !wide, onTab = onTab)
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(24.dp))
                 Box(Modifier.weight(1f).fillMaxWidth()) { content(wide) }
             }
         }
@@ -154,11 +156,11 @@ fun HudScreen(state: CaelusState, wide: Boolean, onListen: () -> Unit, onRun: (P
             }
         } else {
             CoreArea(state, onListen, Modifier.weight(1f).fillMaxWidth())
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 items(state.protocols, key = { it.id }) { c -> Chip(c) { onRun(c) } }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         Transcript(state)
     }
 }
@@ -175,32 +177,35 @@ fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit)
             Box(Modifier.size(10.dp).background(Ember))
             Spacer(Modifier.width(10.dp))
             Text("AELINA", color = Pale, fontFamily = Mono, fontSize = if (compact) 15.sp else 18.sp, letterSpacing = if (compact) 3.sp else 6.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            if (!compact) Text("  //  VOICE INTERFACE", color = Dim, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 3.sp, maxLines = 1)
+            if (!compact) Text("   Voice interface", color = Muted, fontSize = 14.sp, maxLines = 1)
             Spacer(Modifier.weight(1f))
             val live = state.mode == Mode.Listening || state.mode == Mode.Teaching || state.mode == Mode.Thinking
             Text(
                 "● " + if (state.thinking) "COMPOSING" else statusLabel(state.mode),
                 color = statusColor(state.mode).copy(alpha = if (live || state.thinking) 0.4f + 0.6f * blink else 1f),
-                fontFamily = Mono, fontSize = if (compact) 11.sp else 13.sp, letterSpacing = if (compact) 1.sp else 3.sp,
+                fontFamily = Mono, fontSize = if (compact) 11.sp else 12.sp, letterSpacing = if (compact) 1.sp else 2.sp,
                 maxLines = 1, softWrap = false,
             )
         }
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Spacer(Modifier.height(16.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
             Tab.entries.forEach { t2 ->
                 val on = t2 == tab
                 Box(
                     Modifier
                         .clickable { onTab(t2) }
                         .drawBehind {
-                            if (on) drawRect(Gold.copy(alpha = 0.12f))
-                            corners(if (on) Gold else Line, 8.dp.toPx(), 1.5.dp.toPx())
+                            // Only the selected tab gets a frame; the rest are plain labels.
+                            if (on) {
+                                drawRect(Gold.copy(alpha = 0.10f))
+                                corners(Gold, 8.dp.toPx(), 1.5.dp.toPx())
+                            }
                         }
                         .padding(horizontal = if (compact) 10.dp else 16.dp, vertical = 8.dp),
                 ) {
                     Text(
-                        if (compact) t2.short else t2.label, color = if (on) Gold else Dim,
-                        fontFamily = Mono, fontSize = if (compact) 11.sp else 13.sp, letterSpacing = if (compact) 1.sp else 3.sp,
+                        if (compact) t2.short else t2.label, color = if (on) Gold else Muted,
+                        fontFamily = Mono, fontSize = if (compact) 11.sp else 12.sp, letterSpacing = if (compact) 1.sp else 2.sp,
                     )
                 }
             }
@@ -210,42 +215,37 @@ fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit)
 
 @Composable
 private fun SystemsPanel(state: CaelusState, modifier: Modifier) {
-    Column(modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(modifier.padding(end = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         PanelTitle("SYSTEMS")
         Readout("HEARING", if (state.mode == Mode.Starting) "LOADING" else if (state.mode == Mode.Broken) "FAULT" else "ONLINE", state.mode != Mode.Starting)
         Readout("VOICE", when { state.voiceReady -> "ONLINE"; state.textOnly -> "TEXT ONLY"; else -> "LOADING" }, state.voiceReady)
         Readout("KNOWLEDGE", knowledgeLabel(state.knowledge), state.knowledge == Knowledge.Online)
         Readout("SPEAKER", "JENNY (DIOCO)", true)
-        Readout("NETWORK", "NOT NEEDED", true)
         Readout("PROTOCOLS", "%02d / %02d".format(state.protocols.size, ProtocolStore.MAX), true)
-        Readout("ACTIONS", "%02d".format(state.protocols.count { it.hasLink }), true)
-        Readout("REPLIES", "%02d".format(state.protocols.count { it.hasReply }), true)
         Spacer(Modifier.weight(1f))
-        Text("SV-0584  ·  EN-IN", color = Dim, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 2.sp)
-        Text("TAP CORE  /  SPACE", color = Dim, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 2.sp)
+        Text("Offline · tap the core or press Space", color = Muted, fontSize = 12.sp)
     }
 }
 
 @Composable
 private fun ProtocolsPanel(state: CaelusState, onRun: (Protocol) -> Unit, modifier: Modifier) {
-    Column(modifier.padding(start = 12.dp)) {
+    Column(modifier.padding(start = 24.dp)) {
         PanelTitle("PROTOCOLS  %02d/%02d".format(state.protocols.size, ProtocolStore.MAX))
         Spacer(Modifier.height(8.dp))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(state.protocols, key = { it.id }) { c ->
                 val live = c.hasLink || c.hasReply
                 Row(
                     Modifier.fillMaxWidth().clickable { onRun(c) }.padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(6.dp).background(if (!live) Line else if (c.hasLink) Orange else Cyan))
-                    Spacer(Modifier.width(10.dp))
+                    Box(Modifier.size(5.dp).background(if (live) Gold else Line, RoundedCornerShape(50)))
+                    Spacer(Modifier.width(12.dp))
                     Text(
-                        c.phrase.uppercase(), color = if (live) Pale else Dim,
-                        fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp,
+                        c.phrase, color = if (live) Pale else Muted, fontSize = 15.sp,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                     )
-                    Text(kind(c), color = if (live) Gold else Line, fontFamily = Mono, fontSize = 11.sp)
+                    Text(kind(c), color = Muted, fontFamily = Mono, fontSize = 10.sp)
                 }
             }
         }
@@ -280,17 +280,17 @@ private fun CoreArea(state: CaelusState, onListen: () -> Unit, modifier: Modifie
 fun Transcript(state: CaelusState) {
     val cool = rememberCool(state.mode)
     Column(
-        Modifier.fillMaxWidth().drawBehind { corners(cooled(Gold, IceGold, cool).copy(alpha = 0.7f), 14.dp.toPx(), 1.5.dp.toPx()) }.padding(horizontal = 20.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().drawBehind { corners(cooled(Gold, IceGold, cool).copy(alpha = 0.5f), 12.dp.toPx(), 1.dp.toPx()) }.padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            state.line, color = cooled(Pale, IcePale, cool), fontSize = 24.sp, fontWeight = FontWeight.Light, textAlign = TextAlign.Center,
+            state.line, color = cooled(Pale, IcePale, cool), fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Light, textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 1000.dp),
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            if (state.heard.isNotBlank()) "INPUT  ›  “${state.heard.uppercase()}”" else hint(state),
-            color = if (state.heard.isNotBlank()) cooled(Gold, IceGold, cool) else Dim, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 2.sp,
+            if (state.heard.isNotBlank()) "Heard  ›  “${state.heard}”" else hint(state),
+            color = if (state.heard.isNotBlank()) cooled(Gold, IceGold, cool) else Muted, fontSize = 13.sp,
             textAlign = TextAlign.Center,
         )
     }
@@ -299,24 +299,29 @@ fun Transcript(state: CaelusState) {
 @Composable
 fun PanelTitle(text: String) {
     Column {
-        Text(text, color = Gold, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 4.sp)
-        Spacer(Modifier.height(4.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(Gold, Color.Transparent))))
+        Text(text, color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.5.sp)
+        Spacer(Modifier.height(8.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(Gold.copy(alpha = 0.5f), Color.Transparent))))
     }
 }
 
 @Composable
 internal fun Readout(label: String, value: String, ok: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = Dim, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
-        Text(value, color = if (ok) Pale else Ember, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp)
+        Text(label, color = Muted, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
+        Text(value, color = if (ok) Pale else Muted, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp)
     }
 }
 
 @Composable
 private fun Chip(c: Protocol, onClick: () -> Unit) {
-    Bracket(onClick = onClick) {
-        Text(c.phrase.uppercase(), color = if (c.hasLink || c.hasReply) Pale else Dim, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp)
+    Box(
+        Modifier
+            .border(1.dp, Line, RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Text(c.phrase, color = if (c.hasLink || c.hasReply) Pale else Muted, fontSize = 14.sp)
     }
 }
 
@@ -328,14 +333,17 @@ fun kind(p: Protocol) = when {
     else -> "--"
 }
 
-/** Text framed by corner brackets, the HUD's button style. */
+/** The HUD's button: a plain label with a thin gold underline. */
 @Composable
 fun Bracket(onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         Modifier
             .clickable(onClick = onClick)
-            .drawBehind { corners(Gold.copy(alpha = 0.8f), 8.dp.toPx(), 1.5.dp.toPx()) }
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 2.dp, vertical = 10.dp)
+            .drawBehind {
+                val y = size.height + 4.dp.toPx()
+                drawLine(Gold.copy(alpha = 0.45f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+            },
     ) { content() }
 }
 
@@ -349,22 +357,14 @@ fun DrawScope.corners(color: Color, len: Float, w: Float) {
     ).forEach { (a, b) -> drawLine(color, a, b, w) }
 }
 
-/** Faint grid, tilted orbit ellipses and scattered readouts behind everything. */
-fun DrawScope.backdrop(drift: Float, cool: Float = 0f) {
+/** A faint grid behind everything. */
+fun DrawScope.backdrop(cool: Float = 0f) {
     val step = 48.dp.toPx()
+    val grid = cooled(Line, IceEmber, cool).copy(alpha = 0.10f)
     var x = 0f
-    while (x < size.width) { drawLine(Line.copy(alpha = 0.18f), Offset(x, 0f), Offset(x, size.height), 1f); x += step }
+    while (x < size.width) { drawLine(grid, Offset(x, 0f), Offset(x, size.height), 1f); x += step }
     var y = 0f
-    while (y < size.height) { drawLine(Line.copy(alpha = 0.18f), Offset(0f, y), Offset(size.width, y), 1f); y += step }
-    val c = Offset(size.width / 2, size.height * 0.48f)
-    val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 14f), drift)
-    listOf(Triple(1.25f, 0.34f, -12f), Triple(0.95f, 0.22f, 8f), Triple(1.6f, 0.5f, -4f)).forEach { (rx, ry, tilt) ->
-        val w = size.width * rx / 2
-        val h = size.height * ry
-        rotate(tilt, c) {
-            drawOval(cooled(Orange, IceOrange, cool).copy(alpha = 0.14f), Offset(c.x - w, c.y - h / 2), Size(w * 2, h), style = Stroke(1.2f, pathEffect = dash))
-        }
-    }
+    while (y < size.height) { drawLine(grid, Offset(0f, y), Offset(size.width, y), 1f); y += step }
 }
 
 /** Shown over the core while Aelina loads: boot lines appear one by one. */
@@ -400,18 +400,18 @@ private fun statusLabel(m: Mode) = when (m) {
 
 private fun statusColor(m: Mode) = when (m) {
     Mode.Listening, Mode.Teaching -> Reactor
-    Mode.Thinking -> Cyan
+    Mode.Thinking -> Pale
     Mode.Broken -> Ember
-    Mode.Speaking -> Orange
+    Mode.Speaking -> Gold
     else -> Gold
 }
 
 private fun hint(s: CaelusState) = when {
-    s.mode == Mode.Starting -> "LOADING OFFLINE SPEECH MODEL"
-    s.mode == Mode.Broken -> "SPEECH CORE OFFLINE"
-    s.mode == Mode.Thinking -> "KNOWLEDGE CORE  ·  COMPOSING ANSWER"
-    s.knowledge == Knowledge.Online -> "TAP THE CORE  ·  SAY A PROTOCOL OR “QUESTION”"
-    else -> "TAP THE CORE  ·  SAY A PROTOCOL"
+    s.mode == Mode.Starting -> "Loading offline speech model"
+    s.mode == Mode.Broken -> "Speech core offline"
+    s.mode == Mode.Thinking -> "Knowledge core · composing an answer"
+    s.knowledge == Knowledge.Online -> "Tap the core · say a protocol or “Question”"
+    else -> "Tap the core · say a protocol"
 }
 
 /**
@@ -426,7 +426,6 @@ internal fun Core(mode: Mode, taps: Int, modifier: Modifier, readouts: List<Pair
     val cool = rememberCool(mode)
     val gold = cooled(Gold, IceGold, cool)
     val orange = cooled(Orange, IceOrange, cool)
-    val ember = cooled(Ember, IceEmber, cool)
     val measurer = rememberTextMeasurer()
     val t = rememberInfiniteTransition(label = "core")
     val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(48000, easing = LinearEasing)), label = "spin")
@@ -458,7 +457,7 @@ internal fun Core(mode: Mode, taps: Int, modifier: Modifier, readouts: List<Pair
 
         // Outer glow.
         // Kept low while listening so blue never mixes with warm haze into a muddy brown.
-        drawCircle(Brush.radialGradient(listOf(orange.copy(alpha = (0.22f + 0.12f * energy) * (1f - 0.45f * cool)), Color.Transparent), c, r), r, c)
+        drawCircle(Brush.radialGradient(listOf(orange.copy(alpha = (0.14f + 0.10f * energy) * (1f - 0.45f * cool)), Color.Transparent), c, r), r, c)
 
         // Crosshair lines through the centre.
         drawLine(gold.copy(alpha = 0.18f), Offset(c.x - r, c.y), Offset(c.x - r * 0.62f, c.y), px)
@@ -470,10 +469,8 @@ internal fun Core(mode: Mode, taps: Int, modifier: Modifier, readouts: List<Pair
         ticks(c, r * 0.97f, (120 * s1).toInt(), gold.copy(alpha = 0.35f * s1), spin * 0.2f, every = 10)
         arcs(c, r * 0.90f, orange.copy(alpha = 0.75f * s1), 1.6f * px, spin - 90f * (1 - s1), listOf(10f to 60f * s1, 95f to 18f * s1, 130f to 85f * s1, 240f to 30f * s1, 290f to 50f * s1))
         arcs(c, r * 0.83f, gold.copy(alpha = 0.35f * s2), 1f * px, -spin * 0.6f, listOf(0f to 170f * s2, 190f to 150f * s2))
-        ticks(c, r * 0.78f, (60 * s2).toInt(), lerp(ember, HotRod, heat).copy(alpha = 0.55f * s2 + 0.4f * heat), -spin * (0.8f + 2f * energy + 6f * heat), every = 5)
         arcs(c, r * 0.70f, lerp(gold, HotRod, heat * 0.7f).copy(alpha = 0.9f * s3), 3.5f * px, spin * (1.2f + 3f * energy + 10f * heat), listOf(0f to 40f * s3, 60f to 12f * s3, 120f to 40f * s3, 180f to 12f * s3, 240f to 40f * s3, 300f to 12f * s3))
         drawCircle(gold.copy(alpha = 0.25f * s3), r * 0.62f, c, style = Stroke(px))
-        arcs(c, r * 0.55f, orange.copy(alpha = 0.55f * s4), 1.5f * px, -spin * (2f + 6f * energy), listOf(30f to 100f * s4, 210f to 100f * s4))
 
         // Tap flare: hot-rod red and gold rings racing outward.
         if (flaring) {

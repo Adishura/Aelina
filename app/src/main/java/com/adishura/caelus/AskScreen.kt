@@ -1,6 +1,14 @@
 package com.adishura.caelus
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -62,16 +70,16 @@ fun AskScreen(
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Bracket(onClick = { if (online && text.isNotBlank()) onAsk(text) }) {
-                Text(if (state.mode == Mode.Thinking) "ANALYSING…" else "ASK", color = if (online) Gold else Dim, fontFamily = Mono, fontSize = 14.sp, letterSpacing = 3.sp)
+                Text(if (state.mode == Mode.Thinking) "ANALYSING…" else "ASK", color = if (online) Gold else Dim, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.5.sp)
             }
-            if (busy) Bracket(onClick = onStop) { Text("STOP", color = Ember, fontFamily = Mono, fontSize = 14.sp, letterSpacing = 3.sp) }
-            Bracket(onClick = { text = "" }) { Text("CLEAR", color = Dim, fontFamily = Mono, fontSize = 14.sp, letterSpacing = 3.sp) }
+            if (busy) Bracket(onClick = onStop) { Text("STOP", color = Ember, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.5.sp) }
+            Bracket(onClick = { text = "" }) { Text("CLEAR", color = Dim, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.5.sp) }
         }
         if (online) {
             Spacer(Modifier.height(12.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 EXAMPLES.forEach { q ->
-                    Bracket(onClick = { text = q; onAsk(q) }) { Text(q, color = Dim, fontSize = 13.sp) }
+                    Bracket(onClick = { text = q; onAsk(q) }) { Text(q, color = Muted, fontSize = 14.sp) }
                 }
             }
         }
@@ -79,7 +87,7 @@ fun AskScreen(
         // Wide: the answer scrolls in its own space. Narrow: the whole screen scrolls instead.
         Column(if (fill) Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()) {
             if (state.question.isNotBlank()) {
-                Text("QUERY  ›  " + state.question.uppercase(), color = Gold, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp)
+                Text("Asked  ›  " + state.question, color = Gold, fontSize = 14.sp)
                 Spacer(Modifier.height(10.dp))
                 Text(
                     state.answer.ifBlank { "Analysing…" },
@@ -88,23 +96,46 @@ fun AskScreen(
             } else {
                 Text(
                     "Answers appear here and Aelina reads them aloud. On the Core screen, tap the core and say “Question”, then ask.",
-                    color = Dim, fontSize = 15.sp,
+                    color = Muted, fontSize = 15.sp,
                 )
             }
         }
     }
 
-    if (wide) {
-        Row(Modifier.fillMaxSize()) {
-            asker(Modifier.weight(1.5f).fillMaxHeight().padding(end = 24.dp), fill = true)
-            CorePanel(state, onPick, onToggle, onRemove, Modifier.width(340.dp).fillMaxHeight())
+    // The model is one quiet status line; its settings open only when asked for (or when it needs attention).
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    val needsAttention = state.modelMb == 0 || state.knowledge == Knowledge.Fault ||
+        state.knowledge == Knowledge.Installing || state.knowledge == Knowledge.Loading || state.crashNote.isNotBlank()
+    val showSettings = settingsOpen || needsAttention
+
+    Column(if (wide) Modifier.fillMaxSize() else Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        ModelBar(state, showSettings, canClose = !needsAttention) { settingsOpen = !settingsOpen }
+        if (showSettings) {
+            Spacer(Modifier.height(16.dp))
+            CorePanel(state, onPick, onToggle, onRemove, if (wide) Modifier.widthIn(max = 520.dp) else Modifier.fillMaxWidth())
         }
-    } else {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            asker(Modifier.fillMaxWidth(), fill = false)
-            Spacer(Modifier.height(28.dp))
-            CorePanel(state, onPick, onToggle, onRemove, Modifier.fillMaxWidth())
-        }
+        Spacer(Modifier.height(24.dp))
+        if (wide) asker(Modifier.weight(1f).fillMaxWidth().widthIn(max = 1000.dp), fill = true)
+        else asker(Modifier.fillMaxWidth(), fill = false)
+    }
+}
+
+/** One line: which model, whether it's online, and a link to its settings. */
+@Composable
+private fun ModelBar(state: CaelusState, open: Boolean, canClose: Boolean, onToggle: () -> Unit) {
+    val online = state.knowledge == Knowledge.Online
+    Row(
+        Modifier.fillMaxWidth().clickable(enabled = canClose, onClick = onToggle).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(6.dp).background(if (online) Gold else Muted, RoundedCornerShape(50)))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            (if (state.modelMb > 0) state.modelName.ifBlank { "MODEL" } else "NO MODEL") + "  ·  " + knowledgeLabel(state.knowledge),
+            color = if (online) Pale else Muted, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        )
+        if (canClose) Text(if (open) "Close" else "Model settings", color = Muted, fontSize = 13.sp)
     }
 }
 
@@ -117,7 +148,6 @@ private fun CorePanel(state: CaelusState, onPick: () -> Unit, onToggle: (Boolean
     val installed = state.modelMb > 0
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PanelTitle("KNOWLEDGE CORE")
-        Readout("STATUS", knowledgeLabel(k), k == Knowledge.Online)
         Readout("MODEL", if (installed) "${state.modelName.ifBlank { "MODEL" }}  ·  ${state.modelMb} MB" else "NONE", installed)
         Readout("RUNS ON", "CPU  ·  OFFLINE", true)
         if (k == Knowledge.Installing) {
@@ -132,16 +162,16 @@ private fun CorePanel(state: CaelusState, onPick: () -> Unit, onToggle: (Boolean
         if (state.crashNote.isNotBlank()) Text(state.crashNote, color = Ember, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Bracket(onClick = { if (!working) onPick() }) {
-                Text(if (installed) "REPLACE MODEL" else "LOAD MODEL FILE", color = if (working) Dim else Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp)
+                Text(if (installed) "REPLACE MODEL" else "LOAD MODEL FILE", color = if (working) Dim else Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp)
             }
             if (installed && !working) {
                 Bracket(onClick = { onToggle(!state.knowledgeOn) }) {
-                    Text(if (state.knowledgeOn) "SWITCH OFF" else "SWITCH ON", color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp)
+                    Text(if (state.knowledgeOn) "SWITCH OFF" else "SWITCH ON", color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp)
                 }
             }
         }
         if (installed && !working) {
-            Bracket(onClick = { confirm = true }) { Text("REMOVE MODEL", color = Ember, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp) }
+            Bracket(onClick = { confirm = true }) { Text("REMOVE MODEL", color = Ember, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp) }
         }
         if (!installed) {
             Text(

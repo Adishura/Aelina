@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xviii--minima">RC XVIII</a> ·
   <a href="#rc-xvii--brevis">RC XVII</a> ·
   <a href="#rc-xvi--nomen">RC XVI</a> ·
   <a href="#rc-xv--subtilis">RC XV</a> ·
@@ -24,6 +25,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| RC XVIII | Minima | 12 Dec 2026 | Minimal, professional layout |
 | RC XVII | Brevis | 12 Dec 2026 | Speak history keeps only the last 6 lines |
 | RC XVI | Nomen | 12 Dec 2026 | Shows the real model name; Gemma 4 E2B setup; roomier answers on phones |
 | RC XV | Subtilis | 12 Dec 2026 | Finer core, corner readouts, calmer motion |
@@ -41,6 +43,20 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XVIII · Minima
+
+*12 December 2026*
+
+**Changed**
+- Corner brackets only on the selected tab and the transcript; buttons are plain labels with a thin underline; protocol chips are thin rounded outlines.
+- Three colours: gold for anything interactive or important, ice blue only while listening, red only for errors. Secondary text is a soft grey-beige.
+- Spaced monospace capitals kept for small labels and readouts only; hints, protocol names, heard text and example questions are in sentence case.
+- Background: dashed orbit ellipses removed; fainter grid and glow.
+- Core: red tick ring and one orange arc ring removed.
+- Ask: the knowledge core panel is now one status line; its settings open on tap, or by themselves when the model needs attention.
+- Even spacing on an 8 dp grid, aligned left edges; the Systems list drops Network, Actions and Replies.
+- Transcript text about 20% smaller.
 
 ## RC XVII · Brevis
 

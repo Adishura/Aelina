@@ -60,14 +60,14 @@ fun SpeakScreen(state: CaelusState, wide: Boolean, onSpeak: (String) -> Unit, on
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(6.dp))
-        Text("{you} becomes “${state.address}”", color = Dim, fontFamily = Mono, fontSize = 12.sp)
+        Text("{you} becomes “${state.address}”", color = Muted, fontSize = 12.sp)
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Bracket(onClick = { if (state.voiceReady || state.textOnly) onSpeak(text) }) {
-                Text(if (state.thinking) "COMPOSING…" else "SPEAK", color = Gold, fontFamily = Mono, fontSize = 14.sp, letterSpacing = 3.sp)
+                Text(if (state.thinking) "COMPOSING…" else "SPEAK", color = Gold, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.5.sp)
             }
-            if (busy) Bracket(onClick = onStop) { Text("STOP", color = Ember, fontFamily = Mono, fontSize = 14.sp, letterSpacing = 3.sp) }
-            Bracket(onClick = { text = "" }) { Text("CLEAR", color = Dim, fontFamily = Mono, fontSize = 14.sp, letterSpacing = 3.sp) }
+            if (busy) Bracket(onClick = onStop) { Text("STOP", color = Ember, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.5.sp) }
+            Bracket(onClick = { text = "" }) { Text("CLEAR", color = Dim, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.5.sp) }
         }
         if (!state.voiceReady && !state.textOnly) {
             Spacer(Modifier.height(10.dp))
@@ -82,7 +82,7 @@ fun SpeakScreen(state: CaelusState, wide: Boolean, onSpeak: (String) -> Unit, on
         PanelTitle("RECENT  %02d".format(state.spoken.size))
         Spacer(Modifier.height(8.dp))
         if (state.spoken.isEmpty()) {
-            Text("Lines you speak appear here. Tap one to say it again.", color = Dim, fontSize = 14.sp)
+            Text("Lines you speak appear here. Tap one to say it again.", color = Muted, fontSize = 14.sp)
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(state.spoken, key = { it }) { line ->
@@ -91,7 +91,7 @@ fun SpeakScreen(state: CaelusState, wide: Boolean, onSpeak: (String) -> Unit, on
                         line, color = Pale, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).clickable { text = line; onSpeak(line) }.padding(vertical = 10.dp),
                     )
-                    IconButton(onClick = { onForget(line) }) { Icon(Icons.Filled.Close, "Remove", tint = Dim) }
+                    IconButton(onClick = { onForget(line) }) { Icon(Icons.Filled.Close, "Remove", tint = Muted) }
                 }
             }
         }
@@ -132,10 +132,10 @@ fun ProtocolsScreen(
 
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("PROTOCOLS  %02d / %02d".format(state.protocols.size, ProtocolStore.MAX), color = Gold, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 4.sp)
+            Text("PROTOCOLS  %02d / %02d".format(state.protocols.size, ProtocolStore.MAX), color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.5.sp)
             Spacer(Modifier.weight(1f))
             Bracket(onClick = { if (!full) editing = Protocol(phrase = "") }) {
-                Text(if (full) "LIST FULL" else "+ NEW PROTOCOL", color = if (full) Dim else Gold, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 2.sp)
+                Text(if (full) "LIST FULL" else "+ NEW PROTOCOL", color = if (full) Dim else Gold, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp)
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -150,7 +150,7 @@ fun ProtocolsScreen(
         Spacer(Modifier.height(12.dp))
         Text(
             "ACT opens a link · VOX replies · A+V replies then opens",
-            color = Dim, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp,
+            color = Muted, fontSize = 12.sp,
         )
         Spacer(Modifier.height(6.dp))
         LazyColumn(Modifier.fillMaxSize()) {
@@ -159,7 +159,7 @@ fun ProtocolsScreen(
                     Modifier.fillMaxWidth().clickable { editing = p }.padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(kind(p), color = if (p.hasLink || p.hasReply) Gold else Line, fontFamily = Mono, fontSize = 12.sp, modifier = Modifier.width(44.dp))
+                    Text(kind(p), color = Muted, fontFamily = Mono, fontSize = 11.sp, modifier = Modifier.width(44.dp))
                     Column(Modifier.weight(1f)) {
                         Text(p.phrase, color = Pale, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
@@ -167,11 +167,11 @@ fun ProtocolsScreen(
                                 p.reply.takeIf { it.isNotBlank() }?.let { "“$it”" },
                                 p.link.takeIf { it.isNotBlank() },
                             ).joinToString("  →  ").ifBlank { "Tap to add a reply or a link" },
-                            color = if (p.hasLink || p.hasReply) Dim else Ember.copy(alpha = 0.8f),
+                            color = Muted,
                             fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Bracket(onClick = { onRun(p) }) { Text("RUN", color = Gold, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 2.sp) }
+                    Bracket(onClick = { onRun(p) }) { Text("RUN", color = Gold, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp) }
                 }
             }
             item { Spacer(Modifier.height(48.dp)) }
