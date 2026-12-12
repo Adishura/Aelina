@@ -15,7 +15,11 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.suspendCancellableCoroutine
+import java.io.File
+import kotlin.coroutines.resume
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -76,6 +80,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     private val speech = Speech(app)
     private val brain = Brain(app)
     private var askJob: Job? = null
+    private var sayJob: Job? = null
     private val main = Handler(Looper.getMainLooper())
     private val _state = MutableStateFlow(CaelusState(protocols = store.load(), address = store.address, spoken = store.spoken))
     val state: StateFlow<CaelusState> = _state
@@ -137,7 +142,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         val lines = listOf(greeting(), "Yes, $you?", NOT_RECOGNISED.format(you), NO_INPUT.format(you)) +
             list.filter { it.hasReply }.map { reply(it) } +
             list.filter { it.hasLink }.flatMap { launchLines(it) }
-        lines.forEach { runCatching { speech.render(spoken(it)) } }
+        lines.forEach { line -> speech.sentences(spoken(line)).forEach { runCatching { speech.render(it) } } }
     }
 
     private fun reply(p: Protocol) = p.reply.replace("{you}", you)
@@ -154,13 +159,32 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(mode = Mode.Speaking, line = text) }
         if (speech.ready) {
             _state.update { it.copy(thinking = true) }
-            viewModelScope.launch(Dispatchers.Default) {
-                val file = runCatching { speech.render(spoken(text)) }.getOrNull()
-                withContext(Dispatchers.Main) {
-                    if (token != sayToken) return@withContext
-                    _state.update { it.copy(thinking = false) }
-                    if (file == null || !speech.play(file, then)) main.postDelayed(then, 900)
+            sayJob?.cancel()
+            // Sentence by sentence: the first plays while the next is being made.
+            sayJob = viewModelScope.launch {
+                val parts = speech.sentences(spoken(text))
+                val files = Channel<File?>(Channel.UNLIMITED)
+                val maker = launch(Dispatchers.Default) {
+                    for (p in parts) files.send(runCatching { speech.render(p) }.getOrNull())
+                    files.close()
                 }
+                var played = false
+                try {
+                    for (file in files) {
+                        if (token != sayToken) return@launch
+                        _state.update { it.copy(thinking = false) }
+                        if (file == null) continue
+                        val ok = suspendCancellableCoroutine { cont ->
+                            if (!speech.play(file) { if (cont.isActive) cont.resume(true) }) cont.resume(false)
+                        }
+                        played = played || ok
+                    }
+                } finally {
+                    maker.cancel()
+                }
+                if (token != sayToken) return@launch
+                _state.update { it.copy(thinking = false) }
+                if (played) then() else main.postDelayed(then, 900)
             }
             return
         }
@@ -333,6 +357,8 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     }
 
     fun stopTalking() {
+        sayJob?.cancel()
+        sayJob = null
         askJob?.cancel()
         askJob = null
         sayToken++

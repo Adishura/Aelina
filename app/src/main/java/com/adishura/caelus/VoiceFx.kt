@@ -13,8 +13,8 @@ import kotlin.math.sqrt
 import kotlin.math.tanh
 
 /**
- * Turns plain synthesised speech into Caelus's AI voice ("Blend 1, light"): mostly human,
- * with a slight digital edge:
+ * Turns plain synthesised speech into Caelus's AI voice: a natural human voice with a faint
+ * digital edge:
  *
  *  1. a robotic copy of the voice (pitch movement flattened) mixed under the human voice,
  *  2. a slightly deeper double for weight,
@@ -31,8 +31,9 @@ object VoiceFx {
     private val BANDS = doubleArrayOf(100.0, 160.0, 250.0, 400.0, 630.0, 1000.0, 1600.0, 2500.0, 4000.0, 6300.0, 8000.0, 10000.0)
     private val GAINS = doubleArrayOf(-6.6, -3.1, 0.1, -3.4, 0.6, 0.0, 0.2, 1.9, 0.4, -0.6, -0.4, -3.6)
 
-    const val ROBOT = 0.18f
-    const val LOW = 0.20f
+    // Kokoro is already very human; only a faint digital edge is added on top.
+    const val ROBOT = 0.07f
+    const val LOW = 0.12f
 
     /** [skip] turns stages off by name; used only when tuning the effect. */
     fun process(input: FloatArray, sr: Int, skip: Set<String> = emptySet()): FloatArray {
@@ -42,7 +43,7 @@ object VoiceFx {
         val robot = if ("robot" in skip) FloatArray(x.size) else robotise(x, fftSizeFor(sr))
         val low = if ("low" in skip) FloatArray(x.size) else pitchShift(x, sr, 0.94)
         val mixed = FloatArray(x.size) { x[it] + ROBOT * robot[it] + LOW * low[it] }
-        val shimmer = if ("flanger" in skip) mixed else flanger(mixed, sr, baseMs = 1.5, depthMs = 1.2, rateHz = 0.25, feedback = 0.15f, mix = 0.5f)
+        val shimmer = if ("flanger" in skip) mixed else flanger(mixed, sr, baseMs = 1.5, depthMs = 1.2, rateHz = 0.25, feedback = 0.1f, mix = 0.22f)
         val roomy = if ("echo" in skip) shimmer else echo(shimmer, sr, inGain = 0.8f, outGain = 0.45f, delaysMs = intArrayOf(28, 52), decays = floatArrayOf(0.16f, 0.09f))
         val squashed = if ("compress" in skip) roomy else compress(roomy, sr, thresholdDb = -18.0, ratio = 2.0, attackMs = 10.0, releaseMs = 150.0)
         val toned = if ("eq" in skip) squashed else equalise(squashed, sr)

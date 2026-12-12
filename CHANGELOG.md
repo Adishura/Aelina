@@ -1,6 +1,7 @@
 <h1 align="center">Caelus Changelog</h1>
 
 <p align="center">
+  <a href="#rc-ix--vox-humana">RC IX</a> ·
   <a href="#rc-viii--stabilis">RC VIII</a> ·
   <a href="#rc-vii--sapientia">RC VII</a> ·
   <a href="#rc-vi--tabula">RC VI</a> ·
@@ -15,6 +16,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| RC IX | Vox Humana | 12 Dec 2026 | Natural Kokoro voice (George), sentence-by-sentence speech |
 | RC VIII | Stabilis | 12 Dec 2026 | Fixes the crash after an answer |
 | RC VII | Sapientia | 12 Dec 2026 | Offline knowledge core: ask questions, spoken answers |
 | RC VI | Tabula | 12 Dec 2026 | Own repository, Blend 1 voice, cleanup, smaller APK |
@@ -23,6 +25,20 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC IX · Vox Humana
+
+*12 December 2026*
+
+**Changed**
+- New voice: Kokoro, British male "George". Much more human than the previous Piper voice.
+- The AI effect is lighter: a faint digital edge instead of a robotic layer.
+- Long replies are spoken sentence by sentence: the first sentence plays while the next is being made.
+- The voice model is now Apache 2.0, so the non-commercial limit is gone.
+
+**Notes**
+- New lines take a moment longer to start than before; lines Caelus has said once are instant.
+- The APK is larger (about 205 MB).
 
 ## RC VIII · Stabilis
 

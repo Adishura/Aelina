@@ -6,7 +6,7 @@ import android.media.MediaPlayer
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
-import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
@@ -16,8 +16,8 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * Caelus's voice, fully offline: a Piper voice model (semaine, speaker "spike") run by sherpa-onnx,
- * then [VoiceFx] for the film-style AI sound. Every line is saved once and replayed instantly.
+ * Caelus's voice, fully offline: the Kokoro voice model (British male "George") run by sherpa-onnx,
+ * then a light touch of [VoiceFx]. Every sentence is saved once and replayed instantly.
  */
 class Speech(private val context: Context) {
     private var tts: OfflineTts? = null
@@ -34,16 +34,14 @@ class Speech(private val context: Context) {
         val data = copyAssetDir("tts/espeak-ng-data", File(context.filesDir, "espeak-ng-data"))
         val config = OfflineTtsConfig(
             model = OfflineTtsModelConfig(
-                vits = OfflineTtsVitsModelConfig(
-                    model = "tts/en_GB-semaine-medium.onnx",
+                kokoro = OfflineTtsKokoroModelConfig(
+                    model = "tts/model.int8.onnx",
+                    voices = "tts/voices.bin",
                     tokens = "tts/tokens.txt",
                     dataDir = data.absolutePath,
-                    // Calm, steady delivery, as in the chosen "Blend 1" sample.
-                    noiseScale = 0.5f,
-                    noiseScaleW = 0.6f,
-                    lengthScale = 1.08f,
                 ),
-                numThreads = 2,
+                // Kokoro is heavier than the old Piper voice; the panel has cores to spare.
+                numThreads = 4,
                 debug = false,
                 provider = "cpu",
             ),
@@ -63,7 +61,7 @@ class Speech(private val context: Context) {
         val engine = tts ?: return null
         val file = File(cacheDir, key(text) + ".wav")
         if (file.isFile && file.length() > 44) return file
-        val audio = runCatching { engine.generate(text, sid = SPEAKER, speed = 1.0f) }.getOrNull() ?: return null
+        val audio = runCatching { engine.generate(text, sid = SPEAKER, speed = SPEED) }.getOrNull() ?: return null
         if (audio.samples.isEmpty()) return null
         val processed = VoiceFx.process(audio.samples, audio.sampleRate)
         val tmp = File(cacheDir, file.name + ".tmp")
@@ -102,6 +100,22 @@ class Speech(private val context: Context) {
         tts = null
     }
 
+    /**
+     * Splits [text] into sentences so a long answer can start playing while the rest is made.
+     * Very short pieces are joined to the next so the voice keeps its flow.
+     */
+    fun sentences(text: String): List<String> {
+        val raw = Regex("(?<=[.!?])\\s+").split(text.trim()).filter { it.isNotBlank() }
+        val out = mutableListOf<String>()
+        var carry = ""
+        for (p in raw) {
+            val joined = if (carry.isEmpty()) p else "$carry $p"
+            if (joined.length < MIN_PART) carry = joined else { out += joined; carry = "" }
+        }
+        if (carry.isNotEmpty()) { if (out.isEmpty()) out += carry else out[out.size - 1] = out.last() + " " + carry }
+        return out
+    }
+
     private fun key(text: String): String {
         val d = MessageDigest.getInstance("SHA-1").digest("$FX_VERSION|$SPEAKER|$text".toByteArray())
         return d.joinToString("") { "%02x".format(it) }
@@ -137,11 +151,14 @@ class Speech(private val context: Context) {
     }
 
     companion object {
-        /** "spike" in the semaine voice model. */
-        const val SPEAKER = 1
+        /** "bm_george" in Kokoro v0.19 (bm_lewis is 10). */
+        const val SPEAKER = 9
+        /** Slightly unhurried, calm delivery. */
+        const val SPEED = 0.95f
         /** Bump when the voice or effect changes, so old cached lines are regenerated. */
-        const val FX_VERSION = 2
-        private const val DATA_VERSION = 1
+        const val FX_VERSION = 3
+        private const val DATA_VERSION = 2
+        private const val MIN_PART = 24
 
         val FIXES = mapOf("Caelus" to "Kaylus", "Phyto" to "Fyto", "Oekos" to "Eekos", "ApolloX" to "Apollo X")
     }

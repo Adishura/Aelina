@@ -28,7 +28,7 @@ Caelus is a voice assistant for Android smart panels and phones. Say a phrase an
 
 From RC VII, Caelus can also answer questions. Its knowledge core is a small language model (Gemma 3 1B) that runs offline on the panel and replies in two or three spoken sentences.
 
-It greets you by the time of day, understands made-up names through sound-alike matching and a "Teach my voice" button, and speaks anything you type in a calm British voice with a light AI edge. It was built for opening teaching simulations on a classroom panel, but any phrase, reply and link can be set up.
+It greets you by the time of day, understands made-up names through sound-alike matching and a "Teach my voice" button, and speaks anything you type in a natural, calm British voice with a faint AI edge. It was built for opening teaching simulations on a classroom panel, but any phrase, reply and link can be set up.
 
 ## Screenshots
 
@@ -82,7 +82,7 @@ The downloaded copy can then be deleted. The knowledge core needs a 64-bit ARM p
 
 ## Technology
 
-Kotlin · Jetpack Compose · Material 3 · Vosk (hearing) · sherpa-onnx with a Piper voice (speaking) · LiteRT-LM with Gemma 3 1B (knowledge) · R8 · GitHub Actions
+Kotlin · Jetpack Compose · Material 3 · Vosk (hearing) · sherpa-onnx with the Kokoro voice (speaking) · LiteRT-LM with Gemma 3 1B (knowledge) · R8 · GitHub Actions
 
 <details>
 <summary><b>Project files</b></summary>
@@ -93,8 +93,8 @@ Kotlin · Jetpack Compose · Material 3 · Vosk (hearing) · sherpa-onnx with a 
 | `Brain.kt` | Knowledge core: installs, loads and asks the offline language model |
 | `AskScreen.kt` | Ask screen and knowledge core panel |
 | `Matcher.kt` | Sound-alike matching of what was heard to a protocol |
-| `Speech.kt` | On-device voice: generation, caching and playback |
-| `VoiceFx.kt` | The AI voice effect: robotic layer, deeper double, shimmer, echo, compression, tone |
+| `Speech.kt` | On-device voice: sentence-by-sentence generation, caching and playback |
+| `VoiceFx.kt` | The light AI voice effect: faint robotic layer, deeper double, shimmer, echo, compression, tone |
 | `Protocols.kt` | Protocols and settings, saved on the device |
 | `Hud.kt` | Core screen, header, holographic core and boot sequence |
 | `Screens.kt` | Speak and Protocols screens |
@@ -113,7 +113,7 @@ You need Java 17 and the Android SDK (API 35).
 ./gradlew testDebugUnitTest lintRelease assembleRelease
 ```
 
-The speech models (about 180 MB) are downloaded and checked by SHA-256, not stored in git. GitHub Actions builds every push; pushing an `RC-*` tag publishes a release with the APK and checksums. Release builds are signed with the key in **Settings → Secrets and variables → Actions** (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
+The speech models (about 230 MB) are downloaded and checked by SHA-256, not stored in git. GitHub Actions builds every push; pushing an `RC-*` tag publishes a release with the APK and checksums. Release builds are signed with the key in **Settings → Secrets and variables → Actions** (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
 
 </details>
 
@@ -133,7 +133,7 @@ The speech models (about 180 MB) are downloaded and checked by SHA-256, not stor
 | sherpa-onnx | Apache 2.0 |
 | ONNX Runtime | MIT |
 | espeak-ng (pronunciation, inside sherpa-onnx) | GPL 3.0 |
-| Piper voice "semaine", speaker "spike" | CC BY-NC-SA 4.0 (non-commercial) |
+| Kokoro v0.19 voice model, speaker "bm_george" | Apache 2.0 |
 | LiteRT-LM | Apache 2.0 |
 | Gemma 3 1B (installed separately by the user) | Gemma Terms of Use |
 | Jetpack Compose, AndroidX | Apache 2.0 |
@@ -146,6 +146,7 @@ The voice is processed into Caelus's own sound on the device; it is not a copy o
 
 | Release | Title | Date |
 |:--|:--|:--|
+| [RC IX](CHANGELOG.md#rc-ix--vox-humana) | Vox Humana | 12 Dec 2026 |
 | [RC VIII](CHANGELOG.md#rc-viii--stabilis) | Stabilis | 12 Dec 2026 |
 | [RC VII](CHANGELOG.md#rc-vii--sapientia) | Sapientia | 12 Dec 2026 |
 | [RC VI](CHANGELOG.md#rc-vi--tabula) | Tabula | 12 Dec 2026 |
@@ -157,7 +158,7 @@ The voice is processed into Caelus's own sound on the device; it is not a copy o
 
 ## License
 
-Caelus is free and open source under the **GNU General Public License v3.0** (see [LICENSE](LICENSE)), because it includes espeak-ng. The voice model is for non-commercial use only.
+Caelus is free and open source under the **GNU General Public License v3.0** (see [LICENSE](LICENSE)), because it includes espeak-ng.
 
 <p align="center">
   <sub><a href="https://github.com/Adishura/Caelus">GitHub</a></sub>
