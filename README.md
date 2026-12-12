@@ -4,7 +4,7 @@
 
 <h1 align="center">Aelina</h1>
 
-<p align="center"><b>Artificially Enhanced Learning and Intelligent Neural Architecture</b><br><i>An offline voice assistant for the classroom smart panel</i></p>
+<p align="center"><b>Adaptive Entity for Learning, Intelligence and Neural Assistance</b><br><i>An offline voice assistant for the classroom smart panel</i></p>
 
 <p align="center"><b><a href="https://github.com/Adishura/Caelus/releases/latest">Download the latest release</a></b></p>
 

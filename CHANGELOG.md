@@ -37,7 +37,7 @@
 *12 December 2026*
 
 **Changed**
-- Caelus is now **Aelina**: Artificially Enhanced Learning and Intelligent Neural Architecture. New name on screen, in greetings, in answers and as the wake word ("Aelina, …").
+- Caelus is now **Aelina**: Adaptive Entity for Learning, Intelligence and Neural Assistance. New name on screen, in greetings, in answers and as the wake word ("Aelina, …").
 - New voice: "Jenny (Dioco)", a British female Piper voice with the light Aelina effect. Starts speaking almost at once (the Kokoro voice took a few seconds per sentence).
 - Smaller download: about 120 MB of models instead of 230 MB.
 - New banner and screenshots.
