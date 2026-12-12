@@ -18,6 +18,15 @@ object Matcher {
     val WAKE = listOf("caelus", "callous", "kailash", "kay", "see", "less", "hey", "okay")
     private val SKIP = (VERBS + WAKE).toSet()
 
+    /** Saying one of these asks the knowledge core: Caelus then listens for any question. */
+    val QUESTION = listOf("question", "i have a question", "query", "ask")
+
+    /** True when [heard] is just a question trigger, e.g. "Caelus, question". */
+    fun isQuestion(heard: String): Boolean {
+        val words = clean(heard).split(' ').filter { it.isNotBlank() && it !in SKIP && it != "unk" }
+        return words.isNotEmpty() && words.joinToString(" ") in QUESTION
+    }
+
     const val MIN_SCORE = 0.55
     const val MIN_MARGIN = 0.10
 
@@ -92,7 +101,7 @@ object Matcher {
 
     /** Everything the recognizer may hear: each phrase on its own and after each verb. */
     fun grammar(protocols: List<Protocol>): List<String> {
-        val phrases = protocols.flatMap { it.allPhrases() }.map(::clean).filter { it.isNotBlank() }.distinct()
+        val phrases = (protocols.flatMap { it.allPhrases() } + QUESTION).map(::clean).filter { it.isNotBlank() }.distinct()
         val withVerb = VERBS.flatMap { v -> phrases.map { "$v $it" } }
         val withName = listOf("callous", "kay less", "see less", "kailash").flatMap { n -> (phrases + withVerb).map { "$n $it" } }
         return phrases + withVerb + withName + "[unk]"

@@ -136,7 +136,7 @@ fun HudScreen(state: CaelusState, wide: Boolean, onListen: () -> Unit, onRun: (P
     }
 }
 
-enum class Tab(val label: String, val short: String) { Core("CORE", "CORE"), Speak("SPEAK", "SPEAK"), Protocols("PROTOCOLS", "PROTO") }
+enum class Tab(val label: String, val short: String) { Core("CORE", "CORE"), Speak("SPEAK", "SPEAK"), Ask("ASK", "ASK"), Protocols("PROTOCOLS", "PROTO") }
 
 /** Header shown on every screen: name, status, and the three sections. */
 @Composable
@@ -150,7 +150,7 @@ fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit)
             Text("CAELUS", color = Pale, fontFamily = Mono, fontSize = if (compact) 15.sp else 18.sp, letterSpacing = if (compact) 3.sp else 6.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             if (!compact) Text("  //  VOICE INTERFACE", color = Dim, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 3.sp, maxLines = 1)
             Spacer(Modifier.weight(1f))
-            val live = state.mode == Mode.Listening || state.mode == Mode.Teaching
+            val live = state.mode == Mode.Listening || state.mode == Mode.Teaching || state.mode == Mode.Thinking
             Text(
                 "● " + if (state.thinking) "COMPOSING" else statusLabel(state.mode),
                 color = statusColor(state.mode).copy(alpha = if (live || state.thinking) 0.4f + 0.6f * blink else 1f),
@@ -187,6 +187,7 @@ private fun SystemsPanel(state: CaelusState, modifier: Modifier) {
         PanelTitle("SYSTEMS")
         Readout("HEARING", if (state.mode == Mode.Starting) "LOADING" else if (state.mode == Mode.Broken) "FAULT" else "ONLINE", state.mode != Mode.Starting)
         Readout("VOICE", when { state.voiceReady -> "ONLINE"; state.textOnly -> "TEXT ONLY"; else -> "LOADING" }, state.voiceReady)
+        Readout("KNOWLEDGE", knowledgeLabel(state.knowledge), state.knowledge == Knowledge.Online)
         Readout("NETWORK", "NOT NEEDED", true)
         Readout("PROTOCOLS", "%02d / %02d".format(state.protocols.size, ProtocolStore.MAX), true)
         Readout("ACTIONS", "%02d".format(state.protocols.count { it.hasLink }), true)
@@ -268,7 +269,7 @@ fun PanelTitle(text: String) {
 }
 
 @Composable
-private fun Readout(label: String, value: String, ok: Boolean) {
+internal fun Readout(label: String, value: String, ok: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = Dim, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
         Text(value, color = if (ok) Pale else Ember, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp)
@@ -355,12 +356,14 @@ private fun statusLabel(m: Mode) = when (m) {
     Mode.Idle -> "STANDBY"
     Mode.Listening -> "LISTENING"
     Mode.Speaking -> "RESPONDING"
+    Mode.Thinking -> "ANALYSING"
     Mode.Teaching -> "LEARNING"
     Mode.Broken -> "FAULT"
 }
 
 private fun statusColor(m: Mode) = when (m) {
     Mode.Listening, Mode.Teaching -> Reactor
+    Mode.Thinking -> Cyan
     Mode.Broken -> Ember
     Mode.Speaking -> Orange
     else -> Gold
@@ -369,6 +372,8 @@ private fun statusColor(m: Mode) = when (m) {
 private fun hint(s: CaelusState) = when {
     s.mode == Mode.Starting -> "LOADING OFFLINE SPEECH MODEL"
     s.mode == Mode.Broken -> "SPEECH CORE OFFLINE"
+    s.mode == Mode.Thinking -> "KNOWLEDGE CORE  ·  COMPOSING ANSWER"
+    s.knowledge == Knowledge.Online -> "TAP THE CORE  ·  SAY A PROTOCOL OR “QUESTION”"
     else -> "TAP THE CORE  ·  SAY A PROTOCOL"
 }
 
@@ -379,7 +384,7 @@ private fun hint(s: CaelusState) = when {
 @Composable
 internal fun Core(mode: Mode, taps: Int, modifier: Modifier) {
     val listening = mode == Mode.Listening || mode == Mode.Teaching
-    val active = listening || mode == Mode.Speaking
+    val active = listening || mode == Mode.Speaking || mode == Mode.Thinking
     val energy by animateFloatAsState(if (active) 1f else 0f, tween(500), label = "energy")
     val t = rememberInfiniteTransition(label = "core")
     val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(30000, easing = LinearEasing)), label = "spin")
@@ -497,4 +502,14 @@ private fun DrawScope.segments(c: Offset, radius: Float, color: Color, count: In
             drawArc(color.copy(alpha = 0.85f), i * sweep + 4f, sweep - 8f, false, Offset(c.x - radius, c.y - radius), Size(radius * 2, radius * 2), style = Stroke(width))
         }
     }
+}
+
+fun knowledgeLabel(k: Knowledge) = when (k) {
+    Knowledge.Missing -> "NOT INSTALLED"
+    Knowledge.Off -> "OFF"
+    Knowledge.Installing -> "INSTALLING"
+    Knowledge.Loading -> "LOADING"
+    Knowledge.Online -> "ONLINE"
+    Knowledge.Fault -> "FAULT"
+    Knowledge.Unsupported -> "UNSUPPORTED"
 }

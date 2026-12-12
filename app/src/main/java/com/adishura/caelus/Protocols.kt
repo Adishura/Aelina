@@ -67,6 +67,11 @@ class ProtocolStore(context: Context) {
         get() = prefs.getString("address", "sir") ?: "sir"
         set(v) { prefs.edit().putString("address", v.trim().ifBlank { "sir" }).apply() }
 
+    /** Knowledge core switched on (the model still has to be installed). */
+    var brainOn: Boolean
+        get() = prefs.getBoolean("brain_on", true)
+        set(v) { prefs.edit().putBoolean("brain_on", v).apply() }
+
     /** Lines typed on the Speak screen, newest first. */
     var spoken: List<String>
         get() = prefs.getString("spoken", null)?.let { raw ->

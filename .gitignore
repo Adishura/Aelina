@@ -12,3 +12,4 @@ tools/*.onnx*
 app/src/main/assets/model-en-in/
 app/src/main/assets/tts/
 app/src/main/jniLibs/
+.kotlin/

@@ -53,6 +53,7 @@ class ScreenshotTest {
                     when (tab) {
                         Tab.Core -> HudScreen(state, wide, {}, {})
                         Tab.Speak -> SpeakScreen(state, wide, {}, {}, {})
+                        Tab.Ask -> AskScreen(state, wide, {}, {}, {}, {}, {})
                         Tab.Protocols -> ProtocolsScreen(state, wide, { true }, {}, {}, {}, {}, {}, {})
                     }
                 }
@@ -128,6 +129,21 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
     fun panelSpeak() = shot("panel_speak", ready.copy(spoken = listOf("Good morning, class. Today we study photosynthesis.", "Settle down, everyone.", "Simulation ready, {you}.")), Tab.Speak)
+
+    @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
+    fun panelAsk() = shot(
+        "panel_ask",
+        ready.copy(
+            knowledge = Knowledge.Online, modelMb = 529,
+            question = "Why do insects have six legs?",
+            answer = "Six legs let an insect always keep three on the ground, a stable tripod, while the other three move. " +
+                "This gait is fast and steady on almost any surface, and it suits a small body with a hard exoskeleton.",
+        ),
+        Tab.Ask,
+    )
+
+    @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
+    fun panelAskSetup() = shot("panel_ask_setup", ready, Tab.Ask)
 
     @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
     fun panelProtocols() = shot("panel_protocols", ready, Tab.Protocols)

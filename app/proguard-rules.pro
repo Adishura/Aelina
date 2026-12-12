@@ -10,3 +10,7 @@
 
 # sherpa-onnx (Caelus's voice) calls back into these classes from native code.
 -keep class com.k2fsa.sherpa.onnx.** { *; }
+
+# LiteRT-LM (knowledge core) calls back into its Kotlin classes from native code and uses Gson.
+-keep class com.google.ai.edge.litertlm.** { *; }
+-dontwarn com.google.ai.edge.litertlm.**

@@ -9,7 +9,10 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -25,7 +28,10 @@ import org.vosk.android.StorageService
 import java.util.Calendar
 import java.util.Locale
 
-enum class Mode { Starting, Idle, Listening, Speaking, Teaching, Broken }
+enum class Mode { Starting, Idle, Listening, Thinking, Speaking, Teaching, Broken }
+
+/** The knowledge core (offline language model). */
+enum class Knowledge { Missing, Off, Installing, Loading, Online, Fault, Unsupported }
 
 data class CaelusState(
     val mode: Mode = Mode.Starting,
@@ -43,6 +49,17 @@ data class CaelusState(
     val spoken: List<String> = emptyList(),
     /** True while a line is being generated (first time it's said). */
     val thinking: Boolean = false,
+    /** Knowledge core status, and why it failed if it did. */
+    val knowledge: Knowledge = Knowledge.Missing,
+    val knowledgeNote: String = "",
+    /** 0..1 while a model file is being copied in. */
+    val installProgress: Float = 0f,
+    val knowledgeOn: Boolean = true,
+    /** Size of the installed model file in MB, 0 if none. */
+    val modelMb: Int = 0,
+    /** Last question asked and its answer (grows while the model writes). */
+    val question: String = "",
+    val answer: String = "",
 )
 
 /**
@@ -52,6 +69,8 @@ data class CaelusState(
 class Assistant(app: Application) : AndroidViewModel(app) {
     private val store = ProtocolStore(app)
     private val speech = Speech(app)
+    private val brain = Brain(app)
+    private var askJob: Job? = null
     private val main = Handler(Looper.getMainLooper())
     private val _state = MutableStateFlow(CaelusState(protocols = store.load(), address = store.address, spoken = store.spoken))
     val state: StateFlow<CaelusState> = _state
@@ -83,6 +102,8 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             }
             if (ok) warmUp()
         }
+        _state.update { it.copy(knowledgeOn = store.brainOn, modelMb = modelMb(), knowledge = restingKnowledge()) }
+        if (brain.supported && brain.installed && store.brainOn) loadBrain()
     }
 
     // ------------------------------------------------------------------ voice out
@@ -184,22 +205,30 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         val m = model ?: return
         when (_state.value.mode) {
             Mode.Listening, Mode.Teaching -> { stopListening(); _state.update { it.copy(mode = Mode.Idle) }; return }
+            Mode.Thinking -> { stopTalking(); return }
             Mode.Starting, Mode.Broken -> return
             else -> {}
         }
-        say("Yes, $you?") { startListening(m, teach = false) { heard -> handle(heard) } }
+        say("Yes, $you?") { startListening(m, free = false) { heard -> handle(heard) } }
     }
 
-    private fun startListening(m: Model, teach: Boolean, onHeard: (String) -> Unit) {
+    /**
+     * Listens for one utterance. [free] listens for any words (teaching, questions); otherwise only
+     * protocol phrases are allowed, which makes made-up names far more reliable.
+     */
+    private fun startListening(
+        m: Model, free: Boolean, teach: Boolean = false, prompt: String = "Listening…", ms: Int = LISTEN_MS,
+        onHeard: (String) -> Unit,
+    ) {
         stopListening()
         val rec = runCatching {
-            if (teach) Recognizer(m, 16000f)
+            if (free) Recognizer(m, 16000f)
             else Recognizer(m, 16000f, JSONArray(Matcher.grammar(_state.value.protocols)).toString())
         }.getOrElse {
             say("Speech recognition is offline, $you.")
             return
         }
-        _state.update { it.copy(mode = if (teach) Mode.Teaching else Mode.Listening, line = if (teach) "Say it now…" else "Listening…", heard = "") }
+        _state.update { it.copy(mode = if (teach) Mode.Teaching else Mode.Listening, line = if (teach) "Say it now…" else prompt, heard = "") }
         val service = runCatching { SpeechService(rec, 16000f) }.getOrElse {
             rec.close()
             say("Audio input is unavailable, $you.")
@@ -235,7 +264,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
                 done = true; stopListening()
                 say(NO_INPUT.format(you))
             }
-        }, LISTEN_MS)
+        }, ms)
     }
 
     private fun stopListening() {
@@ -244,10 +273,11 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     }
 
     private fun handle(heard: String) {
+        if (Matcher.isQuestion(heard)) return askByVoice()
         when (val r = Matcher.match(heard, _state.value.protocols)) {
             is Matcher.Result.Match -> run(r.protocol)
             is Matcher.Result.Unsure -> say("Two protocols match, $you. ${r.first.phrase}, or ${r.second.phrase}. Please specify.") {
-                model?.let { m -> startListening(m, teach = false) { handle(it) } }
+                model?.let { m -> startListening(m, free = false) { handle(it) } }
             }
             Matcher.Result.Nothing -> say(NOT_RECOGNISED.format(you))
         }
@@ -298,10 +328,12 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     }
 
     fun stopTalking() {
+        askJob?.cancel()
+        askJob = null
         sayToken++
         speech.stop()
         fallback?.stop()
-        _state.update { it.copy(mode = if (it.mode == Mode.Speaking) Mode.Idle else it.mode, thinking = false) }
+        _state.update { it.copy(mode = if (it.mode == Mode.Speaking || it.mode == Mode.Thinking) Mode.Idle else it.mode, thinking = false) }
     }
 
     // ------------------------------------------------------------------ teaching & editing
@@ -310,7 +342,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     fun teach(onHeard: (String) -> Unit) {
         val m = model ?: return
         stopTalking()
-        startListening(m, teach = true) { heard ->
+        startListening(m, free = true, teach = true) { heard ->
             _state.update { it.copy(mode = Mode.Idle, line = "Heard \"$heard\"") }
             onHeard(heard)
         }
@@ -343,7 +375,123 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         if (speech.ready) viewModelScope.launch(Dispatchers.Default) { warmUp() }
     }
 
+    // ------------------------------------------------------------------ knowledge core
+
+    private fun modelMb() = if (brain.installed) (brain.file.length() / (1024 * 1024)).toInt() else 0
+
+    /** Status when nothing is loading. */
+    private fun restingKnowledge() = when {
+        !brain.supported -> Knowledge.Unsupported
+        !brain.installed -> Knowledge.Missing
+        brain.ready -> Knowledge.Online
+        !store.brainOn -> Knowledge.Off
+        else -> Knowledge.Loading
+    }
+
+    private fun loadBrain() {
+        _state.update { it.copy(knowledge = Knowledge.Loading, knowledgeNote = "") }
+        viewModelScope.launch(Dispatchers.Default) {
+            val r = runCatching { brain.load() }
+            withContext(Dispatchers.Main) {
+                r.onSuccess { _state.update { it.copy(knowledge = Knowledge.Online, knowledgeNote = "") } }
+                r.onFailure { e -> _state.update { it.copy(knowledge = Knowledge.Fault, knowledgeNote = e.message ?: e.javaClass.simpleName) } }
+            }
+        }
+    }
+
+    /** Copies a model file picked by the operator into the app, then loads it. */
+    fun installBrain(uri: Uri) {
+        if (_state.value.knowledge == Knowledge.Installing || _state.value.knowledge == Knowledge.Loading) return
+        stopTalking()
+        _state.update { it.copy(knowledge = Knowledge.Installing, installProgress = 0f, knowledgeNote = "") }
+        viewModelScope.launch(Dispatchers.IO) {
+            var last = 0f
+            val r = runCatching {
+                brain.install(uri) { p ->
+                    if (p - last >= 0.01f || p >= 1f) { last = p; _state.update { it.copy(installProgress = p) } }
+                }
+            }
+            withContext(Dispatchers.Main) {
+                _state.update { it.copy(modelMb = modelMb()) }
+                r.onFailure { e -> _state.update { it.copy(knowledge = Knowledge.Fault, knowledgeNote = e.message ?: "Copy failed.") } }
+                r.onSuccess {
+                    store.brainOn = true
+                    _state.update { it.copy(knowledgeOn = true) }
+                    loadBrain()
+                }
+            }
+        }
+    }
+
+    fun setBrainOn(on: Boolean) {
+        store.brainOn = on
+        _state.update { it.copy(knowledgeOn = on) }
+        if (on) {
+            if (brain.supported && brain.installed && !brain.ready) loadBrain()
+        } else {
+            stopTalking()
+            brain.release()
+            _state.update { it.copy(knowledge = restingKnowledge(), knowledgeNote = "") }
+        }
+    }
+
+    fun removeBrain() {
+        stopTalking()
+        brain.delete()
+        _state.update { it.copy(knowledge = restingKnowledge(), modelMb = 0, knowledgeNote = "", answer = "", question = "") }
+    }
+
+    private fun knowledgeOffline(): String = when (_state.value.knowledge) {
+        Knowledge.Missing -> "No knowledge core is installed, $you."
+        Knowledge.Loading, Knowledge.Installing -> "My knowledge core is still loading, $you."
+        Knowledge.Unsupported -> "This panel cannot run my knowledge core, $you."
+        else -> "My knowledge core is offline, $you."
+    }
+
+    /** "Question": Caelus listens for any words, then answers from the knowledge core. */
+    private fun askByVoice() {
+        val m = model ?: return
+        if (!brain.ready) return say(knowledgeOffline())
+        say("Go ahead, $you.") {
+            startListening(m, free = true, prompt = "Listening for your question…", ms = QUESTION_MS) { heard -> ask(heard) }
+        }
+    }
+
+    /** Answers [question] from the knowledge core, showing the answer as it is written, then says it. */
+    fun ask(question: String) {
+        val q = question.trim()
+        if (q.isEmpty()) return
+        stopTalking()
+        stopListening()
+        if (!brain.ready) return say(knowledgeOffline())
+        _state.update { it.copy(mode = Mode.Thinking, question = q, answer = "", line = "Analysing…", heard = q) }
+        askJob = viewModelScope.launch {
+            var raw = ""
+            try {
+                brain.ask(q, you).flowOn(Dispatchers.Default).collect { s ->
+                    raw = s
+                    _state.update { it.copy(answer = Brain.forSpeech(s, sentences = 99)) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                if (raw.isBlank()) {
+                    _state.update { it.copy(answer = "") }
+                    say("My knowledge core reported a fault, $you.")
+                    return@launch
+                }
+            }
+            val shown = Brain.forSpeech(raw, sentences = 99)
+            val spokenAnswer = Brain.forSpeech(raw).ifBlank { "I have no answer to that, $you." }
+            _state.update { it.copy(answer = shown.ifBlank { spokenAnswer }) }
+            askJob = null
+            say(spokenAnswer)
+        }
+    }
+
     override fun onCleared() {
+        askJob?.cancel()
+        brain.release()
         stopListening()
         speech.release()
         fallback?.shutdown()
@@ -352,6 +500,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val LISTEN_MS = 7000
+        const val QUESTION_MS = 10000
 
         // Caelus speaks as a system reporting to its operator: calm, brief, slightly formal.
         const val NOT_RECOGNISED = "Command not recognised, %s."

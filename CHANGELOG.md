@@ -1,6 +1,7 @@
 <h1 align="center">Caelus Changelog</h1>
 
 <p align="center">
+  <a href="#rc-vii--sapientia">RC VII</a> ·
   <a href="#rc-vi--tabula">RC VI</a> ·
   <a href="#rc-v--fresh">RC V</a> ·
   <a href="#rc-iv--nexus">RC IV</a> ·
@@ -13,12 +14,30 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| RC VII | Sapientia | 12 Dec 2026 | Offline knowledge core: ask questions, spoken answers |
 | RC VI | Tabula | 12 Dec 2026 | Own repository, Blend 1 voice, cleanup, smaller APK |
 | RC V | Fresh | 12 Dec 2026 | Starts with an empty protocol list |
 | RC IV | Nexus | 12 Dec 2026 | On-device voice, Speak, Protocols, new icon |
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC VII · Sapientia
+
+*12 December 2026*
+
+**Added**
+- **Knowledge core**: an offline language model (Gemma 3 1B, run by LiteRT-LM) answers questions in two or three spoken sentences, calm and scientific, in Caelus's voice.
+- **Ask** screen: type a question, or tap an example; the answer appears as it is written, then Caelus reads it aloud. STOP halts it.
+- Voice questions: tap the core, say "Question", then ask.
+- Knowledge core panel: load the model file from the panel's storage, switch it off or on, or remove it.
+- KNOWLEDGE readout on the Core screen; new ANALYSING status.
+
+**Changed**
+- Kotlin 2.2.21.
+
+**Notes**
+- The model (529 MB) is installed separately, once; see the README. It needs a 64-bit ARM processor.
 
 ## RC VI · Tabula
 

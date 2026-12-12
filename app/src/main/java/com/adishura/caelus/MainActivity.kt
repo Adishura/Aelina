@@ -28,6 +28,11 @@ class MainActivity : ComponentActivity() {
         if (teach != null) caelus.teach(teach) else caelus.listen()
     }
 
+    // The knowledge-core model is picked with the system file picker and copied into the app.
+    private val pickModel = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) caelus.installBrain(uri)
+    }
+
     private fun hasMic() =
         ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
@@ -52,6 +57,12 @@ class MainActivity : ComponentActivity() {
                     when (tab) {
                         Tab.Core -> HudScreen(s, wide, onListen = ::listen, onRun = caelus::run)
                         Tab.Speak -> SpeakScreen(s, wide, onSpeak = caelus::speak, onStop = caelus::stopTalking, onForget = caelus::forgetSpoken)
+                        Tab.Ask -> AskScreen(
+                            s, wide,
+                            onAsk = caelus::ask, onStop = caelus::stopTalking,
+                            onPick = { pickModel.launch(arrayOf("*/*")) },
+                            onToggle = caelus::setBrainOn, onRemove = caelus::removeBrain,
+                        )
                         Tab.Protocols -> ProtocolsScreen(
                             state = s, wide = wide,
                             onSave = caelus::saveProtocol,
