@@ -1,6 +1,7 @@
 <h1 align="center">Caelus Changelog</h1>
 
 <p align="center">
+  <a href="#rc-x--fundamentum">RC X</a> ·
   <a href="#rc-ix--vox-humana">RC IX</a> ·
   <a href="#rc-viii--stabilis">RC VIII</a> ·
   <a href="#rc-vii--sapientia">RC VII</a> ·
@@ -16,6 +17,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| RC X | Fundamentum | 12 Dec 2026 | Fixes the crash when the knowledge core answers |
 | RC IX | Vox Humana | 12 Dec 2026 | Natural Kokoro voice (George), sentence-by-sentence speech |
 | RC VIII | Stabilis | 12 Dec 2026 | Fixes the crash after an answer |
 | RC VII | Sapientia | 12 Dec 2026 | Offline knowledge core: ask questions, spoken answers |
@@ -25,6 +27,16 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC X · Fundamentum
+
+*12 December 2026*
+
+**Fixed**
+- The app closed when the knowledge core finished an answer. LiteRT-LM needs kotlinx-coroutines 1.11, but the app shipped 1.9, so a call made at the end of every answer failed. Reproduced and confirmed fixed on a desktop build of the same library.
+
+**Added**
+- If the app ever closes with an error, the next start shows the error itself on the Ask screen, not only the time.
 
 ## RC IX · Vox Humana
 

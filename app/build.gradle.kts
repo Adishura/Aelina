@@ -13,8 +13,8 @@ android {
         applicationId = "com.adishura.caelus"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "RC IX"
+        versionCode = 10
+        versionName = "RC X"
         // Smart panels and phones are ARM; leaving out x86 keeps the APK small.
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
@@ -89,6 +89,9 @@ dependencies {
     implementation("net.java.dev.jna:jna:5.13.0@aar")
     // Knowledge core: Google LiteRT-LM runs the offline language model (64-bit ARM only).
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
+    // LiteRT-LM is compiled against coroutines 1.11 (calls SendChannel.close$default when an answer
+    // finishes); with 1.9 that call fails on its worker thread and closes the app.
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     testImplementation("junit:junit:4.13.2")
     // Screenshot tests: render screens to PNG on the build machine.
     testImplementation("org.robolectric:robolectric:4.14.1")

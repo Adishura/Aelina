@@ -423,8 +423,11 @@ class Assistant(app: Application) : AndroidViewModel(app) {
                 ApplicationExitInfo.REASON_ANR -> "not responding"
                 else -> return ""
             }
+            val log = File(getApplication<Application>().filesDir, CRASH_LOG)
+            val detail = runCatching { log.readText().trim() }.getOrDefault("")
+            log.delete()
             val time = java.text.SimpleDateFormat("d MMM, HH:mm", java.util.Locale.UK).format(java.util.Date(info.timestamp))
-            "Last session closed unexpectedly ($kind, $time)." + (info.description?.take(160)?.let { " $it" } ?: "")
+            "Last session closed unexpectedly ($kind, $time)." + (if (detail.isNotBlank()) " $detail" else "")
         }.getOrDefault("")
     }
 
@@ -551,9 +554,23 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         model?.close()
     }
 
-    private companion object {
+    companion object {
         const val LISTEN_MS = 7000
         const val QUESTION_MS = 10000
+        const val CRASH_LOG = "last_crash.txt"
+
+        /** Saves the error behind an app crash (first lines of the stack trace) so the next start can show it. */
+        fun installCrashLog(context: android.content.Context) {
+            val previous = Thread.getDefaultUncaughtExceptionHandler()
+            val file = File(context.filesDir, CRASH_LOG)
+            Thread.setDefaultUncaughtExceptionHandler { t, e ->
+                runCatching {
+                    val lines = e.stackTraceToString().lines().take(4).joinToString(" | ") { it.trim() }
+                    file.writeText(lines.take(400))
+                }
+                previous?.uncaughtException(t, e)
+            }
+        }
 
         // Caelus speaks as a system reporting to its operator: calm, brief, slightly formal.
         const val NOT_RECOGNISED = "Command not recognised, %s."

@@ -146,6 +146,7 @@ The voice is processed into Caelus's own sound on the device; it is not a copy o
 
 | Release | Title | Date |
 |:--|:--|:--|
+| [RC X](CHANGELOG.md#rc-x--fundamentum) | Fundamentum | 12 Dec 2026 |
 | [RC IX](CHANGELOG.md#rc-ix--vox-humana) | Vox Humana | 12 Dec 2026 |
 | [RC VIII](CHANGELOG.md#rc-viii--stabilis) | Stabilis | 12 Dec 2026 |
 | [RC VII](CHANGELOG.md#rc-vii--sapientia) | Sapientia | 12 Dec 2026 |
