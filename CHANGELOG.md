@@ -171,5 +171,5 @@
 - Saying "Caelus" before a command works.
 
 <p align="center">
-  <sub><a href="README.md">README</a> · <a href="https://github.com/Adishura/Caelus/releases">Releases</a></sub>
+  <sub><a href="README.md">README</a> · <a href="https://github.com/Adishura/Aelina/releases">Releases</a></sub>
 </p>

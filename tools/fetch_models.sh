@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Downloads the speech models and native voice libraries Caelus needs, checks each file's
+# Downloads the speech models and native voice libraries Aelina needs, checks each file's
 # SHA-256, and puts them where the build expects them. They are large (about 120 MB), so they
 # are kept out of git. Run once before building; GitHub Actions runs it automatically.
 #

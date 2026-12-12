@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Caelus"
+rootProject.name = "Aelina"
 include(":app")

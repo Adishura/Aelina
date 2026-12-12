@@ -6,7 +6,7 @@
 
 <p align="center"><b>Adaptive Entity for Learning, Intelligence and Neural Assistance</b><br><i>An offline voice assistant for the classroom smart panel</i></p>
 
-<p align="center"><b><a href="https://github.com/Adishura/Caelus/releases/latest">Download the latest release</a></b></p>
+<p align="center"><b><a href="https://github.com/Adishura/Aelina/releases/latest">Download the latest release</a></b></p>
 
 <p align="center">
   <a href="#about">About</a> ·
@@ -164,5 +164,5 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 Aelina is free and open source under the **GNU General Public License v3.0** (see [LICENSE](LICENSE)), because it includes espeak-ng.
 
 <p align="center">
-  <sub><a href="https://github.com/Adishura/Caelus">GitHub</a></sub>
+  <sub><a href="https://github.com/Adishura/Aelina">GitHub</a></sub>
 </p>

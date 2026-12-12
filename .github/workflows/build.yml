@@ -58,10 +58,10 @@ jobs:
       - name: Prepare APK
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/*.apk out/Caelus.apk
+          cp app/build/outputs/apk/release/*.apk out/Aelina.apk
           cd out
-          sha256sum Caelus.apk > SHA256SUMS.txt
-          sha1sum Caelus.apk > SHA1SUMS.txt
+          sha256sum Aelina.apk > SHA256SUMS.txt
+          sha1sum Aelina.apk > SHA1SUMS.txt
           cat SHA256SUMS.txt
 
       # Every build: refresh a private draft release named "Latest build" with the APK.
