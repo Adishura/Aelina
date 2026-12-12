@@ -145,6 +145,7 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 
 | Release | Title | Date |
 |:--|:--|:--|
+| [RC XIX](CHANGELOG.md#rc-xix--ordo) | Ordo | 12 Dec 2026 |
 | [RC XVIII](CHANGELOG.md#rc-xviii--minima) | Minima | 12 Dec 2026 |
 | [RC XVII](CHANGELOG.md#rc-xvii--brevis) | Brevis | 12 Dec 2026 |
 | [RC XVI](CHANGELOG.md#rc-xvi--nomen) | Nomen | 12 Dec 2026 |

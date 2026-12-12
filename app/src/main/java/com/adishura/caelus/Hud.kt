@@ -259,10 +259,12 @@ private fun CoreArea(state: CaelusState, onListen: () -> Unit, modifier: Modifie
         var taps by remember { mutableIntStateOf(0) }
         // Live clock for the corner readout.
         val clock by produceState(now()) { while (true) { value = now(); kotlinx.coroutines.delay(1000) } }
+        // While booting, the boot lines take the space below the core, so the corner readouts wait.
+        val booting = state.mode == Mode.Starting || !(state.voiceReady || state.textOnly)
         Core(
             mode = state.mode,
             taps = taps,
-            readouts = listOf(
+            readouts = if (booting) emptyList() else listOf(
                 "TIME" to clock,
                 "STATE" to statusLabel(state.mode),
                 "KNOWLEDGE" to knowledgeLabel(state.knowledge),
@@ -272,7 +274,7 @@ private fun CoreArea(state: CaelusState, onListen: () -> Unit, modifier: Modifie
                 .size(side)
                 .clickable(remember { MutableInteractionSource() }, indication = null) { taps++; onListen() },
         )
-        if (state.mode == Mode.Starting || !(state.voiceReady || state.textOnly)) BootReadout(state)
+        if (booting) BootReadout(state)
     }
 }
 
@@ -382,7 +384,8 @@ private fun BootReadout(state: CaelusState) {
         lines.forEachIndexed { i, l ->
             Text(
                 "> " + l + if (i == lines.lastIndex) ".".repeat(dots.toInt()) else "",
-                color = if (l.endsWith("OK")) Gold else Dim, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp,
+                color = if (l.endsWith("OK")) Gold else Muted, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp,
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
             )
         }
     }

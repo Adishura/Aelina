@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xix--ordo">RC XIX</a> ·
   <a href="#rc-xviii--minima">RC XVIII</a> ·
   <a href="#rc-xvii--brevis">RC XVII</a> ·
   <a href="#rc-xvi--nomen">RC XVI</a> ·
@@ -25,6 +26,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| RC XIX | Ordo | 12 Dec 2026 | Fixes overlapping text while starting up |
 | RC XVIII | Minima | 12 Dec 2026 | Minimal, professional layout |
 | RC XVII | Brevis | 12 Dec 2026 | Speak history keeps only the last 6 lines |
 | RC XVI | Nomen | 12 Dec 2026 | Shows the real model name; Gemma 4 E2B setup; roomier answers on phones |
@@ -43,6 +45,13 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XIX · Ordo
+
+*12 December 2026*
+
+**Fixed**
+- While starting up on phones, the boot lines overlapped the corner readouts (KNOWLEDGE, VOICE). The corner readouts now appear once start-up finishes, and boot lines stay on one line each in smaller type.
 
 ## RC XVIII · Minima
 

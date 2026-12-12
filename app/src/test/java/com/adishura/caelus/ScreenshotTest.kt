@@ -128,5 +128,8 @@ class ScreenshotTest {
     )
 
     @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
+    fun phoneBooting() = shot("phone_booting", ready.copy(mode = Mode.Starting, voiceReady = false, line = "Aelina is starting up…"), settle = 900)
+
+    @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
     fun phone() = shot("phone_core", ready.copy(mode = Mode.Speaking, line = "Indeed, sir. Summoning the Zeus Cyclonix simulation.", heard = "initiate zeus cyclone nix"))
 }
