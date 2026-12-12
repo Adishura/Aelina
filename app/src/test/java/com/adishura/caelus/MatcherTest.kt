@@ -25,11 +25,11 @@ class MatcherTest {
     @Test fun soundAlike() = assertEquals("o", pick("launch echo matrix"))
     @Test fun anotherVerb() = assertEquals("p", pick("open fighter poseidon"))
 
-    @Test fun wakeWordFirst() = assertEquals("z", pick("callous initiate zeus cyclone nix"))
-    @Test fun wakeWordSeeLess() = assertEquals("h", pick("see less open fighter helios"))
+    @Test fun wakeWordFirst() = assertEquals("z", pick("elena initiate zeus cyclone nix"))
+    @Test fun wakeWordAlien() = assertEquals("h", pick("alien open fighter helios"))
 
     @Test fun chat() = assertEquals("w", pick("what do you say"))
-    @Test fun chatAfterName() = assertEquals("w", pick("callous what do you say"))
+    @Test fun chatAfterName() = assertEquals("w", pick("elena what do you say"))
     @Test fun chatLastWordDropped() = assertEquals("w", pick("less what do you"))
     @Test fun anotherReply() = assertEquals("g", pick("good morning class"))
     @Test fun chatNotTriggeredByCommand() = assertEquals("z", pick("initiate zeus cyclone nix"))

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Downloads the speech models and native voice libraries Caelus needs, checks each file's
-# SHA-256, and puts them where the build expects them. They are large (about 230 MB), so they
+# SHA-256, and puts them where the build expects them. They are large (about 120 MB), so they
 # are kept out of git. Run once before building; GitHub Actions runs it automatically.
 #
 #   ./tools/fetch_models.sh
@@ -45,25 +45,23 @@ if [ ! -f "$JNI/arm64-v8a/libsherpa-onnx-jni.so" ] || [ ! -f "$JNI/armeabi-v7a/l
   done
 fi
 
-# 3. Voice: Kokoro v0.19 (int8) for sherpa-onnx, Apache-2.0, speaker "bm_george", plus English espeak data.
-if [ ! -f "$ASSETS/tts/model.int8.onnx" ]; then
-  fetch https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-en-v0_19.tar.bz2 "$TMP/kokoro.tar.bz2" \
-    c9f0dd393615805b0bab050c340834d5e684e732aec91c0e860cd30e982c08bd
+# 3. Voice: Piper "Jenny (Dioco)", British female, for sherpa-onnx, plus English espeak data.
+#    Dataset terms: free incl. commercial use; apps must credit the voice as "Jenny (Dioco)".
+if [ ! -f "$ASSETS/tts/en_GB-jenny_dioco-medium.onnx" ]; then
+  fetch https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-jenny_dioco-medium.tar.bz2 "$TMP/jenny.tar.bz2" \
+    a0888024569bafbefc05a4b48ddf8419d8dbbf3205f4af37cf7c6f1a87cc20c5
   rm -rf "$ASSETS/tts" && mkdir -p "$ASSETS/tts"
-  K=kokoro-int8-en-v0_19
-  tar xjf "$TMP/kokoro.tar.bz2" -C "$TMP" "$K/model.int8.onnx" "$K/voices.bin" "$K/tokens.txt" "$K/LICENSE" \
-    $(printf "$K/espeak-ng-data/%s " en_dict intonations phondata phonindex phontab \
+  J=vits-piper-en_GB-jenny_dioco-medium
+  tar xjf "$TMP/jenny.tar.bz2" -C "$TMP" "$J/en_GB-jenny_dioco-medium.onnx" "$J/tokens.txt" "$J/MODEL_CARD" \
+    $(printf "$J/espeak-ng-data/%s " en_dict intonations phondata phonindex phontab \
       lang/gmw/en lang/gmw/en-029 lang/gmw/en-GB-scotland lang/gmw/en-GB-x-gbclan lang/gmw/en-GB-x-gbcwmd \
       lang/gmw/en-GB-x-rp lang/gmw/en-US lang/gmw/en-US-nyc)
-  cp -r "$TMP/$K/." "$ASSETS/tts/"
+  cp -r "$TMP/$J/." "$ASSETS/tts/"
   ( cd "$ASSETS/tts" && sha256sum -c --quiet ) <<'LIST'
-e0530c5031c03c5dc957edfc6d72582c2246e9b4566643ff67eeb03610c11641  model.int8.onnx
-a372c67b056ef0b695c375d39b99630d23fb07ad4c8d87aa32a19a62fca523ad  voices.bin
-4f31c71282d14af4e926cd12462078fe9d20d00c589e63fe2750a8f56d6d7f7b  tokens.txt
-71bd330ba8a2e3e8076e631508208ef49449d6147c17b7bd2b4b1e1468292e35  espeak-ng-data/en_dict
-4e0288957874029a8c3c9f41a8f517ad4bf18127046decbdd4b9d1d6807ce3a3  espeak-ng-data/phondata
+bd5207a2752d8766a8b771437776fd7575031a9f9876eaf13b8db778b150993a  en_GB-jenny_dioco-medium.onnx
+87c8ef66eae5473ed0cc0366b3964c736ca6c5f676c979522ea31234e47430b9  tokens.txt
 LIST
-  echo "fetched Kokoro voice"
+  echo "fetched Jenny voice"
 fi
 
 echo "All models ready."

@@ -8,7 +8,7 @@ import org.junit.Test
 /** The knowledge core's pure parts: the "question" trigger and making answers fit to speak. */
 class BrainTest {
     @Test fun questionTrigger() = assertTrue(Matcher.isQuestion("question"))
-    @Test fun questionAfterName() = assertTrue(Matcher.isQuestion("callous question"))
+    @Test fun questionAfterName() = assertTrue(Matcher.isQuestion("elena question"))
     @Test fun haveAQuestion() = assertTrue(Matcher.isQuestion("i have a question"))
     @Test fun notAQuestion() = assertFalse(Matcher.isQuestion("initiate zeus cyclone nix"))
     @Test fun unknownOnly() = assertFalse(Matcher.isQuestion("[unk]"))

@@ -13,7 +13,7 @@ import kotlin.math.sqrt
 import kotlin.math.tanh
 
 /**
- * Turns plain synthesised speech into Caelus's AI voice: a natural human voice with a faint
+ * Turns plain synthesised speech into Aelina's AI voice: a natural human voice with a faint
  * digital edge:
  *
  *  1. a robotic copy of the voice (pitch movement flattened) mixed under the human voice,

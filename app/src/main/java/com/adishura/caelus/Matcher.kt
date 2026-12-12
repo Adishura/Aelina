@@ -12,20 +12,23 @@ object Matcher {
     val VERBS = listOf("initiate", "open", "launch", "start", "run", "show", "load", "begin")
 
     /**
-     * "Caelus" isn't in the speech dictionary; these are how the model hears it.
-     * Saying "Caelus, initiate …" works: the name is skipped like a verb.
+     * "Aelina" isn't in the speech dictionary; these are how the model hears it.
+     * Saying "Aelina, initiate …" works: the name is skipped like a verb.
      */
-    val WAKE = listOf("caelus", "callous", "kailash", "kay", "see", "less", "hey", "okay")
+    val WAKE = listOf("aelina", "elena", "alien", "ariana", "irina", "hey", "okay")
     private val SKIP = (VERBS + WAKE).toSet()
 
-    /** Saying one of these asks the knowledge core: Caelus then listens for any question. */
+    /** Saying one of these asks the knowledge core: Aelina then listens for any question. */
     val QUESTION = listOf("question", "i have a question", "query", "ask")
 
-    /** True when [heard] is just a question trigger, e.g. "Caelus, question". */
+    /** True when [heard] is just a question trigger, e.g. "Aelina, question". */
     fun isQuestion(heard: String): Boolean {
         val words = clean(heard).split(' ').filter { it.isNotBlank() && it !in SKIP && it != "unk" }
         return words.isNotEmpty() && words.joinToString(" ") in QUESTION
     }
+
+    /** How the speech model hears "Aelina" (tested with synthesised voices): mostly "elena". */
+    val NAME_HEARD = listOf("elena", "alien", "ariana", "irina")
 
     const val MIN_SCORE = 0.55
     const val MIN_MARGIN = 0.10
@@ -103,7 +106,7 @@ object Matcher {
     fun grammar(protocols: List<Protocol>): List<String> {
         val phrases = (protocols.flatMap { it.allPhrases() } + QUESTION).map(::clean).filter { it.isNotBlank() }.distinct()
         val withVerb = VERBS.flatMap { v -> phrases.map { "$v $it" } }
-        val withName = listOf("callous", "kay less", "see less", "kailash").flatMap { n -> (phrases + withVerb).map { "$n $it" } }
+        val withName = NAME_HEARD.flatMap { n -> (phrases + withVerb).map { "$n $it" } }
         return phrases + withVerb + withName + "[unk]"
     }
 }

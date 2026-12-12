@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.transformWhile
 import java.io.File
 
 /**
- * Caelus's knowledge core: a small language model (Gemma 3 1B, .litertlm) run fully offline by
+ * Aelina's knowledge core: a small language model (Gemma 3 1B, .litertlm) run fully offline by
  * Google's LiteRT-LM. The model file is too large for the APK, so it is picked once from the
  * panel's storage and copied into the app.
  */
@@ -89,7 +89,7 @@ class Brain(private val context: Context) {
     }
 
     /**
-     * Answers [question] as Caelus. Emits the answer so far, growing as the model writes it.
+     * Answers [question] as Aelina. Emits the answer so far, growing as the model writes it.
      * Each question starts a fresh conversation, so answers never drift or run out of memory.
      */
     fun ask(question: String, address: String): Flow<String> = flow {
@@ -163,7 +163,7 @@ class Brain(private val context: Context) {
         private const val SETTLE_MS = 400L
 
         fun persona(address: String) = """
-            You are Caelus, an offline AI assistant running on a classroom smart panel. You speak to your operator,
+            You are Aelina, an offline AI assistant running on a classroom smart panel. You speak to your operator,
             a biology teacher you address as "$address", and to his students.
             Answer in two or three short spoken sentences. Plain English only: no lists, no headings, no markdown, no emojis.
             Be calm, precise and slightly formal, but warm and friendly. Scientific accuracy matters most.

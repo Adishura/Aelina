@@ -1,6 +1,7 @@
-<h1 align="center">Caelus Changelog</h1>
+<h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xii--aelina">RC XII</a> ·
   <a href="#rc-xi--celeritas">RC XI</a> ·
   <a href="#rc-x--fundamentum">RC X</a> ·
   <a href="#rc-ix--vox-humana">RC IX</a> ·
@@ -18,6 +19,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| RC XII | Aelina | 12 Dec 2026 | Renamed from Caelus; fast British female voice Jenny |
 | RC XI | Celeritas | 12 Dec 2026 | Answers start speaking sooner |
 | RC X | Fundamentum | 12 Dec 2026 | Fixes the crash when the knowledge core answers |
 | RC IX | Vox Humana | 12 Dec 2026 | Natural Kokoro voice (George), sentence-by-sentence speech |
@@ -29,6 +31,22 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XII · Aelina
+
+*12 December 2026*
+
+**Changed**
+- Caelus is now **Aelina**: Artificially Enhanced Learning and Intelligent Neural Architecture. New name on screen, in greetings, in answers and as the wake word ("Aelina, …").
+- New voice: "Jenny (Dioco)", a British female Piper voice with the light Aelina effect. Starts speaking almost at once (the Kokoro voice took a few seconds per sentence).
+- Smaller download: about 120 MB of models instead of 230 MB.
+- New banner and screenshots.
+
+**Added**
+- SPEAKER readout on the Core screen credits the voice, as its licence asks.
+
+**Notes**
+- The app ID is unchanged, so it installs over Caelus and keeps your protocols, settings and the knowledge core model.
 
 ## RC XI · Celeritas
 

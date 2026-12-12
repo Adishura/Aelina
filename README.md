@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="assets/banner.png" alt="Caelus" width="100%">
+  <img src="assets/banner.png" alt="Aelina" width="100%">
 </p>
 
-<h1 align="center">Caelus</h1>
+<h1 align="center">Aelina</h1>
 
-<p align="center"><i>An offline voice assistant for the classroom smart panel</i></p>
+<p align="center"><b>Artificially Enhanced Learning and Intelligent Neural Architecture</b><br><i>An offline voice assistant for the classroom smart panel</i></p>
 
 <p align="center"><b><a href="https://github.com/Adishura/Caelus/releases/latest">Download the latest release</a></b></p>
 
@@ -24,11 +24,11 @@
 
 ## About
 
-Caelus is a voice assistant for Android smart panels and phones. Say a phrase and Caelus answers in its own voice, opens a link, or both. Everything runs on the device: no internet, no account and no cloud service.
+Aelina is a voice assistant for Android smart panels and phones. Say a phrase and Aelina answers in its own voice, opens a link, or both. Everything runs on the device: no internet, no account and no cloud service.
 
-From RC VII, Caelus can also answer questions. Its knowledge core is a small language model (Gemma 3 1B) that runs offline on the panel and replies in two or three spoken sentences.
+From RC VII, Aelina can also answer questions. Its knowledge core is a small language model (Gemma 3 1B) that runs offline on the panel and replies in two or three spoken sentences.
 
-It greets you by the time of day, understands made-up names through sound-alike matching and a "Teach my voice" button, and speaks anything you type in a natural, calm British voice with a faint AI edge. It was built for opening teaching simulations on a classroom panel, but any phrase, reply and link can be set up.
+It greets you by the time of day, understands made-up names through sound-alike matching and a "Teach my voice" button, and speaks anything you type in a natural, calm British female voice with a faint AI edge. It was built for opening teaching simulations on a classroom panel, but any phrase, reply and link can be set up.
 
 ## Screenshots
 
@@ -54,18 +54,18 @@ It greets you by the time of day, understands made-up names through sound-alike 
 | Launch lines | Three spoken lines for opening a link, picked at random, never the same twice in a row | Automatic for ACT protocols |
 | Ask | Answers any question offline from the knowledge core, shown on screen and read aloud | Ask → type a question → ASK, or tap the core and say "Question" |
 | Knowledge core | Gemma 3 1B language model, loaded from a file once, switchable on and off | Ask → LOAD MODEL FILE (see Knowledge core setup) |
-| Address | Caelus calls you sir, ma'am or any name; `{you}` in a reply becomes that name | Protocols → Caelus calls me |
+| Address | Aelina calls you sir, ma'am or any name; `{you}` in a reply becomes that name | Protocols → Aelina calls me |
 
-**Highlights:** fully offline · own voice, no cloud · sound-alike matching · wake word "Caelus" · works with a Bluetooth remote or ESP32 keyboard
+**Highlights:** fully offline · own voice, no cloud · sound-alike matching · wake word "Aelina" · works with a Bluetooth remote or ESP32 keyboard
 
 ## Controls
 
 | Control | Function |
 |:--|:--|
-| Tap the core | Caelus answers "Yes, sir?" and listens |
+| Tap the core | Aelina answers "Yes, sir?" and listens |
 | Space · Enter · F1 · headset button | Same as tapping the core (on the Core screen) |
-| "Caelus, …" | Optional: say the name before a protocol |
-| "Question" | Caelus says "Go ahead" and listens for any question (knowledge core needed) |
+| "Aelina, …" | Optional: say the name before a protocol |
+| "Question" | Aelina says "Go ahead" and listens for any question (knowledge core needed) |
 | RUN | Runs a protocol without speaking it |
 | Hear reply · Test | Preview a protocol while editing it |
 | Back | Returns to the Core screen |
@@ -76,13 +76,13 @@ The language model is about 529 MB, so it is not inside the APK. Set it up once 
 
 1. Sign in at huggingface.co and accept the Gemma licence on [litert-community/Gemma3-1B-IT](https://huggingface.co/litert-community/Gemma3-1B-IT).
 2. Download `gemma3-1b-it-int4.litertlm` and copy it to the panel.
-3. Open Caelus → Ask → LOAD MODEL FILE and pick it. Caelus copies it in and loads it (about 10 seconds).
+3. Open Aelina → Ask → LOAD MODEL FILE and pick it. Aelina copies it in and loads it (about 10 seconds).
 
 The downloaded copy can then be deleted. The knowledge core needs a 64-bit ARM processor and about 1 GB of free memory. A small model can state a wrong fact confidently: treat answers as quick explanations, not a reference.
 
 ## Technology
 
-Kotlin · Jetpack Compose · Material 3 · Vosk (hearing) · sherpa-onnx with the Kokoro voice (speaking) · LiteRT-LM with Gemma 3 1B (knowledge) · R8 · GitHub Actions
+Kotlin · Jetpack Compose · Material 3 · Vosk (hearing) · sherpa-onnx with the Piper voice "Jenny (Dioco)" (speaking) · LiteRT-LM with Gemma 3 1B (knowledge) · R8 · GitHub Actions
 
 <details>
 <summary><b>Project files</b></summary>
@@ -113,7 +113,7 @@ You need Java 17 and the Android SDK (API 35).
 ./gradlew testDebugUnitTest lintRelease assembleRelease
 ```
 
-The speech models (about 230 MB) are downloaded and checked by SHA-256, not stored in git. GitHub Actions builds every push; pushing an `RC-*` tag publishes a release with the APK and checksums. Release builds are signed with the key in **Settings → Secrets and variables → Actions** (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
+The speech models (about 120 MB) are downloaded and checked by SHA-256, not stored in git. GitHub Actions builds every push; pushing an `RC-*` tag publishes a release with the APK and checksums. Release builds are signed with the key in **Settings → Secrets and variables → Actions** (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
 
 </details>
 
@@ -133,12 +133,12 @@ The speech models (about 230 MB) are downloaded and checked by SHA-256, not stor
 | sherpa-onnx | Apache 2.0 |
 | ONNX Runtime | MIT |
 | espeak-ng (pronunciation, inside sherpa-onnx) | GPL 3.0 |
-| Kokoro v0.19 voice model, speaker "bm_george" | Apache 2.0 |
+| Piper voice "Jenny (Dioco)" | Jenny dataset terms: free incl. commercial use, credit as "Jenny (Dioco)" |
 | LiteRT-LM | Apache 2.0 |
 | Gemma 3 1B (installed separately by the user) | Gemma Terms of Use |
 | Jetpack Compose, AndroidX | Apache 2.0 |
 
-The voice is processed into Caelus's own sound on the device; it is not a copy of any real person's voice.
+The voice is processed into Aelina's own sound on the device; it is not a copy of any real person's voice.
 
 </details>
 
@@ -146,6 +146,7 @@ The voice is processed into Caelus's own sound on the device; it is not a copy o
 
 | Release | Title | Date |
 |:--|:--|:--|
+| [RC XII](CHANGELOG.md#rc-xii--aelina) | Aelina | 12 Dec 2026 |
 | [RC XI](CHANGELOG.md#rc-xi--celeritas) | Celeritas | 12 Dec 2026 |
 | [RC X](CHANGELOG.md#rc-x--fundamentum) | Fundamentum | 12 Dec 2026 |
 | [RC IX](CHANGELOG.md#rc-ix--vox-humana) | Vox Humana | 12 Dec 2026 |
@@ -160,7 +161,7 @@ The voice is processed into Caelus's own sound on the device; it is not a copy o
 
 ## License
 
-Caelus is free and open source under the **GNU General Public License v3.0** (see [LICENSE](LICENSE)), because it includes espeak-ng.
+Aelina is free and open source under the **GNU General Public License v3.0** (see [LICENSE](LICENSE)), because it includes espeak-ng.
 
 <p align="center">
   <sub><a href="https://github.com/Adishura/Caelus">GitHub</a></sub>

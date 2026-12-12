@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Assistant.installCrashLog(applicationContext)
-        // A classroom panel shouldn't dim while Caelus is up.
+        // A classroom panel shouldn't dim while Aelina is up.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent {
             val s by caelus.state.collectAsStateWithLifecycle()
@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
 
     /**
      * On the Core screen, Space, Enter or a headset / media button starts listening. A Bluetooth
-     * remote or an ESP32 acting as a Bluetooth keyboard can trigger Caelus this way, with no changes here.
+     * remote or an ESP32 acting as a Bluetooth keyboard can trigger Aelina this way, with no changes here.
      */
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (event.repeatCount == 0 && keyCode in TRIGGER_KEYS && tab == Tab.Core) {

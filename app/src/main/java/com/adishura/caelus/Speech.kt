@@ -6,7 +6,7 @@ import android.media.MediaPlayer
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
-import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
@@ -16,8 +16,9 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * Caelus's voice, fully offline: the Kokoro voice model (British male "George") run by sherpa-onnx,
- * then a light touch of [VoiceFx]. Every sentence is saved once and replayed instantly.
+ * Aelina's voice, fully offline: the Piper voice "Jenny (Dioco)", British female, run by sherpa-onnx,
+ * then a light touch of [VoiceFx]. Fast enough to start speaking almost at once. Every sentence is
+ * saved once and replayed instantly.
  */
 class Speech(private val context: Context) {
     private var tts: OfflineTts? = null
@@ -34,14 +35,16 @@ class Speech(private val context: Context) {
         val data = copyAssetDir("tts/espeak-ng-data", File(context.filesDir, "espeak-ng-data"))
         val config = OfflineTtsConfig(
             model = OfflineTtsModelConfig(
-                kokoro = OfflineTtsKokoroModelConfig(
-                    model = "tts/model.int8.onnx",
-                    voices = "tts/voices.bin",
+                vits = OfflineTtsVitsModelConfig(
+                    model = "tts/en_GB-jenny_dioco-medium.onnx",
                     tokens = "tts/tokens.txt",
                     dataDir = data.absolutePath,
+                    // Calm, steady delivery, as in the chosen sample G.
+                    noiseScale = 0.5f,
+                    noiseScaleW = 0.6f,
+                    lengthScale = 1.05f,
                 ),
-                // Kokoro is heavier than the old Piper voice; the panel has cores to spare.
-                numThreads = 4,
+                numThreads = 2,
                 debug = false,
                 provider = "cpu",
             ),
@@ -151,15 +154,14 @@ class Speech(private val context: Context) {
     }
 
     companion object {
-        /** "bm_george" in Kokoro v0.19 (bm_lewis is 10). */
-        const val SPEAKER = 9
-        /** Slightly unhurried, calm delivery. */
-        const val SPEED = 0.95f
+        /** Jenny has a single speaker. */
+        const val SPEAKER = 0
+        const val SPEED = 1.0f
         /** Bump when the voice or effect changes, so old cached lines are regenerated. */
-        const val FX_VERSION = 3
-        private const val DATA_VERSION = 2
+        const val FX_VERSION = 4
+        private const val DATA_VERSION = 3
         private const val MIN_PART = 24
 
-        val FIXES = mapOf("Caelus" to "Kaylus", "Phyto" to "Fyto", "Oekos" to "Eekos", "ApolloX" to "Apollo X")
+        val FIXES = mapOf("Aelina" to "Ayleena", "Phyto" to "Fyto", "Oekos" to "Eekos", "ApolloX" to "Apollo X")
     }
 }

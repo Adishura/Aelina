@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.sp
 
 // ---------------------------------------------------------------- Speak
 
-/** Type anything; Caelus says it. Recent lines stay for one-tap repeats. */
+/** Type anything; Aelina says it. Recent lines stay for one-tap repeats. */
 @Composable
 fun SpeakScreen(state: CaelusState, wide: Boolean, onSpeak: (String) -> Unit, onStop: () -> Unit, onForget: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
@@ -54,7 +54,7 @@ fun SpeakScreen(state: CaelusState, wide: Boolean, onSpeak: (String) -> Unit, on
         OutlinedTextField(
             value = text,
             onValueChange = { text = it.take(600) },
-            placeholder = { Text("Type what Caelus should say…", color = Dim) },
+            placeholder = { Text("Type what Aelina should say…", color = Dim) },
             textStyle = MaterialTheme.typography.titleLarge.copy(color = Pale, fontWeight = FontWeight.Light),
             minLines = 4, maxLines = 8,
             modifier = Modifier.fillMaxWidth(),
@@ -113,7 +113,7 @@ fun SpeakScreen(state: CaelusState, wide: Boolean, onSpeak: (String) -> Unit, on
 
 // ---------------------------------------------------------------- Protocols
 
-/** Everything Caelus responds to: up to 50 phrases, each with a reply, a link, or both. */
+/** Everything Aelina responds to: up to 50 phrases, each with a reply, a link, or both. */
 @Composable
 fun ProtocolsScreen(
     state: CaelusState,
@@ -142,7 +142,7 @@ fun ProtocolsScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = address, onValueChange = { address = it.take(30) },
-                label = { Text("Caelus calls me") }, singleLine = true,
+                label = { Text("Aelina calls me") }, singleLine = true,
                 modifier = Modifier.width(if (wide) 320.dp else 220.dp),
             )
             if (address.trim() != state.address) TextButton(onClick = { onAddress(address) }) { Text("Save") }
@@ -226,7 +226,7 @@ private fun ProtocolDialog(
                     placeholder = { Text("Zeus Cyclonix  ·  What do you say") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
-                    reply, { reply = it.take(300) }, label = { Text("Caelus replies (optional)") },
+                    reply, { reply = it.take(300) }, label = { Text("Aelina replies (optional)") },
                     placeholder = { Text("I have indeed been uploaded, {you}.") }, minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -235,9 +235,9 @@ private fun ProtocolDialog(
                 )
                 Text(
                     when {
-                        current.hasReply && current.hasLink -> "Caelus will reply, then open the link."
-                        current.hasReply -> "Caelus will reply. No action."
-                        current.hasLink -> "Caelus will say a launch line, then open the link."
+                        current.hasReply && current.hasLink -> "Aelina will reply, then open the link."
+                        current.hasReply -> "Aelina will reply. No action."
+                        current.hasLink -> "Aelina will say a launch line, then open the link."
                         else -> "Add a reply, a link, or both."
                     },
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -284,7 +284,7 @@ private fun ProtocolDialog(
                         ) { Text("Add") }
                     }
                     OutlinedTextField(
-                        pronounce, { pronounce = it.take(60) }, label = { Text("Caelus pronounces it as") },
+                        pronounce, { pronounce = it.take(60) }, label = { Text("Aelina pronounces it as") },
                         placeholder = { Text("Fyto Helios") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     )
                 }

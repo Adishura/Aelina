@@ -147,7 +147,7 @@ fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(10.dp).background(Ember))
             Spacer(Modifier.width(10.dp))
-            Text("CAELUS", color = Pale, fontFamily = Mono, fontSize = if (compact) 15.sp else 18.sp, letterSpacing = if (compact) 3.sp else 6.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text("AELINA", color = Pale, fontFamily = Mono, fontSize = if (compact) 15.sp else 18.sp, letterSpacing = if (compact) 3.sp else 6.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             if (!compact) Text("  //  VOICE INTERFACE", color = Dim, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 3.sp, maxLines = 1)
             Spacer(Modifier.weight(1f))
             val live = state.mode == Mode.Listening || state.mode == Mode.Teaching || state.mode == Mode.Thinking
@@ -188,6 +188,7 @@ private fun SystemsPanel(state: CaelusState, modifier: Modifier) {
         Readout("HEARING", if (state.mode == Mode.Starting) "LOADING" else if (state.mode == Mode.Broken) "FAULT" else "ONLINE", state.mode != Mode.Starting)
         Readout("VOICE", when { state.voiceReady -> "ONLINE"; state.textOnly -> "TEXT ONLY"; else -> "LOADING" }, state.voiceReady)
         Readout("KNOWLEDGE", knowledgeLabel(state.knowledge), state.knowledge == Knowledge.Online)
+        Readout("SPEAKER", "JENNY (DIOCO)", true)
         Readout("NETWORK", "NOT NEEDED", true)
         Readout("PROTOCOLS", "%02d / %02d".format(state.protocols.size, ProtocolStore.MAX), true)
         Readout("ACTIONS", "%02d".format(state.protocols.count { it.hasLink }), true)
@@ -330,11 +331,11 @@ fun DrawScope.backdrop(drift: Float) {
     }
 }
 
-/** Shown over the core while Caelus loads: boot lines appear one by one. */
+/** Shown over the core while Aelina loads: boot lines appear one by one. */
 @Composable
 private fun BootReadout(state: CaelusState) {
     val lines = listOf(
-        "INITIALISING CAELUS",
+        "INITIALISING AELINA",
         "LOADING HEARING MODEL" + if (state.mode != Mode.Starting) "  ·  OK" else "",
         "LOADING VOICE CORE" + if (state.voiceReady) "  ·  OK" else if (state.textOnly) "  ·  TEXT ONLY" else "",
         "IMPORTING PREFERENCES  ·  %02d PROTOCOLS".format(state.protocols.size),

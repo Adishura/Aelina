@@ -44,15 +44,15 @@ enum class Knowledge { Missing, Off, Installing, Loading, Online, Fault, Unsuppo
 
 data class CaelusState(
     val mode: Mode = Mode.Starting,
-    /** Big line on screen: what Caelus just said, or what it's doing. */
-    val line: String = "Caelus is starting up…",
+    /** Big line on screen: what Aelina just said, or what it's doing. */
+    val line: String = "Aelina is starting up…",
     /** What it heard, shown small. */
     val heard: String = "",
     val protocols: List<Protocol> = emptyList(),
     val address: String = "sir",
-    /** Caelus's own voice is loaded. */
+    /** Aelina's own voice is loaded. */
     val voiceReady: Boolean = false,
-    /** Neither Caelus's voice nor the device voice is available: replies are text only. */
+    /** Neither Aelina's voice nor the device voice is available: replies are text only. */
     val textOnly: Boolean = false,
     /** Lines typed on the Speak screen, newest first. */
     val spoken: List<String> = emptyList(),
@@ -74,7 +74,7 @@ data class CaelusState(
 )
 
 /**
- * Caelus: listens offline (Vosk), finds the protocol you asked for, answers in its own voice and
+ * Aelina: listens offline (Vosk), finds the protocol you asked for, answers in its own voice and
  * opens links. Lives in a ViewModel so rotating the screen doesn't stop it.
  */
 class Assistant(app: Application) : AndroidViewModel(app) {
@@ -94,7 +94,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     private var sayToken = 0
     private var lastLine = 0
 
-    // Device voice: only used if Caelus's own voice can't load.
+    // Device voice: only used if Aelina's own voice can't load.
     private var fallback: TextToSpeech? = null
     private var fallbackReady = false
     private val afterFallback = HashMap<String, () -> Unit>()
@@ -129,7 +129,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             in 17..21 -> "Good evening, $you."
             else -> "Working late, $you?"
         }
-        return "$opening Caelus at your service. Importing all preferences to home interface."
+        return "$opening Aelina at your service. Importing all preferences to home interface."
     }
 
     private fun launchLines(p: Protocol): List<String> = listOf(
@@ -153,11 +153,11 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
     private fun reply(p: Protocol) = p.reply.replace("{you}", you)
 
-    /** Text as Caelus pronounces it: fixed spellings plus each protocol's "pronounce as". */
+    /** Text as Aelina pronounces it: fixed spellings plus each protocol's "pronounce as". */
     private fun spoken(text: String): String =
         speech.spoken(text, _state.value.protocols.filter { it.pronounce.isNotBlank() }.associate { it.phrase to it.pronounce })
 
-    /** Shows [text] and says it in Caelus's voice (or the device voice), then runs [then]. */
+    /** Shows [text] and says it in Aelina's voice (or the device voice), then runs [then]. */
     private fun say(text: String, then: () -> Unit = { idle() }) {
         val token = ++sayToken
         speech.stop()
@@ -521,7 +521,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         else -> "My knowledge core is offline, $you."
     }
 
-    /** "Question": Caelus listens for any words, then answers from the knowledge core. */
+    /** "Question": Aelina listens for any words, then answers from the knowledge core. */
     private fun askByVoice() {
         val m = model ?: return
         if (!brain.ready) return say(knowledgeOffline())
@@ -612,7 +612,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             }
         }
 
-        // Caelus speaks as a system reporting to its operator: calm, brief, slightly formal.
+        // Aelina speaks as a system reporting to its operator: calm, brief, slightly formal.
         const val NOT_RECOGNISED = "Command not recognised, %s."
         const val NO_INPUT = "No input detected, %s."
     }

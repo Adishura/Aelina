@@ -31,7 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Ask Caelus anything; the knowledge core answers offline and Caelus says the answer. */
+/** Ask Aelina anything; the knowledge core answers offline and Aelina says the answer. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AskScreen(
@@ -49,7 +49,7 @@ fun AskScreen(
 
     @Composable
     fun asker(modifier: Modifier) = Column(modifier) {
-        PanelTitle("ASK CAELUS")
+        PanelTitle("ASK AELINA")
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = text,
@@ -86,7 +86,7 @@ fun AskScreen(
                 )
             } else {
                 Text(
-                    "Answers appear here and Caelus reads them aloud. On the Core screen, tap the core and say “Question”, then ask.",
+                    "Answers appear here and Aelina reads them aloud. On the Core screen, tap the core and say “Question”, then ask.",
                     color = Dim, fontSize = 15.sp,
                 )
             }

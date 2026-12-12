@@ -68,7 +68,7 @@ class ScreenshotTest {
     }
 
     @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
-    fun panelBooting() = shot("panel_booting", ready.copy(mode = Mode.Starting, voiceReady = false, line = "Caelus is starting up…"), settle = 900)
+    fun panelBooting() = shot("panel_booting", ready.copy(mode = Mode.Starting, voiceReady = false, line = "Aelina is starting up…"), settle = 900)
 
     @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
     fun panelTapFlare() = shot("panel_tap", ready, tap = true)
@@ -91,7 +91,7 @@ class ScreenshotTest {
                         Core(Mode.Speaking, 0, Modifier.size(300.dp))
                         androidx.compose.foundation.layout.Spacer(Modifier.size(48.dp))
                         androidx.compose.foundation.layout.Column {
-                            androidx.compose.material3.Text("CAELUS", color = Pale, fontFamily = Mono, fontSize = androidx.compose.ui.unit.TextUnit(64f, androidx.compose.ui.unit.TextUnitType.Sp), letterSpacing = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp))
+                            androidx.compose.material3.Text("AELINA", color = Pale, fontFamily = Mono, fontSize = androidx.compose.ui.unit.TextUnit(64f, androidx.compose.ui.unit.TextUnitType.Sp), letterSpacing = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp))
                             androidx.compose.material3.Text("OFFLINE VOICE ASSISTANT  ·  CLASSROOM SMART PANEL", color = Gold, fontFamily = Mono, fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp), letterSpacing = androidx.compose.ui.unit.TextUnit(3f, androidx.compose.ui.unit.TextUnitType.Sp))
                         }
                     }
@@ -119,7 +119,7 @@ class ScreenshotTest {
     }
 
     private val ready = CaelusState(mode = Mode.Idle, voiceReady = true, protocols = cmds,
-        line = "Good evening, sir. Caelus at your service. Importing all preferences to home interface.")
+        line = "Good evening, sir. Aelina at your service. Importing all preferences to home interface.")
 
     @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
     fun panelCore() = shot("panel_core", ready)

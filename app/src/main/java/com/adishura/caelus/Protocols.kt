@@ -6,20 +6,20 @@ import org.json.JSONObject
 import java.util.UUID
 
 /**
- * One protocol: when you say [phrase] (or anything in [sayings]), Caelus says [reply], opens [link],
+ * One protocol: when you say [phrase] (or anything in [sayings]), Aelina says [reply], opens [link],
  * or both. A simulation is just a protocol with a link and no reply.
  */
 data class Protocol(
     val id: String = UUID.randomUUID().toString(),
     /** What you say, e.g. "Zeus Cyclonix" or "What do you say". Also its title. */
     val phrase: String,
-    /** Caelus's answer. "{you}" becomes how you like to be addressed. Blank: no reply. */
+    /** Aelina's answer. "{you}" becomes how you like to be addressed. Blank: no reply. */
     val reply: String = "",
     /** Link to open. Blank: no action. */
     val link: String = "",
     /** Real words that sound like the phrase, or taught with "Teach my voice". */
     val sayings: List<String> = emptyList(),
-    /** How Caelus pronounces the name when opening it, e.g. "Fyto Helios". Blank: as written. */
+    /** How Aelina pronounces the name when opening it, e.g. "Fyto Helios". Blank: as written. */
     val pronounce: String = "",
 ) {
     fun allPhrases(): List<String> = (listOf(phrase) + sayings).filter { it.isNotBlank() }
@@ -62,7 +62,7 @@ class ProtocolStore(context: Context) {
         prefs.edit().putString(KEY, arr.toString()).apply()
     }
 
-    /** How Caelus addresses you: "sir", "ma'am", "Mr. E"… */
+    /** How Aelina addresses you: "sir", "ma'am", "Mr. E"… */
     var address: String
         get() = prefs.getString("address", "sir") ?: "sir"
         set(v) { prefs.edit().putString("address", v.trim().ifBlank { "sir" }).apply() }
