@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xx--nomen-verum">RC XX</a> ·
   <a href="#rc-xix--ordo">RC XIX</a> ·
   <a href="#rc-xviii--minima">RC XVIII</a> ·
   <a href="#rc-xvii--brevis">RC XVII</a> ·
@@ -26,6 +27,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| RC XX | Nomen Verum | 12 Dec 2026 | Says her name naturally: Ay-LEE-nuh |
 | RC XIX | Ordo | 12 Dec 2026 | Fixes overlapping text while starting up |
 | RC XVIII | Minima | 12 Dec 2026 | Minimal, professional layout |
 | RC XVII | Brevis | 12 Dec 2026 | Speak history keeps only the last 6 lines |
@@ -45,6 +47,13 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XX · Nomen Verum
+
+*12 December 2026*
+
+**Fixed**
+- The voice said the name as "ay-uh-LEE-na", with an extra syllable, because of a respelling ("Ayleena"). The respelling is removed: Jenny now says "Aelina" as one smooth word, Ay-LEE-nuh (eɪˈliːnə), checked against the voice's own phoneme rules.
 
 ## RC XIX · Ordo
 

@@ -162,6 +162,8 @@ class Speech(private val context: Context) {
         private const val DATA_VERSION = 3
         private const val MIN_PART = 24
 
-        val FIXES = mapOf("Aelina" to "Ayleena", "Phyto" to "Fyto", "Oekos" to "Eekos", "ApolloX" to "Apollo X")
+        // "Aelina" needs no respelling: the voice already says it "Ay-LEE-nuh" (eɪˈliːnə).
+        // The old respelling "Ayleena" added an extra syllable ("ay-uh-LEE-na").
+        val FIXES = mapOf("Phyto" to "Fyto", "Oekos" to "Eekos", "ApolloX" to "Apollo X")
     }
 }
