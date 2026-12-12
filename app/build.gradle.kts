@@ -13,8 +13,8 @@ android {
         applicationId = "com.adishura.caelus"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "RC VII"
+        versionCode = 8
+        versionName = "RC VIII"
         // Smart panels and phones are ARM; leaving out x86 keeps the APK small.
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }

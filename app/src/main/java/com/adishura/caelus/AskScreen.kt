@@ -128,6 +128,7 @@ private fun CorePanel(state: CaelusState, onPick: () -> Unit, onToggle: (Boolean
             Text("Loading into memory, about 10 seconds…", color = Dim, fontFamily = Mono, fontSize = 12.sp)
         }
         if (state.knowledgeNote.isNotBlank()) Text(state.knowledgeNote, color = Ember, fontSize = 13.sp)
+        if (state.crashNote.isNotBlank()) Text(state.crashNote, color = Ember, fontSize = 13.sp)
         if (k == Knowledge.Unsupported) {
             Text("This device has a 32-bit processor. The knowledge core needs 64-bit ARM.", color = Ember, fontSize = 13.sp)
         } else {

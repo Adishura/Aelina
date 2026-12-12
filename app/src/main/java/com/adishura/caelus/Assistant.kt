@@ -2,6 +2,9 @@ package com.adishura.caelus
 
 import android.app.Application
 import android.content.Intent
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
+import android.os.Build
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -60,6 +63,8 @@ data class CaelusState(
     /** Last question asked and its answer (grows while the model writes). */
     val question: String = "",
     val answer: String = "",
+    /** Shown once if the previous session closed by crashing. */
+    val crashNote: String = "",
 )
 
 /**
@@ -102,7 +107,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             }
             if (ok) warmUp()
         }
-        _state.update { it.copy(knowledgeOn = store.brainOn, modelMb = modelMb(), knowledge = restingKnowledge()) }
+        _state.update { it.copy(knowledgeOn = store.brainOn, modelMb = modelMb(), knowledge = restingKnowledge(), crashNote = lastCrash()) }
         if (brain.supported && brain.installed && store.brainOn) loadBrain()
     }
 
@@ -376,6 +381,28 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     }
 
     // ------------------------------------------------------------------ knowledge core
+
+    /** Describes how the previous session ended, if it crashed and that hasn't been reported yet. */
+    private fun lastCrash(): String {
+        if (Build.VERSION.SDK_INT < 30) return ""
+        return runCatching {
+            val am = getApplication<Application>().getSystemService(ActivityManager::class.java)
+            val info = am.getHistoricalProcessExitReasons(null, 0, 1).firstOrNull() ?: return ""
+            if (info.timestamp <= store.lastCrashSeen) return ""
+            store.lastCrashSeen = info.timestamp
+            val kind = when (info.reason) {
+                ApplicationExitInfo.REASON_CRASH -> "app error"
+                ApplicationExitInfo.REASON_CRASH_NATIVE -> "native crash"
+                ApplicationExitInfo.REASON_LOW_MEMORY -> "out of memory"
+                ApplicationExitInfo.REASON_ANR -> "not responding"
+                else -> return ""
+            }
+            val time = java.text.SimpleDateFormat("d MMM, HH:mm", java.util.Locale.UK).format(java.util.Date(info.timestamp))
+            "Last session closed unexpectedly ($kind, $time)." + (info.description?.take(160)?.let { " $it" } ?: "")
+        }.getOrDefault("")
+    }
+
+    fun dismissCrash() = _state.update { it.copy(crashNote = "") }
 
     private fun modelMb() = if (brain.installed) (brain.file.length() / (1024 * 1024)).toInt() else 0
 

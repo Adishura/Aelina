@@ -6,11 +6,13 @@ import android.os.Build
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.SamplerConfig
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.transformWhile
@@ -25,6 +27,17 @@ class Brain(private val context: Context) {
     private val dir = File(context.filesDir, "brain").apply { mkdirs() }
     val file = File(dir, "model.litertlm")
     private var engine: Engine? = null
+
+    /**
+     * The last question's conversation. It is NOT closed as soon as its answer finishes: LiteRT-LM
+     * signals "done" from its own worker thread, and deleting the conversation at that moment frees
+     * memory the worker is still using, which crashed the app. It is closed when the next question
+     * starts (long after the worker has finished), or when the model is released.
+     */
+    @Volatile private var last: Conversation? = null
+
+    /** True while [last] is still writing an answer. */
+    @Volatile private var busy = false
 
     /** LiteRT-LM ships for 64-bit ARM only. */
     val supported get() = "arm64-v8a" in Build.SUPPORTED_64_BIT_ABIS
@@ -85,7 +98,11 @@ class Brain(private val context: Context) {
             systemInstruction = Contents.of(persona(address)),
             samplerConfig = SamplerConfig(topK = 40, topP = 0.9, temperature = 0.5),
         )
-        e.createConversation(config).use { c ->
+        retire()
+        val c = e.createConversation(config)
+        last = c
+        busy = true
+        run {
             val sb = StringBuilder()
             var finished = false
             try {
@@ -100,13 +117,36 @@ class Brain(private val context: Context) {
             } finally {
                 // Stopped early (too long, or the operator pressed Stop): halt the model.
                 if (!finished) runCatching { c.cancelProcess() }
+                busy = false
             }
         }
     }
 
+    /** Stops and closes the previous conversation, after giving its worker thread time to finish. */
+    private suspend fun retire() {
+        val old = last ?: return
+        last = null
+        if (busy) runCatching { old.cancelProcess() }
+        busy = false
+        delay(SETTLE_MS)
+        runCatching { old.close() }
+    }
+
     fun release() {
-        runCatching { engine?.close() }
+        val old = last
+        last = null
+        val wasBusy = busy
+        busy = false
+        val e = engine
         engine = null
+        if (old == null && e == null) return
+        // Close off the caller's thread, after any running answer has had time to stop.
+        Thread {
+            if (wasBusy) runCatching { old?.cancelProcess() }
+            Thread.sleep(SETTLE_MS)
+            runCatching { old?.close() }
+            runCatching { e?.close() }
+        }.start()
     }
 
     fun delete() {
@@ -120,6 +160,7 @@ class Brain(private val context: Context) {
     companion object {
         private const val MIN_BYTES = 50L * 1024 * 1024
         private const val MAX_CHARS = 900
+        private const val SETTLE_MS = 400L
 
         fun persona(address: String) = """
             You are Caelus, an offline AI assistant running on a classroom smart panel. You speak to your operator,

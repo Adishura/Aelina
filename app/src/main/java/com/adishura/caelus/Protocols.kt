@@ -72,6 +72,11 @@ class ProtocolStore(context: Context) {
         get() = prefs.getBoolean("brain_on", true)
         set(v) { prefs.edit().putBoolean("brain_on", v).apply() }
 
+    /** Time of the last crash already reported, so each is shown once. */
+    var lastCrashSeen: Long
+        get() = prefs.getLong("last_crash_seen", 0L)
+        set(v) { prefs.edit().putLong("last_crash_seen", v).apply() }
+
     /** Lines typed on the Speak screen, newest first. */
     var spoken: List<String>
         get() = prefs.getString("spoken", null)?.let { raw ->

@@ -1,6 +1,7 @@
 <h1 align="center">Caelus Changelog</h1>
 
 <p align="center">
+  <a href="#rc-viii--stabilis">RC VIII</a> ·
   <a href="#rc-vii--sapientia">RC VII</a> ·
   <a href="#rc-vi--tabula">RC VI</a> ·
   <a href="#rc-v--fresh">RC V</a> ·
@@ -14,6 +15,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| RC VIII | Stabilis | 12 Dec 2026 | Fixes the crash after an answer |
 | RC VII | Sapientia | 12 Dec 2026 | Offline knowledge core: ask questions, spoken answers |
 | RC VI | Tabula | 12 Dec 2026 | Own repository, Blend 1 voice, cleanup, smaller APK |
 | RC V | Fresh | 12 Dec 2026 | Starts with an empty protocol list |
@@ -21,6 +23,16 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC VIII · Stabilis
+
+*12 December 2026*
+
+**Fixed**
+- The app closed right after the knowledge core finished an answer. The finished conversation was deleted while the model's worker thread was still using it; it is now closed only when the next question starts.
+
+**Added**
+- If Caelus ever closes unexpectedly, the Ask screen says so on the next start (cause and time).
 
 ## RC VII · Sapientia
 
