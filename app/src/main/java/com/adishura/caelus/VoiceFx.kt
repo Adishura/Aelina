@@ -35,18 +35,17 @@ object VoiceFx {
     const val ROBOT = 0.07f
     const val LOW = 0.12f
 
-    /** [skip] turns stages off by name; used only when tuning the effect. */
-    fun process(input: FloatArray, sr: Int, skip: Set<String> = emptySet()): FloatArray {
+    fun process(input: FloatArray, sr: Int): FloatArray {
         if (input.isEmpty()) return input
         // A little silence at the end lets the echo and shimmer ring out.
         val x = input.copyOf(input.size + sr / 4)
-        val robot = if ("robot" in skip) FloatArray(x.size) else robotise(x, fftSizeFor(sr))
-        val low = if ("low" in skip) FloatArray(x.size) else pitchShift(x, sr, 0.94)
+        val robot = robotise(x, fftSizeFor(sr))
+        val low = pitchShift(x, sr, 0.94)
         val mixed = FloatArray(x.size) { x[it] + ROBOT * robot[it] + LOW * low[it] }
-        val shimmer = if ("flanger" in skip) mixed else flanger(mixed, sr, baseMs = 1.5, depthMs = 1.2, rateHz = 0.25, feedback = 0.1f, mix = 0.22f)
-        val roomy = if ("echo" in skip) shimmer else echo(shimmer, sr, inGain = 0.8f, outGain = 0.45f, delaysMs = intArrayOf(28, 52), decays = floatArrayOf(0.16f, 0.09f))
-        val squashed = if ("compress" in skip) roomy else compress(roomy, sr, thresholdDb = -18.0, ratio = 2.0, attackMs = 10.0, releaseMs = 150.0)
-        val toned = if ("eq" in skip) squashed else equalise(squashed, sr)
+        val shimmer = flanger(mixed, sr, baseMs = 1.5, depthMs = 1.2, rateHz = 0.25, feedback = 0.1f, mix = 0.22f)
+        val roomy = echo(shimmer, sr, inGain = 0.8f, outGain = 0.45f, delaysMs = intArrayOf(28, 52), decays = floatArrayOf(0.16f, 0.09f))
+        val squashed = compress(roomy, sr, thresholdDb = -18.0, ratio = 2.0, attackMs = 10.0, releaseMs = 150.0)
+        val toned = equalise(squashed, sr)
         return normalise(toned, targetDb = -18.0, ceiling = 0.89f)
     }
 

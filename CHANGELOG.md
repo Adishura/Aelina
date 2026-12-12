@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xiii--purgatio">RC XIII</a> ·
   <a href="#rc-xii--aelina">RC XII</a> ·
   <a href="#rc-xi--celeritas">RC XI</a> ·
   <a href="#rc-x--fundamentum">RC X</a> ·
@@ -19,6 +20,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| RC XIII | Purgatio | 12 Dec 2026 | Code cleanup, tighter R8, 64-bit only, smaller APK |
 | RC XII | Aelina | 12 Dec 2026 | Renamed from Caelus; fast British female voice Jenny |
 | RC XI | Celeritas | 12 Dec 2026 | Answers start speaking sooner |
 | RC X | Fundamentum | 12 Dec 2026 | Fixes the crash when the knowledge core answers |
@@ -31,6 +33,18 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XIII · Purgatio
+
+*12 December 2026*
+
+**Changed**
+- 64-bit ARM only: 32-bit libraries removed (the knowledge core already needed 64-bit). APK about 116 MB instead of 127 MB.
+- R8: packages flattened, access widened for more inlining, Kotlin's internal null checks removed, unused build metadata left out of the APK.
+- Kotlin build settings moved to the current compiler options.
+
+**Removed**
+- Dead code for 32-bit devices, an unused crash-note helper, the voice-effect tuning hooks, the old generated banner test and the Windows build script.
 
 ## RC XII · Aelina
 

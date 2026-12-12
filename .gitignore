@@ -8,7 +8,7 @@ local.properties
 *.keystore
 tools/*.onnx*
 
-# Downloaded by tools/fetch_models.sh (about 180 MB), not kept in git.
+# Downloaded by tools/fetch_models.sh (about 120 MB), not kept in git.
 app/src/main/assets/model-en-in/
 app/src/main/assets/tts/
 app/src/main/jniLibs/

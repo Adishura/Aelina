@@ -129,24 +129,20 @@ private fun CorePanel(state: CaelusState, onPick: () -> Unit, onToggle: (Boolean
         }
         if (state.knowledgeNote.isNotBlank()) Text(state.knowledgeNote, color = Ember, fontSize = 13.sp)
         if (state.crashNote.isNotBlank()) Text(state.crashNote, color = Ember, fontSize = 13.sp)
-        if (k == Knowledge.Unsupported) {
-            Text("This device has a 32-bit processor. The knowledge core needs 64-bit ARM.", color = Ember, fontSize = 13.sp)
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Bracket(onClick = { if (!working) onPick() }) {
-                    Text(if (installed) "REPLACE MODEL" else "LOAD MODEL FILE", color = if (working) Dim else Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp)
-                }
-                if (installed && !working) {
-                    Bracket(onClick = { onToggle(!state.knowledgeOn) }) {
-                        Text(if (state.knowledgeOn) "SWITCH OFF" else "SWITCH ON", color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp)
-                    }
-                }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Bracket(onClick = { if (!working) onPick() }) {
+                Text(if (installed) "REPLACE MODEL" else "LOAD MODEL FILE", color = if (working) Dim else Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp)
             }
             if (installed && !working) {
-                Bracket(onClick = { confirm = true }) { Text("REMOVE MODEL", color = Ember, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp) }
+                Bracket(onClick = { onToggle(!state.knowledgeOn) }) {
+                    Text(if (state.knowledgeOn) "SWITCH OFF" else "SWITCH ON", color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp)
+                }
             }
         }
-        if (!installed && k != Knowledge.Unsupported) {
+        if (installed && !working) {
+            Bracket(onClick = { confirm = true }) { Text("REMOVE MODEL", color = Ember, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp) }
+        }
+        if (!installed) {
             Text(
                 "Setup, once:\n" +
                     "1. Sign in at huggingface.co and accept the Gemma licence on litert-community/Gemma3-1B-IT.\n" +

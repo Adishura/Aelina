@@ -512,5 +512,4 @@ fun knowledgeLabel(k: Knowledge) = when (k) {
     Knowledge.Loading -> "LOADING"
     Knowledge.Online -> "ONLINE"
     Knowledge.Fault -> "FAULT"
-    Knowledge.Unsupported -> "UNSUPPORTED"
 }

@@ -2,12 +2,7 @@ package com.adishura.caelus
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
-import java.io.File
-import java.io.RandomAccessFile
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -43,39 +38,5 @@ class VoiceFxTest {
     @Test fun silenceStaysSilent() {
         val out = VoiceFx.process(FloatArray(4000), 22050)
         assertTrue(out.all { it == 0f })
-    }
-
-    /** Processes a real recording when one is provided (used to compare with the reference chain). */
-    @Test fun processFile() {
-        val src = File(System.getProperty("fx.in") ?: "")
-        assumeTrue(src.isFile)
-        val (samples, sr) = readWav(src)
-        val skip = System.getProperty("fx.skip").orEmpty().split(',').filter { it.isNotBlank() }.toSet()
-        writeWav(File(System.getProperty("fx.out")), VoiceFx.process(samples, sr, skip), sr)
-    }
-
-    private fun readWav(f: File): Pair<FloatArray, Int> {
-        val b = ByteBuffer.wrap(f.readBytes()).order(ByteOrder.LITTLE_ENDIAN)
-        val sr = b.getInt(24)
-        var p = 12
-        while (p < b.limit() - 8) {
-            val id = String(ByteArray(4) { b.get(p + it) })
-            val len = b.getInt(p + 4)
-            if (id == "data") {
-                val n = len / 2
-                return FloatArray(n) { b.getShort(p + 8 + it * 2) / 32768f } to sr
-            }
-            p += 8 + len
-        }
-        error("no data")
-    }
-
-    private fun writeWav(f: File, x: FloatArray, sr: Int) {
-        val b = ByteBuffer.allocate(44 + x.size * 2).order(ByteOrder.LITTLE_ENDIAN)
-        b.put("RIFF".toByteArray()).putInt(36 + x.size * 2).put("WAVEfmt ".toByteArray())
-            .putInt(16).putShort(1).putShort(1).putInt(sr).putInt(sr * 2).putShort(2).putShort(16)
-            .put("data".toByteArray()).putInt(x.size * 2)
-        x.forEach { b.putShort((it.coerceIn(-1f, 1f) * 32767).toInt().toShort()) }
-        RandomAccessFile(f, "rw").use { it.setLength(0); it.write(b.array()) }
     }
 }

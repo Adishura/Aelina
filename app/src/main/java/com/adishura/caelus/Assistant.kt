@@ -40,7 +40,7 @@ import java.util.Locale
 enum class Mode { Starting, Idle, Listening, Thinking, Speaking, Teaching, Broken }
 
 /** The knowledge core (offline language model). */
-enum class Knowledge { Missing, Off, Installing, Loading, Online, Fault, Unsupported }
+enum class Knowledge { Missing, Off, Installing, Loading, Online, Fault }
 
 data class CaelusState(
     val mode: Mode = Mode.Starting,
@@ -115,7 +115,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             if (ok) warmUp()
         }
         _state.update { it.copy(knowledgeOn = store.brainOn, modelMb = modelMb(), knowledge = restingKnowledge(), crashNote = lastCrash()) }
-        if (brain.supported && brain.installed && store.brainOn) loadBrain()
+        if (brain.installed && store.brainOn) loadBrain()
     }
 
     // ------------------------------------------------------------------ voice out
@@ -448,13 +448,11 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         }.getOrDefault("")
     }
 
-    fun dismissCrash() = _state.update { it.copy(crashNote = "") }
 
     private fun modelMb() = if (brain.installed) (brain.file.length() / (1024 * 1024)).toInt() else 0
 
     /** Status when nothing is loading. */
     private fun restingKnowledge() = when {
-        !brain.supported -> Knowledge.Unsupported
         !brain.installed -> Knowledge.Missing
         brain.ready -> Knowledge.Online
         !store.brainOn -> Knowledge.Off
@@ -500,7 +498,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         store.brainOn = on
         _state.update { it.copy(knowledgeOn = on) }
         if (on) {
-            if (brain.supported && brain.installed && !brain.ready) loadBrain()
+            if (brain.installed && !brain.ready) loadBrain()
         } else {
             stopTalking()
             brain.release()
@@ -517,7 +515,6 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     private fun knowledgeOffline(): String = when (_state.value.knowledge) {
         Knowledge.Missing -> "No knowledge core is installed, $you."
         Knowledge.Loading, Knowledge.Installing -> "My knowledge core is still loading, $you."
-        Knowledge.Unsupported -> "This panel cannot run my knowledge core, $you."
         else -> "My knowledge core is offline, $you."
     }
 

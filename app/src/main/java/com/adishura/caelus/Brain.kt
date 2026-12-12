@@ -2,7 +2,6 @@ package com.adishura.caelus
 
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
@@ -39,8 +38,6 @@ class Brain(private val context: Context) {
     /** True while [last] is still writing an answer. */
     @Volatile private var busy = false
 
-    /** LiteRT-LM ships for 64-bit ARM only. */
-    val supported get() = "arm64-v8a" in Build.SUPPORTED_64_BIT_ABIS
     val installed get() = file.isFile && file.length() > MIN_BYTES
     val ready get() = engine != null
 
@@ -74,7 +71,6 @@ class Brain(private val context: Context) {
     /** Loads the model into memory (5–15 s). Call off the main thread. */
     fun load() {
         if (engine != null) return
-        check(supported) { "This device is 32-bit; the knowledge core needs a 64-bit ARM processor." }
         check(installed) { "No model installed." }
         val e = Engine(
             EngineConfig(

@@ -13,10 +13,11 @@ android {
         applicationId = "com.adishura.caelus"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "RC XII"
-        // Smart panels and phones are ARM; leaving out x86 keeps the APK small.
-        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
+        versionCode = 13
+        versionName = "RC XIII"
+        // 64-bit ARM only: the knowledge core (LiteRT-LM) needs it, and the panel has it.
+        // Leaving out 32-bit ARM and x86 keeps the APK small.
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     signingConfigs {
@@ -44,6 +45,11 @@ android {
     packaging {
         // Compress native libraries inside the APK: a smaller download for the panel.
         jniLibs { useLegacyPackaging = true }
+        // Build metadata that nothing reads at run time.
+        resources.excludes += listOf(
+            "/META-INF/{AL2.0,LGPL2.1}", "/META-INF/*.version", "/META-INF/*.kotlin_module",
+            "DebugProbesKt.bin", "kotlin-tooling-metadata.json", "/META-INF/androidx/**",
+        )
     }
 
     // Leave out the dependency list Google Play uses; this app is sideloaded.
@@ -56,17 +62,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
 
-    testOptions {
-        unitTests.isIncludeAndroidResources = true
-        unitTests.all { t ->
-            System.getProperty("fx.in")?.let { t.systemProperty("fx.in", it) }
-            System.getProperty("fx.out")?.let { t.systemProperty("fx.out", it) }
-            System.getProperty("fx.skip")?.let { t.systemProperty("fx.skip", it) }
-        }
-    }
+    testOptions { unitTests.isIncludeAndroidResources = true }
 
     lint {
         abortOnError = true
@@ -74,6 +72,8 @@ android {
         warningsAsErrors = false
     }
 }
+
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")

@@ -5,16 +5,13 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onRoot
@@ -72,35 +69,6 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
     fun panelTapFlare() = shot("panel_tap", ready, tap = true)
-
-    /** README banner: the core beside the name. */
-    @Test @Config(qualifiers = "w1280dp-h400dp-land-mdpi")
-    fun banner() {
-        compose.mainClock.autoAdvance = false
-        compose.setContent {
-            CaelusTheme {
-                Box(
-                    Modifier.fillMaxSize()
-                        .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFF2A1208), Color(0xFF110A06), Night), radius = 1400f))
-                        .then(Modifier.drawBehind { backdrop(0f) }),
-                ) {
-                    androidx.compose.foundation.layout.Row(
-                        Modifier.fillMaxSize().padding(horizontal = 80.dp),
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                    ) {
-                        Core(Mode.Speaking, 0, Modifier.size(300.dp))
-                        androidx.compose.foundation.layout.Spacer(Modifier.size(48.dp))
-                        androidx.compose.foundation.layout.Column {
-                            androidx.compose.material3.Text("AELINA", color = Pale, fontFamily = Mono, fontSize = androidx.compose.ui.unit.TextUnit(64f, androidx.compose.ui.unit.TextUnitType.Sp), letterSpacing = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp))
-                            androidx.compose.material3.Text("OFFLINE VOICE ASSISTANT  ·  CLASSROOM SMART PANEL", color = Gold, fontFamily = Mono, fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp), letterSpacing = androidx.compose.ui.unit.TextUnit(3f, androidx.compose.ui.unit.TextUnitType.Sp))
-                        }
-                    }
-                }
-            }
-        }
-        compose.mainClock.advanceTimeBy(2600)
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/banner.png")
-    }
 
     @Test @Config(qualifiers = "w600dp-h300dp-land-mdpi")
     fun icon() {

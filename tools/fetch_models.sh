@@ -34,11 +34,11 @@ if [ ! -f "$ASSETS/model-en-in/uuid" ]; then
   echo "caelus-en-in-0.4" > "$ASSETS/model-en-in/uuid"
 fi
 
-# 2. Voice engine: sherpa-onnx 1.13.8 for Android (Apache-2.0), arm64 and armv7 only.
-if [ ! -f "$JNI/arm64-v8a/libsherpa-onnx-jni.so" ] || [ ! -f "$JNI/armeabi-v7a/libsherpa-onnx-jni.so" ]; then
+# 2. Voice engine: sherpa-onnx 1.13.8 for Android (Apache-2.0), 64-bit ARM only.
+if [ ! -f "$JNI/arm64-v8a/libsherpa-onnx-jni.so" ]; then
   fetch https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-v1.13.8-android.tar.bz2 "$TMP/sherpa.tar.bz2" \
     2ff63469a71cb6009aa2e3ed5f4a670f8abdcbe4bb9ffd23776afc792a6b4f44
-  for abi in arm64-v8a armeabi-v7a; do
+  for abi in arm64-v8a; do
     tar xjf "$TMP/sherpa.tar.bz2" -C "$TMP" "./jniLibs/$abi/libonnxruntime.so" "./jniLibs/$abi/libsherpa-onnx-jni.so"
     mkdir -p "$JNI/$abi"
     mv "$TMP/jniLibs/$abi/"*.so "$JNI/$abi/"
