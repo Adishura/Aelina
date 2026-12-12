@@ -125,18 +125,34 @@ fun ProtocolsScreen(
     onTeach: ((String) -> Unit) -> Unit,
     onCancelTeach: () -> Unit,
     onAddress: (String) -> Unit,
+    onGauntlet: () -> Unit = {},
 ) {
     var editing by remember { mutableStateOf<Protocol?>(null) }
     var address by remember(state.address) { mutableStateOf(state.address) }
     val full = state.protocols.size >= ProtocolStore.MAX
 
     Column(Modifier.fillMaxSize()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("PROTOCOLS  %02d / %02d".format(state.protocols.size, ProtocolStore.MAX), color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.5.sp)
-            Spacer(Modifier.weight(1f))
+        @Composable
+        fun actions() {
+            Bracket(onClick = onGauntlet) {
+                Text(if (state.gauntletOn) "GAUNTLET ON" else "GAUNTLET OFF", color = if (state.gauntletOn) Gold else Muted, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp)
+            }
+            Spacer(Modifier.width(24.dp))
             Bracket(onClick = { if (!full) editing = Protocol(phrase = "") }) {
                 Text(if (full) "LIST FULL" else "+ NEW PROTOCOL", color = if (full) Dim else Gold, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp)
             }
+        }
+        val title = "PROTOCOLS  %02d / %02d".format(state.protocols.size, ProtocolStore.MAX)
+        if (wide) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.5.sp)
+                Spacer(Modifier.weight(1f))
+                actions()
+            }
+        } else {
+            // Narrow screens: title on its own line, the two actions below it.
+            Text(title, color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.5.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) { actions() }
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {

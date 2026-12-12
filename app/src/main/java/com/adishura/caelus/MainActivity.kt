@@ -1,6 +1,7 @@
 package com.adishura.caelus
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.KeyEvent
@@ -15,6 +16,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val caelus: Assistant by viewModels()
@@ -50,6 +54,8 @@ class MainActivity : ComponentActivity() {
         Assistant.installCrashLog(applicationContext)
         // A classroom panel shouldn't dim while Aelina is up.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        lifecycleScope.launch { Gauntlet.commands.collect { if (it == Gauntlet.Cmd.Stop) caelus.stopAll() } }
+        if (savedInstanceState == null) handleGauntlet(intent)
         setContent {
             val s by caelus.state.collectAsStateWithLifecycle()
             CaelusTheme {
@@ -73,6 +79,7 @@ class MainActivity : ComponentActivity() {
                             onTeach = ::teach,
                             onCancelTeach = caelus::cancelTeach,
                             onAddress = caelus::setAddress,
+                            onGauntlet = { Gauntlet.openSettings(this) },
                         )
                     }
                 }
@@ -89,7 +96,38 @@ class MainActivity : ComponentActivity() {
             listen()
             return true
         }
+        // Gauntlet keys while Aelina is on screen (used when the accessibility service is off).
+        when (Gauntlet.commandFor(keyCode)) {
+            Gauntlet.Cmd.Launch -> { if (event.repeatCount == 0) tab = Tab.Core; return true }
+            Gauntlet.Cmd.Listen -> { if (event.repeatCount == 0) { tab = Tab.Core; listen() }; return true }
+            Gauntlet.Cmd.Stop -> { if (event.repeatCount == 0) caelus.stopAll(); return true }
+            null -> {}
+        }
         return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleGauntlet(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        caelus.setGauntlet(Gauntlet.enabled(this))
+    }
+
+    /** Aelina was opened by the gauntlet: show the core, and listen if that key was pressed. */
+    private fun handleGauntlet(intent: Intent?) {
+        val cmd = intent?.getStringExtra(Gauntlet.EXTRA) ?: return
+        intent.removeExtra(Gauntlet.EXTRA)
+        tab = Tab.Core
+        if (cmd == Gauntlet.Cmd.Listen.name) {
+            // Right after launch the voice is still loading: wait for it, then listen.
+            lifecycleScope.launch {
+                caelus.state.first { it.mode != Mode.Starting }
+                if (caelus.state.value.mode != Mode.Listening) listen()
+            }
+        }
     }
 
     private companion object {

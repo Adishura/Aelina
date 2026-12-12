@@ -65,6 +65,7 @@ It greets you by the time of day, understands made-up names through sound-alike 
 |:--|:--|
 | Tap the core | Aelina answers "Yes, sir?" and listens |
 | Space · Enter · F1 · headset button | Same as tapping the core (on the Core screen) |
+| F9 · F10 · F11 (gauntlet) | Open Aelina · open and listen · stop everything (anywhere, with the gauntlet switched on) |
 | "Aelina, …" | Optional: say the name before a protocol |
 | "Question" | Aelina says "Go ahead" and listens for any question (knowledge core needed) |
 | RUN | Runs a protocol without speaking it |
@@ -86,7 +87,23 @@ The downloaded copy can then be deleted. Other `.litertlm` models also work (Gem
   <img src="assets/gauntlet_concept.jpg" alt="Aelina Gauntlet: design and circuit concept" width="100%">
 </p>
 
-A conceptual overview of a wearable controller for Aelina. A button on the wrist wakes Aelina over Bluetooth, so the teacher can trigger it from anywhere in the room; a clip-on wireless mic carries the voice to the panel. The render is a concept illustration: the built version will look simpler.
+A conceptual overview of a wearable controller for Aelina. Buttons on the wrist control Aelina over Bluetooth, so the teacher can trigger it from anywhere in the room; a clip-on wireless mic carries the voice to the panel. The render is a concept illustration: the built version will look simpler.
+
+**Buttons and keys.** The ESP32 pairs with the panel as a Bluetooth keyboard named "Aelina Gauntlet". The sketch is in [`tools/gauntlet/AelinaGauntlet`](tools/gauntlet/AelinaGauntlet/AelinaGauntlet.ino).
+
+| Button | GPIO (to GND) | Key | Action |
+|:--|:--|:--|:--|
+| Launch | 26 | F9 | Opens Aelina, from any app |
+| Listen | 27 | F10 | Opens Aelina and starts listening (waits for start-up if Aelina was closed) |
+| Stop | 25 | F11 | Stops speech, listening or an answer at once |
+
+**Setup on the panel**
+
+1. Flash the sketch (library: ESP32 BLE Keyboard by T-vK; board package esp32 2.0.17).
+2. Pair "Aelina Gauntlet" in the panel's Bluetooth settings.
+3. In Aelina, go to Protocols → GAUNTLET OFF (or Settings → Accessibility) and switch on **Aelina Gauntlet**. This lets the three keys work when Aelina is closed or another app is in front. Aelina reads only F9, F10 and F11; it does not read the screen or other typing.
+
+Without step 3 the keys still work while Aelina is on screen.
 
 | Part | Role |
 |:--|:--|
@@ -171,6 +188,7 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 
 | Release | Title | Date |
 |:--|:--|:--|
+| [RC XXI](CHANGELOG.md#rc-xxi--manus) | Manus | 12 Dec 2026 |
 | [RC XX](CHANGELOG.md#rc-xx--nomen-verum) | Nomen Verum | 12 Dec 2026 |
 | [RC XIX](CHANGELOG.md#rc-xix--ordo) | Ordo | 12 Dec 2026 |
 | [RC XVIII](CHANGELOG.md#rc-xviii--minima) | Minima | 12 Dec 2026 |

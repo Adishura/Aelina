@@ -141,6 +141,9 @@ class ScreenshotTest {
     )
 
     @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
+    fun phoneProtocols() = shot("phone_protocols", ready, Tab.Protocols)
+
+    @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
     fun phoneBooting() = shot("phone_booting", ready.copy(mode = Mode.Starting, voiceReady = false, line = "Aelina is starting up…"), settle = 900)
 
     @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")

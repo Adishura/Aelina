@@ -222,6 +222,7 @@ private fun SystemsPanel(state: CaelusState, modifier: Modifier) {
         Readout("KNOWLEDGE", knowledgeLabel(state.knowledge), state.knowledge == Knowledge.Online)
         Readout("SPEAKER", "JENNY (DIOCO)", true)
         Readout("PROTOCOLS", "%02d / %02d".format(state.protocols.size, ProtocolStore.MAX), true)
+        Readout("GAUNTLET", if (state.gauntletOn) "ON" else "OFF", state.gauntletOn)
         Spacer(Modifier.weight(1f))
         Text("Offline · tap the core or press Space", color = Muted, fontSize = 12.sp)
     }

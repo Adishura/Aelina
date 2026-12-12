@@ -71,6 +71,8 @@ data class CaelusState(
     /** Last question asked and its answer (grows while the model writes). */
     val question: String = "",
     val answer: String = "",
+    /** The gauntlet's accessibility service is switched on. */
+    val gauntletOn: Boolean = false,
     /** Shown once if the previous session closed by crashing. */
     val crashNote: String = "",
 )
@@ -373,6 +375,18 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     /** Lets the editor play a reply before saving. */
     fun preview(text: String) {
         if (text.isNotBlank()) say(text.replace("{you}", you))
+    }
+
+    fun setGauntlet(on: Boolean) = _state.update { it.copy(gauntletOn = on) }
+
+    /** The gauntlet's Stop key: end any speech, listening or answer at once. */
+    fun stopAll() {
+        stopTalking()
+        stopListening()
+        _state.update {
+            if (it.mode == Mode.Listening || it.mode == Mode.Teaching || it.mode == Mode.Thinking || it.mode == Mode.Speaking)
+                it.copy(mode = Mode.Idle, line = "Standing by.", heard = "") else it
+        }
     }
 
     fun stopTalking() {

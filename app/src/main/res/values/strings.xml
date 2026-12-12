@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Aelina</string>
+    <string name="gauntlet_label">Aelina Gauntlet</string>
+    <string name="gauntlet_description">Lets the Aelina Gauntlet (an ESP32 Bluetooth button) work anywhere on this panel. F9 opens Aelina, F10 opens Aelina and listens, F11 stops what Aelina is doing. Aelina reads only these three keys; it does not read the screen or anything you type.</string>
 </resources>

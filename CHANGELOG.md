@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xxi--manus">RC XXI</a> ·
   <a href="#rc-xx--nomen-verum">RC XX</a> ·
   <a href="#rc-xix--ordo">RC XIX</a> ·
   <a href="#rc-xviii--minima">RC XVIII</a> ·
@@ -27,6 +28,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| RC XXI | Manus | 12 Dec 2026 | Aelina Gauntlet: launch, listen and stop buttons |
 | RC XX | Nomen Verum | 12 Dec 2026 | Says her name naturally: Ay-LEE-nuh |
 | RC XIX | Ordo | 12 Dec 2026 | Fixes overlapping text while starting up |
 | RC XVIII | Minima | 12 Dec 2026 | Minimal, professional layout |
@@ -47,6 +49,19 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XXI · Manus
+
+*12 December 2026*
+
+**Added**
+- Aelina Gauntlet support: an ESP32 paired as a Bluetooth keyboard with three buttons. F9 opens Aelina, F10 opens Aelina and listens, F11 stops speech, listening or an answer.
+- "Aelina Gauntlet" accessibility service, switched on by the user, so the keys work anywhere on the panel, even when Aelina is closed. It reads only these three keys.
+- GAUNTLET ON / OFF button on the Protocols screen (opens the setting) and a GAUNTLET readout on the Core screen.
+- ESP32 sketch in tools/gauntlet/AelinaGauntlet.
+
+**Changed**
+- Protocols screen header wraps onto two lines on phones.
 
 ## RC XX · Nomen Verum
 
