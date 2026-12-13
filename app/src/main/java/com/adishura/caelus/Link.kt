@@ -16,7 +16,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 
 /**
- * Phone mic: a phone running Aelina in phone-mic mode streams its microphone to the panel over Wi-Fi.
+ * Phone mic: Stacy (a separate phone app, branch "stacy") streams the phone's microphone to the panel over Wi-Fi.
+ * Ports, packet types and the command order must match Stacy's Link.kt.
  *
  * The panel announces itself on the local network a few times a second ([Link.BEACON_PORT]) and says
  * whether it is listening. The phone sends 20 ms blocks of 16 kHz audio to the panel

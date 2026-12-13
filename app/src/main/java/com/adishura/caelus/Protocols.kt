@@ -90,11 +90,6 @@ class ProtocolStore(context: Context) {
         get() = prefs.getBoolean("phone_mic", false)
         set(v) { prefs.edit().putBoolean("phone_mic", v).apply() }
 
-    /** This device is a phone mic for the panel: Aelina opens straight into phone-mic mode. */
-    var phoneMode: Boolean
-        get() = prefs.getBoolean("phone_mode", false)
-        set(v) { prefs.edit().putBoolean("phone_mode", v).apply() }
-
     /** Deep think: the knowledge core reasons before answering. */
     var deepThink: Boolean
         get() = prefs.getBoolean("deep_think", false)

@@ -61,11 +61,11 @@
 *13 December 2026*
 
 **Added**
-- Phone mic: an Android phone becomes Aelina's wireless mic over Wi-Fi. Install the same APK on the phone, then Protocols → Settings → Use this phone as the mic. The phone opens straight into phone-mic mode from then on, without loading the voice or the knowledge core.
+- Phone mic: an Android phone becomes Aelina's wireless mic over Wi-Fi through Stacy, a separate phone app of about 1 MB (branch `stacy`, released as Stacy Mk I).
 - The phone records at 16 kHz with its own noise suppression (where the phone has it) and sends audio only while the panel is listening. With an earphone or clip-on mic near the collar, classroom chatter drops well below your voice.
 - The panel announces itself on the local network, so the phone finds it with no address to type. Works on the same Wi-Fi, or with the panel joined to the phone's hotspot. Nothing leaves the local network.
-- LISTEN, CONVERSE and STOP on the phone, the same as tapping the core, holding it, and the gauntlet's stop key.
-- The phone mic keeps working with the phone's screen off (a "phone mic is on" notification with a Stop button shows while it runs).
+- LISTEN, CONVERSE and STOP in Stacy, the same as tapping the core, holding it, and the gauntlet's stop key.
+- Stacy keeps working with the phone's screen off (a notification with a Stop button shows while she runs).
 - Panel: Protocols → Settings → Microphone: Panel or Phone. The Core SYSTEMS list shows MIC: PANEL, PHONE · LINKED or PHONE · WAITING. If the phone mic is chosen but not connected, Aelina says so instead of listening to nothing.
 
 ## RC XXIII · Spatium

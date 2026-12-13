@@ -2,8 +2,4 @@
     <string name="app_name">Aelina</string>
     <string name="gauntlet_label">Aelina Gauntlet</string>
     <string name="gauntlet_description">Lets the Aelina Gauntlet (an ESP32 Bluetooth button) work anywhere on this panel. F9 opens Aelina, F10 opens Aelina and listens, F11 stops what Aelina is doing, F12 switches conversation mode. Aelina reads only these four keys; it does not read the screen or anything you type.</string>
-    <string name="phone_mic_channel">Phone mic</string>
-    <string name="phone_mic_title">Aelina phone mic is on</string>
-    <string name="phone_mic_text">Sends your voice to the panel while it listens</string>
-    <string name="phone_mic_stop">Stop</string>
 </resources>

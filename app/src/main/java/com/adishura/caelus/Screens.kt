@@ -136,7 +136,6 @@ fun ProtocolsScreen(
     onGauntlet: () -> Unit = {},
     onGate: (Int) -> Unit = {},
     onPhoneMic: (Boolean) -> Unit = {},
-    onPhoneMode: () -> Unit = {},
 ) {
     var editing by remember { mutableStateOf<Protocol?>(null) }
     var removing by remember { mutableStateOf<Protocol?>(null) }
@@ -292,13 +291,10 @@ fun ProtocolsScreen(
                             when {
                                 !state.phoneMic -> "Aelina listens through the panel's own microphone."
                                 state.phoneConnected -> "Phone mic connected. Aelina listens through the phone."
-                                else -> "Waiting for the phone mic. On the phone, open Aelina → Protocols → Settings → Use this phone as the mic. Same Wi-Fi as the panel."
+                                else -> "Waiting for the phone mic. Open Stacy on the phone, on the same Wi-Fi as the panel."
                             },
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        TextButton(onClick = { settings = false; onPhoneMode() }) {
-                            Text("Use this phone as the mic…", color = Muted)
-                        }
                     }
                     Column {
                         Text("Gauntlet", style = MaterialTheme.typography.titleSmall)

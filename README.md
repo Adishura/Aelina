@@ -76,7 +76,7 @@ She greets you by the time of day, understands made-up names through sound-alike
 | Noise gate | Ignores speech quieter than a level you choose, so classroom chatter isn't taken as a command or question. VOICE and ROOM meters under the core show where your voice and the room sit against the gate | Protocols → SETTINGS → Noise gate: Off · Low · Medium · High |
 | Deep think | The knowledge core reasons before answering: more careful, about half a minute slower | Ask → DEEP THINK ON |
 | Remove or clear | Remove one protocol or clear them all. Each can be deleted for good or saved to the knowledge core, where Aelina still uses it to answer questions | Tap a protocol → Delete, or Protocols → SETTINGS → Clear all protocols |
-| Phone mic | An Android phone with an earphone or clip-on mic becomes Aelina's wireless mic over Wi-Fi. Your voice is close to the mic, the room is far, so chatter drops away; the phone's own noise suppression cleans up the rest. LISTEN, CONVERSE and STOP buttons on the phone work like the gauntlet | Phone: install Aelina → Protocols → SETTINGS → Use this phone as the mic. Panel: Protocols → SETTINGS → Microphone → Phone |
+| Phone mic | [Stacy](https://github.com/Leonidas-Adi/Aelina/tree/stacy), a small separate phone app, makes an Android phone with an earphone or clip-on mic Aelina's wireless mic over Wi-Fi. Your voice is close to the mic, the room is far, so chatter drops away; the phone's own noise suppression cleans up the rest. Stacy's LISTEN, CONVERSE and STOP buttons work like the gauntlet | Phone: install and open Stacy. Panel: Protocols → SETTINGS → Microphone → Phone |
 | Address | Aelina calls you sir, ma'am or any name; `{you}` in a reply becomes that name | Protocols → SETTINGS → Aelina calls me |
 
 **Highlights:** fully offline · own voice, no cloud · sound-alike matching · wake word "Aelina" · works with a Bluetooth remote or ESP32 keyboard
@@ -92,7 +92,7 @@ She greets you by the time of day, understands made-up names through sound-alike
 | F9 · F10 · F11 · F12 (gauntlet) | Open Aelina · open and listen · stop everything · conversation mode (anywhere, with the gauntlet switched on) |
 | "Aelina, …" | Optional: say the name before a protocol |
 | "Question" | Aelina says "Go ahead" and listens for any question (knowledge core needed) |
-| LISTEN · CONVERSE · STOP (phone mic) | Same as tapping the core · holding the core · the gauntlet's stop key |
+| LISTEN · CONVERSE · STOP (Stacy) | Same as tapping the core · holding the core · the gauntlet's stop key |
 | RUN | Runs a protocol without speaking it |
 | Hear reply · Test | Preview a protocol while editing it |
 | Back | Returns to the Core screen |
