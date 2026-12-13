@@ -59,11 +59,11 @@
 **Added**
 - Conversation mode: hold the core and the mic stays on. Aelina answers questions (follow-ups keep their context), runs protocols that are clearly said, and listens again after every reply. Hold the core again, tap it, say "goodbye" or "stop", or press the gauntlet's Stop key to end it; three minutes of silence ends it by itself.
 - Removing a protocol asks: save it to the knowledge core, or remove it for good.
-- CLEAR ALL on the Protocols screen. Yes: delete them all and begin fresh. No, or closing the box: move them to the knowledge core.
+- Clear all protocols (Protocols → Settings). Yes: delete them all and begin fresh. No, or closing the box: move them to the knowledge core.
 - Protocols kept in the knowledge core are saved on the device straight away and stay after Aelina is closed. When a question relates to one, the knowledge core reads it as background before answering.
-- Knowledge core list on the Protocols screen: view, restore or forget kept protocols. The Ask screen shows how many are kept.
+- Knowledge core list at the end of the Protocols screen: view, restore or forget kept protocols. The Ask screen shows how many are kept.
 - Gauntlet: hold Listen for a second to switch conversation mode on or off (the ESP32 sends F12 and blinks twice). A short press still sends F10 when released.
-- Noise gate (Protocols screen: Off, Low, Medium, High): speech quieter than the chosen level, such as chatter across the room, is ignored and listening carries on. While Aelina listens, two slim meters sit under the core: VOICE fills with speech that stands out, ROOM with the background, and a gold tick marks the gate. Voice past the tick lights ice blue (heard); room noise past it turns amber, a sign to raise the gate. The words being heard replace "Listening…".
+- Noise gate (Protocols → Settings: Off, Low, Medium, High): speech quieter than the chosen level, such as chatter across the room, is ignored and listening carries on. While Aelina listens, two slim meters sit under the core: VOICE fills with speech that stands out, ROOM with the background, and a gold tick marks the gate. Voice past the tick lights ice blue (heard); room noise past it turns amber, a sign to raise the gate. The words being heard replace "Listening…".
 - Deep think (Ask screen): the knowledge core reasons before it answers, for more careful answers, about half a minute slower. Only the answer is shown and spoken. Models without a thinking mode simply answer as before.
 
 **Changed**
