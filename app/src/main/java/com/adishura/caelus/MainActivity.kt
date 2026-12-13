@@ -115,6 +115,7 @@ class MainActivity : ComponentActivity() {
             Gauntlet.Cmd.Launch -> { if (event.repeatCount == 0) tab = Tab.Core; return true }
             Gauntlet.Cmd.Listen -> { if (event.repeatCount == 0) { tab = Tab.Core; listen() }; return true }
             Gauntlet.Cmd.Stop -> { if (event.repeatCount == 0) caelus.stopAll(); return true }
+            Gauntlet.Cmd.Converse -> { if (event.repeatCount == 0) { tab = Tab.Core; converse() }; return true }
             null -> {}
         }
         return super.onKeyDown(keyCode, event)
@@ -130,7 +131,7 @@ class MainActivity : ComponentActivity() {
         caelus.setGauntlet(Gauntlet.enabled(this))
     }
 
-    /** Aelina was opened by the gauntlet: show the core, and listen if that key was pressed. */
+    /** Aelina was opened by the gauntlet: show the core, and listen or converse if that key was pressed. */
     private fun handleGauntlet(intent: Intent?) {
         val cmd = intent?.getStringExtra(Gauntlet.EXTRA) ?: return
         intent.removeExtra(Gauntlet.EXTRA)
@@ -140,6 +141,12 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch {
                 caelus.state.first { it.mode != Mode.Starting }
                 if (caelus.state.value.mode != Mode.Listening) listen()
+            }
+        }
+        if (cmd == Gauntlet.Cmd.Converse.name) {
+            lifecycleScope.launch {
+                caelus.state.first { it.mode != Mode.Starting }
+                converse()
             }
         }
     }

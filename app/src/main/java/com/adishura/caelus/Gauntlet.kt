@@ -11,12 +11,13 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 
 /**
  * The Aelina Gauntlet: an ESP32 that pairs with the panel as a Bluetooth keyboard and sends
- * three keys. With this service switched on (Settings → Accessibility → Aelina Gauntlet) the keys
+ * four keys. With this service switched on (Settings → Accessibility → Aelina Gauntlet) the keys
  * work anywhere on the panel, even when Aelina is closed or another app is in front:
  *
  *  F9  → open Aelina
  *  F10 → open Aelina and listen
  *  F11 → stop whatever Aelina is doing (speaking, listening, answering)
+ *  F12 → open Aelina and switch conversation mode on or off (Listen button held for a second)
  *
  * The keys are consumed, so they never reach other apps. Without the service they still work
  * while Aelina is on screen (handled in MainActivity).
@@ -26,7 +27,7 @@ class GauntletService : AccessibilityService() {
         val cmd = Gauntlet.commandFor(event.keyCode) ?: return false
         if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount > 0) return true
         when (cmd) {
-            Gauntlet.Cmd.Launch, Gauntlet.Cmd.Listen -> startActivity(
+            Gauntlet.Cmd.Launch, Gauntlet.Cmd.Listen, Gauntlet.Cmd.Converse -> startActivity(
                 Intent(this, MainActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                     .putExtra(Gauntlet.EXTRA, cmd.name),
@@ -41,12 +42,13 @@ class GauntletService : AccessibilityService() {
 }
 
 object Gauntlet {
-    enum class Cmd { Launch, Listen, Stop }
+    enum class Cmd { Launch, Listen, Stop, Converse }
 
     const val EXTRA = "aelina.gauntlet"
     const val KEY_LAUNCH = KeyEvent.KEYCODE_F9
     const val KEY_LISTEN = KeyEvent.KEYCODE_F10
     const val KEY_STOP = KeyEvent.KEYCODE_F11
+    const val KEY_CONVERSE = KeyEvent.KEYCODE_F12
 
     /** Commands for a running Aelina (the Stop key). */
     val commands = MutableSharedFlow<Cmd>(extraBufferCapacity = 8)
@@ -55,6 +57,7 @@ object Gauntlet {
         KEY_LAUNCH -> Cmd.Launch
         KEY_LISTEN -> Cmd.Listen
         KEY_STOP -> Cmd.Stop
+        KEY_CONVERSE -> Cmd.Converse
         else -> null
     }
 

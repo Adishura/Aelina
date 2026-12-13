@@ -86,7 +86,7 @@ She greets you by the time of day, understands made-up names through sound-alike
 | Hold the core | Conversation mode on or off |
 | "Goodbye" · "Stop" | Ends conversation mode (it also ends after 3 minutes of silence) |
 | Space · Enter · F1 · headset button | Same as tapping the core (on the Core screen) |
-| F9 · F10 · F11 (gauntlet) | Open Aelina · open and listen · stop everything (anywhere, with the gauntlet switched on) |
+| F9 · F10 · F11 · F12 (gauntlet) | Open Aelina · open and listen · stop everything · conversation mode (anywhere, with the gauntlet switched on) |
 | "Aelina, …" | Optional: say the name before a protocol |
 | "Question" | Aelina says "Go ahead" and listens for any question (knowledge core needed) |
 | RUN | Runs a protocol without speaking it |
@@ -108,7 +108,7 @@ The downloaded copy can then be deleted. Other `.litertlm` models also work (Gem
   <img src="assets/gauntlet_render.jpg" alt="Aelina Gauntlet Mk II, labelled concept render" width="100%">
 </p>
 
-A wrist controller for Aelina, worn on the left forearm. The ESP32 pairs with the panel as a Bluetooth keyboard named "Aelina Gauntlet" and sends one key per button. Two buttons sit on the palm on a thin flex cable; Listen sits on the forearm deck beside the OLED and the power switch. A clip-on wireless mic carries the teacher's voice to the panel separately. The render is an AI concept illustration; the sheets below are the build reference.
+A wrist controller for Aelina, worn on the left forearm. The ESP32 pairs with the panel as a Bluetooth keyboard named "Aelina Gauntlet" and sends one key per button, and a fourth when Listen is held. Two buttons sit on the palm on a thin flex cable; Listen sits on the forearm deck beside the OLED and the power switch. A clip-on wireless mic carries the teacher's voice to the panel separately. The render is an AI concept illustration; the sheets below are the build reference.
 
 <table>
   <tr>
@@ -122,7 +122,7 @@ Full-size sheets (3200 × 2120) for printing are in [`docs/gauntlet`](docs/gaunt
 | Button | Where | GPIO (to GND) | Key | Action |
 |:--|:--|:--|:--|:--|
 | Launch | Palm, below the index finger base | 26 | F9 | Opens Aelina from any app (hold 0.5 s) |
-| Listen | Forearm deck, glowing ring | 27 | F10 | Opens Aelina and starts listening |
+| Listen | Forearm deck, glowing ring | 27 | F10 · F12 | Press: opens Aelina and listens. Hold 1 s: conversation mode on or off |
 | Stop | Centre of the palm, recessed | 25 | F11 | Stops speech, listening or an answer at once |
 | Power | Forearm deck | — | — | Push on, push off; cuts the battery to the regulator |
 
@@ -130,7 +130,7 @@ Full-size sheets (3200 × 2120) for printing are in [`docs/gauntlet`](docs/gaunt
 
 1. Flash [`tools/gauntlet/AelinaGauntlet`](tools/gauntlet/AelinaGauntlet/AelinaGauntlet.ino) (library: ESP32 BLE Keyboard by T-vK; board package esp32 2.0.17).
 2. Pair "Aelina Gauntlet" in the panel's Bluetooth settings.
-3. In Aelina, go to Protocols → GAUNTLET OFF (or Settings → Accessibility) and switch on **Aelina Gauntlet**, so the keys work when Aelina is closed. Aelina reads only F9, F10 and F11; it does not read the screen or other typing.
+3. In Aelina, go to Protocols → GAUNTLET OFF (or Settings → Accessibility) and switch on **Aelina Gauntlet**, so the keys work when Aelina is closed. Aelina reads only F9 to F12; it does not read the screen or other typing.
 
 <details>
 <summary><b>Parts and wiring notes</b></summary>

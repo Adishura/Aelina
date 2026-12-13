@@ -62,6 +62,7 @@
 - CLEAR ALL on the Protocols screen. Yes: delete them all and begin fresh. No, or closing the box: move them to the knowledge core.
 - Protocols kept in the knowledge core are saved on the device straight away and stay after Aelina is closed. When a question relates to one, the knowledge core reads it as background before answering.
 - Knowledge core list on the Protocols screen: view, restore or forget kept protocols. The Ask screen shows how many are kept.
+- Gauntlet: hold Listen for a second to switch conversation mode on or off (the ESP32 sends F12 and blinks twice). A short press still sends F10 when released.
 
 **Changed**
 - The knowledge core holds 2048 tokens (was 1024), room for a few follow-up questions.
