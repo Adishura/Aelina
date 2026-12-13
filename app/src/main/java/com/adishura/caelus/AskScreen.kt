@@ -83,7 +83,8 @@ fun AskScreen(
             Spacer(Modifier.height(6.dp))
             Text("Deep think: Aelina reasons before answering. More careful, about half a minute slower.", color = Muted, fontSize = 12.sp)
         }
-        if (online) {
+        // Examples help before the first question; after that the answer gets the space.
+        if (online && state.question.isBlank()) {
             Spacer(Modifier.height(12.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 EXAMPLES.forEach { q ->

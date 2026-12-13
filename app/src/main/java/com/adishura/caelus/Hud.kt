@@ -218,15 +218,12 @@ fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit)
 private fun SystemsPanel(state: CaelusState, modifier: Modifier) {
     Column(modifier.padding(end = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         PanelTitle("SYSTEMS")
+        // Only what the core's corner readouts don't already show. The voice keeps its credit (Jenny, Dioco).
         Readout("HEARING", if (state.mode == Mode.Starting) "LOADING" else if (state.mode == Mode.Broken) "FAULT" else "ONLINE", state.mode != Mode.Starting)
-        Readout("VOICE", when { state.voiceReady -> "ONLINE"; state.textOnly -> "TEXT ONLY"; else -> "LOADING" }, state.voiceReady)
+        Readout("VOICE", when { state.voiceReady -> "JENNY (DIOCO)"; state.textOnly -> "TEXT ONLY"; else -> "LOADING" }, state.voiceReady)
         Readout("KNOWLEDGE", knowledgeLabel(state.knowledge), state.knowledge == Knowledge.Online)
-        Readout("SPEAKER", "JENNY (DIOCO)", true)
-        Readout("PROTOCOLS", "%02d / %02d".format(state.protocols.size, ProtocolStore.MAX), true)
         Readout("GAUNTLET", if (state.gauntletOn) "ON" else "OFF", state.gauntletOn)
-        Readout("NOISE GATE", Mic.GATE_NAMES[state.gate], state.gate > 0)
-        Spacer(Modifier.weight(1f))
-        Text("Offline · tap the core to listen · hold it to converse", color = Muted, fontSize = 12.sp)
+        if (state.gate > 0) Readout("NOISE GATE", Mic.GATE_NAMES[state.gate], true)
     }
 }
 

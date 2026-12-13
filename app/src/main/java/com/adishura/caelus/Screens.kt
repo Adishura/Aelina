@@ -141,66 +141,25 @@ fun ProtocolsScreen(
     var address by remember(state.address) { mutableStateOf(state.address) }
     val full = state.protocols.size >= ProtocolStore.MAX
 
+    var settings by remember { mutableStateOf(false) }
+
     Column(Modifier.fillMaxSize()) {
-        @Composable
-        fun actions() {
-            Bracket(onClick = onGauntlet) {
-                Text(if (state.gauntletOn) "GAUNTLET ON" else "GAUNTLET OFF", color = if (state.gauntletOn) Gold else Muted, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp)
-            }
-            Spacer(Modifier.width(24.dp))
+        // Only the list and how to add to it; settings and clearing live behind SETTINGS.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (wide) "PROTOCOLS  %02d / %02d".format(state.protocols.size, ProtocolStore.MAX) else "%02d / %02d".format(state.protocols.size, ProtocolStore.MAX),
+                color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.5.sp,
+            )
+            Spacer(Modifier.weight(1f))
             Bracket(onClick = { if (!full) editing = Protocol(phrase = "") }) {
-                Text(if (full) "LIST FULL" else "+ NEW PROTOCOL", color = if (full) Dim else Gold, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp)
+                Text(if (full) "LIST FULL" else "+ NEW", color = if (full) Dim else Gold, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp)
             }
-            if (state.protocols.isNotEmpty()) {
-                Spacer(Modifier.width(24.dp))
-                Bracket(onClick = { clearing = true }) {
-                    Text("CLEAR ALL", color = Ember, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp)
-                }
+            Spacer(Modifier.width(20.dp))
+            Bracket(onClick = { settings = true }) {
+                Text("SETTINGS", color = Muted, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp)
             }
-        }
-        val title = "PROTOCOLS  %02d / %02d".format(state.protocols.size, ProtocolStore.MAX)
-        if (wide) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.5.sp)
-                Spacer(Modifier.weight(1f))
-                actions()
-            }
-        } else {
-            // Narrow screens: title on its own line, the actions below it (wrapping if needed).
-            Text(title, color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.5.sp)
-            FlowRow(verticalArrangement = Arrangement.spacedBy(4.dp)) { actions() }
         }
         Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = address, onValueChange = { address = it.take(30) },
-                label = { Text("Aelina calls me") }, singleLine = true,
-                modifier = Modifier.width(if (wide) 320.dp else 220.dp),
-            )
-            if (address.trim() != state.address) TextButton(onClick = { onAddress(address) }) { Text("Save") }
-        }
-        Spacer(Modifier.height(12.dp))
-        // Noise gate: speech quieter than the chosen level (chatter across the room) is ignored.
-        FlowRow(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("NOISE GATE", color = Muted, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp, modifier = Modifier.padding(end = 16.dp, top = 10.dp))
-            Mic.GATE_NAMES.forEachIndexed { i, name ->
-                Bracket(onClick = { onGate(i) }) {
-                    Text(name, color = if (state.gate == i) Gold else Muted, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp)
-                }
-                Spacer(Modifier.width(12.dp))
-            }
-        }
-        Text(
-            if (state.gate == 0) "Off: Aelina hears everything the microphone picks up."
-            else "Ignores speech quieter than %.0f dB. While Aelina listens, the Core screen shows the mic level.".format(Mic.GATES[state.gate]),
-            color = Muted, fontSize = 12.sp,
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            "ACT opens a link · VOX replies · A+V replies then opens",
-            color = Muted, fontSize = 12.sp,
-        )
-        Spacer(Modifier.height(6.dp))
         LazyColumn(Modifier.fillMaxSize()) {
             items(state.protocols, key = { it.id }) { p ->
                 Row(
@@ -220,7 +179,6 @@ fun ProtocolsScreen(
                         )
                     }
                     Bracket(onClick = { onRun(p) }) { Text("RUN", color = Gold, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp) }
-                    IconButton(onClick = { removing = p }) { Icon(Icons.Filled.Close, "Remove", tint = Muted) }
                 }
             }
             item {
@@ -291,6 +249,51 @@ fun ProtocolsScreen(
     }
 
     if (showNotes) NotesDialog(state, onForgetNote, onRestoreNotes) { showNotes = false }
+
+    if (settings) {
+        AlertDialog(
+            onDismissRequest = { settings = false },
+            title = { Text("Settings") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = address, onValueChange = { address = it.take(30) },
+                            label = { Text("Aelina calls me") }, singleLine = true, modifier = Modifier.weight(1f),
+                        )
+                        if (address.trim() != state.address) TextButton(onClick = { onAddress(address) }) { Text("Save") }
+                    }
+                    Column {
+                        Text("Noise gate", style = MaterialTheme.typography.titleSmall)
+                        Row {
+                            Mic.GATE_NAMES.forEachIndexed { i, name ->
+                                TextButton(onClick = { onGate(i) }) {
+                                    Text(name.lowercase().replaceFirstChar { it.uppercase() }, color = if (state.gate == i) Gold else Muted)
+                                }
+                            }
+                        }
+                        Text(
+                            if (state.gate == 0) "Aelina hears everything the microphone picks up."
+                            else "Ignores speech quieter than %.0f dB. The VOICE and ROOM meters on the Core screen show where you are.".format(Mic.GATES[state.gate]),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Column {
+                        Text("Gauntlet", style = MaterialTheme.typography.titleSmall)
+                        TextButton(onClick = onGauntlet) {
+                            Text(if (state.gauntletOn) "On · open accessibility settings" else "Off · switch on in accessibility settings", color = if (state.gauntletOn) Gold else Muted)
+                        }
+                    }
+                    if (state.protocols.isNotEmpty()) {
+                        TextButton(onClick = { settings = false; clearing = true }) {
+                            Text("Clear all protocols…", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { settings = false }) { Text("Done") } },
+        )
+    }
 }
 
 /** Protocols kept in the knowledge core: restore them to the list, or forget them. */

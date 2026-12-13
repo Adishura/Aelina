@@ -15,9 +15,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,7 +45,8 @@ class ScreenshotTest {
         Protocol(phrase = "Galactic Odyssey"),
     )
 
-    private fun shot(name: String, state: CaelusState, tab: Tab = Tab.Core, settle: Long = 2600, tap: Boolean = false) {
+    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+    private fun shot(name: String, state: CaelusState, tab: Tab = Tab.Core, settle: Long = 2600, tap: Boolean = false, click: String? = null) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             CaelusTheme {
@@ -60,6 +64,12 @@ class ScreenshotTest {
         if (tap) {
             compose.onRoot().performTouchInput { click(center) }
             compose.mainClock.advanceTimeBy(280)
+        }
+        if (click != null) {
+            compose.onNodeWithText(click).performClick()
+            compose.mainClock.advanceTimeBy(600)
+            captureScreenRoboImage("build/outputs/roborazzi/$name.png")
+            return
         }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
@@ -104,6 +114,13 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
     fun panelCore() = shot("panel_core", ready)
+
+    @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
+    fun panelSettings() = shot("panel_settings", ready.copy(gate = 2), Tab.Protocols, click = "SETTINGS")
+
+    @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
+    fun panelAskFresh() = shot("panel_ask_fresh", ready.copy(knowledge = Knowledge.Online, modelMb = 2468, modelName = "GEMMA 4 E2B"), Tab.Ask)
+
 
     @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
     fun panelListening() = shot("panel_listening", ready.copy(mode = Mode.Listening, line = "Listening…", heard = "initiate zeus cyclone", gate = 2, micDb = -27f, roomDb = -55f))

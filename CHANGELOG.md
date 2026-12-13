@@ -69,6 +69,9 @@
 **Changed**
 - The knowledge core holds 2048 tokens (was 1024), room for a few follow-up questions.
 - STOP on the Speak and Ask screens also ends conversation mode.
+- Calmer layout. Protocols shows only the list, with + NEW and SETTINGS at the top and RUN on each row; the name Aelina uses, the noise gate, the gauntlet switch and Clear all protocols are in a small Settings panel. Removing one protocol is done from its editor (Delete), with the same save or remove choice.
+- Core: the SYSTEMS list is down to Hearing, Voice (Jenny, Dioco), Knowledge and Gauntlet, plus the noise gate when it is on; the repeated hint is gone.
+- Ask: the example questions show only until the first question.
 - Cleanup checked against R8's list of removed code: an unused colour removed, the launcher icon folder simplified (minimum Android is 8.0 anyway), and the build has no compiler warnings.
 
 ## RC XXI · Manus

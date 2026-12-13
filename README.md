@@ -43,7 +43,7 @@ She greets you by the time of day, understands made-up names through sound-alike
     <td width="50%"><img src="assets/screenshot_speak.png" alt="Speak"><br><sub><b>4 · Speak, with recent lines</b></sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="assets/screenshot_protocols.png" alt="Protocols"><br><sub><b>5 · Protocols and the Gauntlet switch</b></sub></td>
+    <td width="50%"><img src="assets/screenshot_protocols.png" alt="Protocols"><br><sub><b>5 · Protocols</b></sub></td>
     <td width="50%"><img src="assets/screenshot_tap.png" alt="Tap"><br><sub><b>6 · Tapping the core</b></sub></td>
   </tr>
 </table>
@@ -66,17 +66,17 @@ She greets you by the time of day, understands made-up names through sound-alike
 | Feature | What it does | How to use |
 |:--|:--|:--|
 | Core | Greets you by the time of day, then listens for one protocol | Tap the core, or press Space, Enter or a headset button |
-| Protocols | Up to 50 phrases. Each one replies (VOX), opens a link (ACT), or replies then opens (A+V) | Protocols → New protocol: "When I say", a reply, a link |
+| Protocols | Up to 50 phrases. Each one replies (VOX), opens a link (ACT), or replies then opens (A+V) | Protocols → + NEW: "When I say", a reply, a link |
 | Conversation mode | The mic stays on: ask follow-up questions and say protocols freely, without tapping each time | Hold the core; hold again, tap it, or say "goodbye" to end |
 | Speak | Says anything you type; keeps your last 6 lines for one-tap repeats | Speak → type → SPEAK |
 | Teach my voice | Learns how you pronounce a phrase, so made-up names are understood | In a protocol, tap Teach my voice and say the phrase |
 | Launch lines | Three spoken lines for opening a link, picked at random, never the same twice in a row | Automatic for ACT protocols |
 | Ask | Answers any question offline from the knowledge core, shown on screen and read aloud | Ask → type a question → ASK, or tap the core and say "Question" |
 | Knowledge core | Offline language model (Gemma 4 E2B recommended), loaded from a file once, switchable on and off | Ask → LOAD MODEL FILE (see Knowledge core setup) |
-| Noise gate | Ignores speech quieter than a level you choose, so classroom chatter isn't taken as a command or question. VOICE and ROOM meters under the core show where your voice and the room sit against the gate | Protocols → Noise gate: Off · Low · Medium · High |
+| Noise gate | Ignores speech quieter than a level you choose, so classroom chatter isn't taken as a command or question. VOICE and ROOM meters under the core show where your voice and the room sit against the gate | Protocols → SETTINGS → Noise gate: Off · Low · Medium · High |
 | Deep think | The knowledge core reasons before answering: more careful, about half a minute slower | Ask → DEEP THINK ON |
-| Remove or clear | Remove one protocol or clear them all. Each can be deleted for good or saved to the knowledge core, where Aelina still uses it to answer questions | Protocols → × on a row, or CLEAR ALL |
-| Address | Aelina calls you sir, ma'am or any name; `{you}` in a reply becomes that name | Protocols → Aelina calls me |
+| Remove or clear | Remove one protocol or clear them all. Each can be deleted for good or saved to the knowledge core, where Aelina still uses it to answer questions | Tap a protocol → Delete, or Protocols → SETTINGS → Clear all protocols |
+| Address | Aelina calls you sir, ma'am or any name; `{you}` in a reply becomes that name | Protocols → SETTINGS → Aelina calls me |
 
 **Highlights:** fully offline · own voice, no cloud · sound-alike matching · wake word "Aelina" · works with a Bluetooth remote or ESP32 keyboard
 
@@ -132,7 +132,7 @@ Full-size sheets (3200 × 2120) for printing are in [`docs/gauntlet`](docs/gaunt
 
 1. Flash [`tools/gauntlet/AelinaGauntlet`](tools/gauntlet/AelinaGauntlet/AelinaGauntlet.ino) (library: ESP32 BLE Keyboard by T-vK; board package esp32 2.0.17).
 2. Pair "Aelina Gauntlet" in the panel's Bluetooth settings.
-3. In Aelina, go to Protocols → GAUNTLET OFF (or Settings → Accessibility) and switch on **Aelina Gauntlet**, so the keys work when Aelina is closed. Aelina reads only F9 to F12; it does not read the screen or other typing.
+3. In Aelina, go to Protocols → SETTINGS → Gauntlet (or the panel's Settings → Accessibility) and switch on **Aelina Gauntlet**, so the keys work when Aelina is closed. Aelina reads only F9 to F12; it does not read the screen or other typing.
 
 <details>
 <summary><b>Parts and wiring notes</b></summary>
