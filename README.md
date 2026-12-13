@@ -187,7 +187,7 @@ You need Java 17 and the Android SDK (API 35).
 ./gradlew testDebugUnitTest lintRelease assembleRelease
 ```
 
-The speech models (about 120 MB) are downloaded and checked by SHA-256, not stored in git. GitHub Actions builds every push; pushing an `RC-*` tag publishes a release with the APK and checksums. Release builds are signed with the key in **Settings → Secrets and variables → Actions** (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
+The speech models (about 120 MB) are downloaded and checked by SHA-256, not stored in git. GitHub Actions builds every push into a private **Latest build** draft. To publish a release, open **Actions → Build → Run workflow**, type the release (for example `RC-XXII`) and run it: GitHub signs the APK and publishes it with the checksums, the title from the changelog and the notes from `docs/releases/`. Pushing an `RC-*` tag still works too. Release builds are signed with the key in **Settings → Secrets and variables → Actions** (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
 
 </details>
 
@@ -222,14 +222,14 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 
 ## Releases
 
-Latest: **[RC XXIII · Colloquium](CHANGELOG.md#rc-xxiii--colloquium)**, 13 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
+Latest: **[RC XXII · Colloquium](CHANGELOG.md#rc-xxii--colloquium)**, 13 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
 
 <details>
 <summary><b>All releases</b></summary>
 
 | Release | Title | Date |
 |:--|:--|:--|
-| [RC XXIII](CHANGELOG.md#rc-xxiii--colloquium) | Colloquium | 13 Dec 2026 |
+| [RC XXII](CHANGELOG.md#rc-xxii--colloquium) | Colloquium | 13 Dec 2026 |
 | [RC XXI](CHANGELOG.md#rc-xxi--manus) | Manus | 12 Dec 2026 |
 | [RC XX](CHANGELOG.md#rc-xx--nomen-verum) | Nomen Verum | 12 Dec 2026 |
 | [RC XIX](CHANGELOG.md#rc-xix--ordo) | Ordo | 12 Dec 2026 |

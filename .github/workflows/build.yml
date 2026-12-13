@@ -6,7 +6,14 @@ on:
   push:
     branches: [main]
     tags: ["RC-*"]
+  # Actions → Build → Run workflow. Type a release such as RC-XXII to sign and publish it;
+  # leave it empty for an ordinary build.
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish as release (e.g. RC-XXII). Empty: just build."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -66,7 +73,7 @@ jobs:
 
       # Every build: refresh a private draft release named "Latest build" with the APK.
       - name: Update "Latest build" draft
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && inputs.release == '' }}
         run: |
           gh release delete latest-build --yes -R "$GITHUB_REPOSITORY" 2>/dev/null || true
           gh release create latest-build out/* -R "$GITHUB_REPOSITORY" --draft \
@@ -83,6 +90,35 @@ jobs:
           else
             gh release create "$TAG" out/* -R "$GITHUB_REPOSITORY" --title "$TAG"
           fi
+
+      # "Run workflow" with a release name: publish that release from this build.
+      # Title from the changelog ("## RC XXII · Colloquium"), notes from docs/releases/<tag>.md
+      # if present, otherwise that changelog section.
+      - name: Publish release (Run workflow)
+        if: ${{ inputs.release != '' }}
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          TAG="$(printf '%s' "$RELEASE" | tr -d ' ' | tr '[:lower:]' '[:upper:]')"
+          if ! printf '%s' "$TAG" | grep -Eq '^RC-[IVXLC]+$'; then
+            echo "::error::Release must look like RC-XXII (got: $RELEASE)"; exit 1
+          fi
+          NUM="${TAG#RC-}"
+          TITLE="$(grep -m1 -E "^## RC $NUM( |$)" CHANGELOG.md | sed 's/^## //')"
+          [ -n "$TITLE" ] || TITLE="RC $NUM"
+          if [ -f "docs/releases/$TAG.md" ]; then
+            cp "docs/releases/$TAG.md" notes.md
+          else
+            awk -v h="## RC $NUM" 'index($0,h)==1 && (length($0)==length(h) || substr($0,length(h)+1,1)==" ") {f=1; next} f && /^## RC /{exit} f' CHANGELOG.md > notes.md
+          fi
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber -R "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file notes.md --draft=false --latest
+          else
+            gh release create "$TAG" out/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "$TITLE" --notes-file notes.md --latest
+          fi
+          echo "Published $TITLE"
 
       - name: Remove signing key
         if: always()
