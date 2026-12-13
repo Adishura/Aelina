@@ -135,6 +135,8 @@ fun ProtocolsScreen(
     onAddress: (String) -> Unit,
     onGauntlet: () -> Unit = {},
     onGate: (Int) -> Unit = {},
+    onPhoneMic: (Boolean) -> Unit = {},
+    onPhoneMode: () -> Unit = {},
 ) {
     var editing by remember { mutableStateOf<Protocol?>(null) }
     var removing by remember { mutableStateOf<Protocol?>(null) }
@@ -279,6 +281,24 @@ fun ProtocolsScreen(
                             else "Ignores speech quieter than %.0f dB. The VOICE and ROOM meters on the Core screen show where you are.".format(Mic.GATES[state.gate]),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                    Column {
+                        Text("Microphone", style = MaterialTheme.typography.titleSmall)
+                        Row {
+                            TextButton(onClick = { onPhoneMic(false) }) { Text("Panel", color = if (!state.phoneMic) Gold else Muted) }
+                            TextButton(onClick = { onPhoneMic(true) }) { Text("Phone", color = if (state.phoneMic) Gold else Muted) }
+                        }
+                        Text(
+                            when {
+                                !state.phoneMic -> "Aelina listens through the panel's own microphone."
+                                state.phoneConnected -> "Phone mic connected. Aelina listens through the phone."
+                                else -> "Waiting for the phone mic. On the phone, open Aelina → Protocols → Settings → Use this phone as the mic. Same Wi-Fi as the panel."
+                            },
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        TextButton(onClick = { settings = false; onPhoneMode() }) {
+                            Text("Use this phone as the mic…", color = Muted)
+                        }
                     }
                     Column {
                         Text("Gauntlet", style = MaterialTheme.typography.titleSmall)

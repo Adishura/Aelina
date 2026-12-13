@@ -1,0 +1,229 @@
+package com.adishura.caelus
+
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import android.media.audiofx.NoiseSuppressor
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+/** What the phone mic screen shows. */
+data class PhoneMicState(
+    val running: Boolean = false,
+    /** The panel's address once its announcement has been heard, else null. */
+    val panel: String? = null,
+    /** The panel is listening right now, so the phone is sending its audio. */
+    val sending: Boolean = false,
+    /** Current microphone level in dB below full scale. */
+    val level: Float = Mic.SILENT,
+    /** The phone's own noise suppression is switched on. */
+    val suppressor: Boolean = false,
+    val error: String = "",
+)
+
+/**
+ * Phone mic: keeps the microphone open while the screen is off (a foreground service, so Android
+ * allows it) and streams to the panel whenever the panel listens. See [Link].
+ */
+class PhoneMicService : Service() {
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        ServiceCompat.startForeground(
+            this, NOTE_ID, notification(),
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0,
+        )
+        if (engine == null) engine = Engine(this).also { it.start() }
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        engine?.stop()
+        engine = null
+        super.onDestroy()
+    }
+
+    private fun notification(): Notification {
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.phone_mic_channel), NotificationManager.IMPORTANCE_LOW))
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val stop = PendingIntent.getService(this, 1, Intent(this, PhoneMicService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_launcher_mono)
+            .setContentTitle(getString(R.string.phone_mic_title))
+            .setContentText(getString(R.string.phone_mic_text))
+            .setContentIntent(open)
+            .setOngoing(true)
+            .addAction(Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_launcher_mono), getString(R.string.phone_mic_stop), stop).build())
+            .build()
+    }
+
+    /** The phone side of [Link]: finds the panel, records, sends. */
+    private class Engine(private val context: Context) {
+        @Volatile private var running = true
+        @Volatile private var panel: InetAddress? = null
+        @Volatile private var listeningAt = 0L
+        private var socket: DatagramSocket? = null
+        private var lock: WifiManager.MulticastLock? = null
+
+        fun start() {
+            _state.value = PhoneMicState(running = true)
+            // Many phones drop broadcast packets unless an app asks for them.
+            lock = context.applicationContext.getSystemService(WifiManager::class.java)
+                ?.createMulticastLock("aelina-phone-mic")?.apply { setReferenceCounted(false); acquire() }
+            val s = runCatching {
+                DatagramSocket(null).apply {
+                    reuseAddress = true
+                    broadcast = true
+                    bind(InetSocketAddress(Link.BEACON_PORT))
+                    soTimeout = 500
+                }
+            }.getOrElse {
+                _state.update { it.copy(error = "Network unavailable. Is Wi-Fi on?") }
+                return
+            }
+            socket = s
+            Thread(::receive, "aelina-phone-rx").start()
+            Thread(::record, "aelina-phone-mic").start()
+        }
+
+        fun stop() {
+            running = false
+            runCatching { socket?.close() }
+            runCatching { lock?.release() }
+            _state.value = PhoneMicState()
+        }
+
+        /** Hears the panel's announcements: where it is and whether it is listening. */
+        private fun receive() {
+            val buf = ByteArray(64)
+            val packet = DatagramPacket(buf, buf.size)
+            while (running) {
+                try {
+                    packet.length = buf.size
+                    socket?.receive(packet) ?: break
+                } catch (_: java.net.SocketTimeoutException) {
+                    continue
+                } catch (_: Exception) {
+                    if (!running) break else continue
+                }
+                if (!Link.startsWith(buf, packet.length, Link.BEACON)) continue
+                if (panel != packet.address) {
+                    panel = packet.address
+                    _state.update { it.copy(panel = packet.address.hostAddress) }
+                }
+                if (packet.length > Link.BEACON.size && buf[Link.BEACON.size].toInt() == 1) listeningAt = System.currentTimeMillis()
+            }
+        }
+
+        @SuppressLint("MissingPermission") // The phone mic screen asks for RECORD_AUDIO before starting.
+        private fun record() {
+            val min = AudioRecord.getMinBufferSize(Link.RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+            val audio = runCatching {
+                AudioRecord(
+                    MediaRecorder.AudioSource.VOICE_RECOGNITION, Link.RATE, AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT, maxOf(min, Link.BLOCK * 2 * 8),
+                )
+            }.getOrNull()
+            if (audio == null || audio.state != AudioRecord.STATE_INITIALIZED) {
+                audio?.release()
+                _state.update { it.copy(error = "Microphone unavailable") }
+                return
+            }
+            // The phone's own noise suppression cleans up the room before the audio leaves the phone.
+            val ns = if (NoiseSuppressor.isAvailable()) runCatching { NoiseSuppressor.create(audio.audioSessionId)?.apply { enabled = true } }.getOrNull() else null
+            _state.update { it.copy(suppressor = ns?.enabled == true) }
+            val block = ShortArray(Link.BLOCK)
+            val packet = ByteBuffer.allocate(Link.AUDIO.size + Link.BLOCK * 2).order(ByteOrder.LITTLE_ENDIAN)
+            var aliveAt = 0L
+            var shownAt = 0L
+            var loudest = Mic.SILENT
+            try {
+                audio.startRecording()
+                while (running) {
+                    val n = audio.read(block, 0, block.size)
+                    if (n <= 0) continue
+                    val now = System.currentTimeMillis()
+                    val to = panel
+                    val sending = to != null && now - listeningAt < LISTENING_MS
+                    if (sending && to != null) {
+                        packet.clear()
+                        packet.put(Link.AUDIO)
+                        for (i in 0 until n) packet.putShort(block[i])
+                        send(packet.array(), packet.position(), to)
+                    }
+                    if (to != null && now - aliveAt > 1000) {
+                        aliveAt = now
+                        send(Link.ALIVE, Link.ALIVE.size, to)
+                    }
+                    loudest = maxOf(loudest, Mic.dbfs(block, n))
+                    if (now - shownAt > 100) {
+                        val level = loudest
+                        _state.update { it.copy(sending = sending, level = level) }
+                        shownAt = now
+                        loudest = Mic.SILENT
+                    }
+                }
+            } catch (e: Exception) {
+                _state.update { it.copy(error = "Microphone stopped: ${e.message}") }
+            } finally {
+                runCatching { audio.stop() }
+                ns?.release()
+                audio.release()
+            }
+        }
+
+        fun command(cmd: Link.Cmd) {
+            val to = panel ?: return
+            val msg = Link.COMMAND + byteArrayOf(cmd.ordinal.toByte())
+            // Sent three times: a lost button press would be confusing.
+            Thread({ repeat(3) { send(msg, msg.size, to); Thread.sleep(30) } }, "aelina-phone-cmd").start()
+        }
+
+        private fun send(data: ByteArray, len: Int, to: InetAddress) {
+            runCatching { socket?.send(DatagramPacket(data, len, to, Link.AUDIO_PORT)) }
+        }
+    }
+
+    companion object {
+        const val ACTION_STOP = "aelina.phone_mic.stop"
+        private const val CHANNEL = "phone_mic"
+        private const val NOTE_ID = 47
+        /** The panel counts as listening for this long after its last announcement saying so. */
+        private const val LISTENING_MS = 700L
+
+        @Volatile private var engine: Engine? = null
+        private val _state = MutableStateFlow(PhoneMicState())
+        val state: StateFlow<PhoneMicState> = _state
+
+        fun start(context: Context) = ContextCompat.startForegroundService(context, Intent(context, PhoneMicService::class.java))
+        fun stop(context: Context) { context.stopService(Intent(context, PhoneMicService::class.java)) }
+        /** LISTEN / CONVERSE / STOP on the phone. */
+        fun command(cmd: Link.Cmd) { engine?.command(cmd) }
+    }
+}

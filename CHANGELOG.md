@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xxiv--auris">RC XXIV</a> ·
   <a href="#rc-xxiii--spatium">RC XXIII</a> ·
   <a href="#rc-xxii--colloquium">RC XXII</a> ·
   <a href="#rc-xxi--manus">RC XXI</a> ·
@@ -30,6 +31,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| [RC XXIV](#rc-xxiv--auris) | Auris | 13 Dec 2026 | Phone mic: a phone streams your voice to the panel over Wi-Fi |
 | [RC XXIII](#rc-xxiii--spatium) | Spatium | 13 Dec 2026 | No click on conversation mode; more spacious layout |
 | [RC XXII](#rc-xxii--colloquium) | Colloquium | 13 Dec 2026 | Conversation mode, noise gate, deep think; removed protocols kept in the knowledge core |
 | RC XXI | Manus | 12 Dec 2026 | Aelina Gauntlet: launch, listen and stop buttons |
@@ -53,6 +55,18 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XXIV · Auris
+
+*13 December 2026*
+
+**Added**
+- Phone mic: an Android phone becomes Aelina's wireless mic over Wi-Fi. Install the same APK on the phone, then Protocols → Settings → Use this phone as the mic. The phone opens straight into phone-mic mode from then on, without loading the voice or the knowledge core.
+- The phone records at 16 kHz with its own noise suppression (where the phone has it) and sends audio only while the panel is listening. With an earphone or clip-on mic near the collar, classroom chatter drops well below your voice.
+- The panel announces itself on the local network, so the phone finds it with no address to type. Works on the same Wi-Fi, or with the panel joined to the phone's hotspot. Nothing leaves the local network.
+- LISTEN, CONVERSE and STOP on the phone, the same as tapping the core, holding it, and the gauntlet's stop key.
+- The phone mic keeps working with the phone's screen off (a "phone mic is on" notification with a Stop button shows while it runs).
+- Panel: Protocols → Settings → Microphone: Panel or Phone. The Core SYSTEMS list shows MIC: PANEL, PHONE · LINKED or PHONE · WAITING. If the phone mic is chosen but not connected, Aelina says so instead of listening to nothing.
 
 ## RC XXIII · Spatium
 

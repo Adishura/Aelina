@@ -3,6 +3,7 @@ package com.adishura.caelus
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -43,8 +44,35 @@ class MainActivity : ComponentActivity() {
         if (uri != null) caelus.installBrain(uri)
     }
 
-    private fun hasMic() =
+    // With the phone mic, the panel's own microphone isn't used, so it needs no permission.
+    private fun hasMic() = caelus.state.value.phoneMic ||
         ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    /** This device is a phone mic: no voice, models or greeting, just the phone mic screen. */
+    private var phoneMode = false
+
+    private val askPhoneMic = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        if (granted[Manifest.permission.RECORD_AUDIO] == true) PhoneMicService.start(this)
+    }
+
+    private fun startPhoneMic() {
+        val wanted = buildList {
+            add(Manifest.permission.RECORD_AUDIO)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val missing = wanted.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
+        if (Manifest.permission.RECORD_AUDIO !in missing) PhoneMicService.start(this)
+        if (missing.isNotEmpty()) askPhoneMic.launch(missing.toTypedArray())
+    }
+
+    /** Switches between panel and phone mic mode by starting Aelina afresh in the other mode. */
+    private fun switchMode(phone: Boolean) {
+        val store = ProtocolStore(this)
+        store.phoneMode = phone
+        if (!phone) PhoneMicService.stop(this)
+        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        finish()
+    }
 
     /** Listen, asking for the microphone the first time. */
     private fun listen() {
@@ -65,7 +93,29 @@ class MainActivity : ComponentActivity() {
         Assistant.installCrashLog(applicationContext)
         // A classroom panel shouldn't dim while Aelina is up.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (ProtocolStore(this).phoneMode) {
+            phoneMode = true
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            setContent {
+                val p by PhoneMicService.state.collectAsStateWithLifecycle()
+                CaelusTheme {
+                    PhoneMicScreen(p, onStart = ::startPhoneMic, onCommand = { PhoneMicService.command(it) }, onExit = { switchMode(false) })
+                }
+            }
+            if (!PhoneMicService.state.value.running) startPhoneMic()
+            return
+        }
         lifecycleScope.launch { Gauntlet.commands.collect { if (it == Gauntlet.Cmd.Stop) caelus.stopAll() } }
+        // Buttons on the phone mic.
+        lifecycleScope.launch {
+            caelus.remote.collect {
+                when (it) {
+                    Link.Cmd.Listen -> { tab = Tab.Core; if (caelus.state.value.mode != Mode.Listening) listen() }
+                    Link.Cmd.Converse -> { tab = Tab.Core; converse() }
+                    Link.Cmd.Stop -> caelus.stopAll()
+                }
+            }
+        }
         if (savedInstanceState == null) handleGauntlet(intent)
         setContent {
             val s by caelus.state.collectAsStateWithLifecycle()
@@ -96,6 +146,8 @@ class MainActivity : ComponentActivity() {
                             onAddress = caelus::setAddress,
                             onGauntlet = { Gauntlet.openSettings(this) },
                             onGate = caelus::setGate,
+                            onPhoneMic = caelus::setPhoneMic,
+                            onPhoneMode = { switchMode(true) },
                         )
                     }
                 }
@@ -108,6 +160,7 @@ class MainActivity : ComponentActivity() {
      * remote or an ESP32 acting as a Bluetooth keyboard can trigger Aelina this way, with no changes here.
      */
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (phoneMode) return super.onKeyDown(keyCode, event)
         if (event.repeatCount == 0 && keyCode in TRIGGER_KEYS && tab == Tab.Core) {
             listen()
             return true
@@ -125,11 +178,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleGauntlet(intent)
+        if (!phoneMode) handleGauntlet(intent)
     }
 
     override fun onResume() {
         super.onResume()
+        if (phoneMode) return
         caelus.setGauntlet(Gauntlet.enabled(this))
     }
 

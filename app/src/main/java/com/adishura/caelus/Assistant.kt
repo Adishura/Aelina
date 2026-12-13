@@ -22,7 +22,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
 import kotlin.coroutines.resume
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -84,6 +86,10 @@ data class CaelusState(
     val roomDb: Float = Mic.SILENT,
     /** Deep think: the knowledge core reasons before it answers (slower, more careful). */
     val deepThink: Boolean = false,
+    /** Listening through the phone mic instead of the panel's microphone. */
+    val phoneMic: Boolean = false,
+    /** A phone mic is on the network and has been heard from recently. */
+    val phoneConnected: Boolean = false,
 )
 
 /**
@@ -100,13 +106,18 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(
         CaelusState(
             protocols = store.load(), address = store.address, spoken = store.spoken, notes = store.notes,
-            gate = store.gate, deepThink = store.deepThink,
+            gate = store.gate, deepThink = store.deepThink, phoneMic = store.phoneMic,
         ),
     )
     val state: StateFlow<CaelusState> = _state
 
     private var model: Model? = null
     private var listener: Mic? = null
+    private var link: PanelLink? = null
+    private var linkJob: Job? = null
+    private val _remote = MutableSharedFlow<Link.Cmd>(extraBufferCapacity = 8)
+    /** LISTEN / CONVERSE / STOP pressed on the phone mic. */
+    val remote: SharedFlow<Link.Cmd> = _remote
     private var voiceFailed = false
     private var greeted = false
     private var sayToken = 0
@@ -136,6 +147,41 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         }
         _state.update { it.copy(knowledgeOn = store.brainOn, modelMb = modelMb(), modelName = brain.modelName(), knowledge = restingKnowledge(), crashNote = lastCrash()) }
         if (brain.installed && store.brainOn) loadBrain()
+        if (store.phoneMic) startLink()
+    }
+
+    // ------------------------------------------------------------------ phone mic
+
+    /** Listen through a phone in phone-mic mode (true) or the panel's own microphone (false). */
+    fun setPhoneMic(on: Boolean) {
+        store.phoneMic = on
+        _state.update { it.copy(phoneMic = on) }
+        if (on) startLink() else stopLink()
+    }
+
+    private fun startLink() {
+        if (link != null) return
+        val l = runCatching { PanelLink() }.getOrElse {
+            _state.update { it.copy(phoneConnected = false) }
+            return
+        }
+        link = l
+        linkJob = viewModelScope.launch {
+            launch { l.commands.collect { _remote.emit(it) } }
+            while (true) {
+                _state.update { it.copy(phoneConnected = l.connected) }
+                delay(1000)
+            }
+        }
+    }
+
+    private fun stopLink() {
+        linkJob?.cancel()
+        linkJob = null
+        if (_state.value.mode == Mode.Listening || _state.value.mode == Mode.Teaching) stopAll()
+        link?.close()
+        link = null
+        _state.update { it.copy(phoneConnected = false) }
     }
 
     // ------------------------------------------------------------------ voice out
@@ -293,6 +339,12 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         onHeard: (String) -> Unit,
     ) {
         stopListening()
+        val l = link
+        if (_state.value.phoneMic && (l == null || !l.connected)) {
+            _state.update { it.copy(conversation = false) }
+            say("The phone mic is not connected, $you.")
+            return
+        }
         val rec = runCatching {
             if (free) Recognizer(m, 16000f)
             else Recognizer(m, 16000f, JSONArray(Matcher.grammar(_state.value.protocols)).toString())
@@ -331,7 +383,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
                 _state.update { it.copy(conversation = false) }
                 say("Audio input reported a fault, $you.")
             }
-        })
+        }, if (_state.value.phoneMic && l != null) l.source() else Mic.DeviceSource())
         runCatching { mic.start(ms) }.onFailure {
             _state.update { it.copy(conversation = false) }
             say("Audio input is unavailable, $you.")
@@ -730,6 +782,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         askJob?.cancel()
         brain.release()
         stopListening()
+        link?.close()
         speech.release()
         fallback?.shutdown()
         model?.close()

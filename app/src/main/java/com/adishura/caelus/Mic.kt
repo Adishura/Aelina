@@ -21,7 +21,12 @@ import kotlin.math.sqrt
  * The recognizer belongs to this object: it is closed on the audio thread once listening ends,
  * never while Vosk may still be using it.
  */
-class Mic(private val rec: Recognizer, private val gateDb: Float?, private val listener: Listener) {
+class Mic(
+    private val rec: Recognizer,
+    private val gateDb: Float?,
+    private val listener: Listener,
+    private val source: Source = DeviceSource(),
+) {
     interface Listener {
         fun partial(text: String)
         fun heard(text: String, db: Float)
@@ -35,37 +40,70 @@ class Mic(private val rec: Recognizer, private val gateDb: Float?, private val l
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var alive = false
 
-    /** Starts listening for up to [timeoutMs]. Throws if the microphone can't be opened. */
-    @SuppressLint("MissingPermission") // Callers check RECORD_AUDIO first (MainActivity).
+    /** Where the sound comes from: the device's own microphone, or the phone mic ([PanelLink]). */
+    interface Source {
+        /** Opens the input. Throws if it can't be opened. */
+        fun open()
+        /** Fills [buf] with up to [n] samples of 16 kHz mono audio; negative on failure. */
+        fun read(buf: ShortArray, n: Int): Int
+        fun close()
+    }
+
+    /** The device's own microphone. */
+    class DeviceSource : Source {
+        private var audio: AudioRecord? = null
+
+        @SuppressLint("MissingPermission") // Callers check RECORD_AUDIO first (MainActivity).
+        override fun open() {
+            val min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+            // VOICE_RECOGNITION: no automatic gain, so loud and quiet voices stay apart and the gate works.
+            val a = AudioRecord(
+                MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT, max(min, FRAME * 2 * 4),
+            )
+            if (a.state != AudioRecord.STATE_INITIALIZED) {
+                a.release()
+                throw IOException("Microphone unavailable")
+            }
+            a.startRecording()
+            if (a.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
+                a.release()
+                throw IOException("Microphone is busy")
+            }
+            audio = a
+        }
+
+        override fun read(buf: ShortArray, n: Int) = audio?.read(buf, 0, n) ?: -1
+
+        override fun close() {
+            audio?.let { runCatching { it.stop() }; it.release() }
+            audio = null
+        }
+    }
+
+    /** Starts listening for up to [timeoutMs]. Throws if the input can't be opened. */
     fun start(timeoutMs: Int) {
-        val min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        // VOICE_RECOGNITION: no automatic gain, so loud and quiet voices stay apart and the gate works.
-        val audio = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT, max(min, FRAME * 2 * 4),
-        )
-        if (audio.state != AudioRecord.STATE_INITIALIZED) {
-            audio.release()
+        try {
+            source.open()
+        } catch (e: Exception) {
             rec.close()
-            throw IOException("Microphone unavailable")
+            throw e
         }
         alive = true
-        Thread({ run(audio, timeoutMs) }, "aelina-mic").start()
+        Thread({ run(timeoutMs) }, "aelina-mic").start()
     }
 
     fun stop() { alive = false }
 
-    private fun run(audio: AudioRecord, timeoutMs: Int) {
+    private fun run(timeoutMs: Int) {
         val buf = ShortArray(FRAME)
         var remaining = timeoutMs.toLong() * RATE / 1000
         var loudest = SILENT
         var frames = 0
         val recent = FloatArray(ROOM_FRAMES) { SILENT }
         try {
-            audio.startRecording()
-            if (audio.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw IOException("Microphone is busy")
             while (alive) {
-                val n = audio.read(buf, 0, buf.size)
+                val n = source.read(buf, buf.size)
                 if (n < 0) throw IOException("Microphone read failed ($n)")
                 if (n == 0) continue
                 val db = dbfs(buf, n)
@@ -95,8 +133,7 @@ class Mic(private val rec: Recognizer, private val gateDb: Float?, private val l
         } catch (e: Exception) {
             post { listener.error(e) }
         } finally {
-            runCatching { audio.stop() }
-            audio.release()
+            runCatching { source.close() }
             rec.close()
         }
     }
