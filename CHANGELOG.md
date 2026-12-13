@@ -1,7 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
-  <a href="#rc-xxii--colloquium">RC XXII</a> ·
+  <a href="#rc-xxiii--colloquium">RC XXIII</a> ·
   <a href="#rc-xxi--manus">RC XXI</a> ·
   <a href="#rc-xx--nomen-verum">RC XX</a> ·
   <a href="#rc-xix--ordo">RC XIX</a> ·
@@ -29,7 +29,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
-| [RC XXII](#rc-xxii--colloquium) | Colloquium | 13 Dec 2026 | Conversation mode, noise gate, deep think; removed protocols kept in the knowledge core |
+| [RC XXIII](#rc-xxiii--colloquium) | Colloquium | 13 Dec 2026 | Conversation mode, noise gate, deep think; removed protocols kept in the knowledge core |
 | RC XXI | Manus | 12 Dec 2026 | Aelina Gauntlet: launch, listen and stop buttons |
 | RC XX | Nomen Verum | 12 Dec 2026 | Says her name naturally: Ay-LEE-nuh |
 | RC XIX | Ordo | 12 Dec 2026 | Fixes overlapping text while starting up |
@@ -52,7 +52,7 @@
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
 
-## RC XXII · Colloquium
+## RC XXIII · Colloquium
 
 *13 December 2026*
 
