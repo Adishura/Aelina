@@ -73,6 +73,8 @@ She greets you by the time of day, understands made-up names through sound-alike
 | Launch lines | Three spoken lines for opening a link, picked at random, never the same twice in a row | Automatic for ACT protocols |
 | Ask | Answers any question offline from the knowledge core, shown on screen and read aloud | Ask → type a question → ASK, or tap the core and say "Question" |
 | Knowledge core | Offline language model (Gemma 4 E2B recommended), loaded from a file once, switchable on and off | Ask → LOAD MODEL FILE (see Knowledge core setup) |
+| Noise gate | Ignores speech quieter than a level you choose, so classroom chatter isn't taken as a command or question | Protocols → Noise gate: Off · Low · Medium · High |
+| Deep think | The knowledge core reasons before answering: more careful, about half a minute slower | Ask → DEEP THINK ON |
 | Remove or clear | Remove one protocol or clear them all. Each can be deleted for good or saved to the knowledge core, where Aelina still uses it to answer questions | Protocols → × on a row, or CLEAR ALL |
 | Address | Aelina calls you sir, ma'am or any name; `{you}` in a reply becomes that name | Protocols → Aelina calls me |
 

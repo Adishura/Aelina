@@ -28,11 +28,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
-import org.json.JSONObject
 import org.vosk.Model
 import org.vosk.Recognizer
-import org.vosk.android.RecognitionListener
-import org.vosk.android.SpeechService
 import org.vosk.android.StorageService
 import java.util.Calendar
 import java.util.Locale
@@ -79,6 +76,14 @@ data class CaelusState(
     val notes: List<Protocol> = emptyList(),
     /** Conversation mode: the mic reopens after every reply until it is ended. */
     val conversation: Boolean = false,
+    /** Noise gate level, an index into [Mic.GATES]: 0 off … 3 high. */
+    val gate: Int = 0,
+    /** Live microphone level while listening, in dB below full scale. */
+    val micDb: Float = Mic.SILENT,
+    /** Last speech the noise gate ignored, with its level. */
+    val ignored: String = "",
+    /** Deep think: the knowledge core reasons before it answers (slower, more careful). */
+    val deepThink: Boolean = false,
 )
 
 /**
@@ -92,11 +97,16 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     private var askJob: Job? = null
     private var sayJob: Job? = null
     private val main = Handler(Looper.getMainLooper())
-    private val _state = MutableStateFlow(CaelusState(protocols = store.load(), address = store.address, spoken = store.spoken, notes = store.notes))
+    private val _state = MutableStateFlow(
+        CaelusState(
+            protocols = store.load(), address = store.address, spoken = store.spoken, notes = store.notes,
+            gate = store.gate, deepThink = store.deepThink,
+        ),
+    )
     val state: StateFlow<CaelusState> = _state
 
     private var model: Model? = null
-    private var listener: SpeechService? = null
+    private var listener: Mic? = null
     private var voiceFailed = false
     private var greeted = false
     private var sayToken = 0
@@ -227,7 +237,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
     /** Called when Aelina finishes speaking: stand by, or in conversation mode listen again. */
     private fun idle() {
-        _state.update { if (it.mode == Mode.Speaking) it.copy(mode = Mode.Idle) else it }
+        _state.update { if (it.mode == Mode.Speaking) it.copy(mode = Mode.Idle, micDb = Mic.SILENT) else it }
         if (_state.value.conversation && _state.value.mode == Mode.Idle) converse()
     }
 
@@ -290,49 +300,48 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             say("Speech recognition is offline, $you.")
             return
         }
-        _state.update { it.copy(mode = if (teach) Mode.Teaching else Mode.Listening, line = if (teach) "Say it now…" else prompt, heard = "") }
-        val service = runCatching { SpeechService(rec, 16000f) }.getOrElse {
-            rec.close()
-            say("Audio input is unavailable, $you.")
-            return
+        _state.update {
+            it.copy(mode = if (teach) Mode.Teaching else Mode.Listening, line = if (teach) "Say it now…" else prompt, heard = "", ignored = "", micDb = Mic.SILENT)
         }
-        listener = service
         var done = false
-        fun finish(json: String?) {
-            if (done) return
-            val text = json?.let { runCatching { JSONObject(it).optString("text") }.getOrNull() }.orEmpty().trim()
-            if (text.isEmpty()) return
-            done = true
-            stopListening()
-            _state.update { it.copy(heard = text) }
-            onHeard(text)
-        }
-        service.startListening(object : RecognitionListener {
-            override fun onPartialResult(hypothesis: String?) {
-                val p = hypothesis?.let { runCatching { JSONObject(it).optString("partial") }.getOrNull() }.orEmpty()
-                if (p.isNotBlank()) _state.update { it.copy(heard = p) }
+        fun silence() { if (onSilence != null) onSilence() else say(NO_INPUT.format(you)) }
+        // Teaching must hear the operator however quietly they speak, so it skips the noise gate.
+        val mic = Mic(rec, if (teach) null else Mic.GATES[_state.value.gate], object : Mic.Listener {
+            override fun partial(text: String) = _state.update { it.copy(heard = text) }
+            override fun heard(text: String, db: Float) {
+                if (done) return
+                done = true
+                stopListening()
+                _state.update { it.copy(heard = text, ignored = "", micDb = db) }
+                onHeard(text)
             }
-            override fun onResult(hypothesis: String?) = finish(hypothesis)
-            override fun onFinalResult(hypothesis: String?) {
-                finish(hypothesis)
-                if (!done) { done = true; stopListening(); silence() }
+            override fun ignored(text: String, db: Float) =
+                _state.update { it.copy(heard = "", ignored = "“$text”  %.0f dB".format(db)) }
+            override fun level(db: Float) = _state.update { it.copy(micDb = db) }
+            override fun timeout() {
+                if (done) return
+                done = true
+                stopListening()
+                silence()
             }
-            override fun onError(exception: Exception?) {
-                done = true; stopListening()
+            override fun error(e: Exception) {
+                if (done) return
+                done = true
+                stopListening()
                 _state.update { it.copy(conversation = false) }
                 say("Audio input reported a fault, $you.")
             }
-            override fun onTimeout() {
-                if (done) return
-                done = true; stopListening()
-                silence()
-            }
-            fun silence() { if (onSilence != null) onSilence() else say(NO_INPUT.format(you)) }
-        }, ms)
+        })
+        runCatching { mic.start(ms) }.onFailure {
+            _state.update { it.copy(conversation = false) }
+            say("Audio input is unavailable, $you.")
+            return
+        }
+        listener = mic
     }
 
     private fun stopListening() {
-        listener?.let { runCatching { it.stop() }; runCatching { it.shutdown() } }
+        listener?.stop()
         listener = null
     }
 
@@ -394,6 +403,17 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     }
 
     fun setGauntlet(on: Boolean) = _state.update { it.copy(gauntletOn = on) }
+
+    /** Noise gate: 0 off, 1 low, 2 medium, 3 high. Takes effect the next time Aelina listens. */
+    fun setGate(level: Int) {
+        store.gate = level
+        _state.update { it.copy(gate = store.gate) }
+    }
+
+    fun setDeepThink(on: Boolean) {
+        store.deepThink = on
+        _state.update { it.copy(deepThink = on) }
+    }
 
     /** The gauntlet's Stop key: end any speech, listening or answer at once. */
     fun stopAll() {
@@ -609,7 +629,8 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         if (!brain.ready) return say(knowledgeOffline())
         val facts = Notes.relevant(q, _state.value.notes).map { Notes.fact(it, you) }
         val followUp = _state.value.conversation
-        _state.update { it.copy(mode = Mode.Thinking, question = q, answer = "", line = "Analysing…", heard = q) }
+        val deep = _state.value.deepThink
+        _state.update { it.copy(mode = Mode.Thinking, question = q, answer = "", line = if (deep) "Thinking deeply…" else "Analysing…", heard = q) }
         askJob = viewModelScope.launch {
             var raw = ""
             // Finished sentences go to the voice while the model is still writing the rest.
@@ -627,7 +648,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
                 }
             }
             try {
-                brain.ask(q, you, facts, followUp).flowOn(Dispatchers.Default).collect { s ->
+                brain.ask(q, you, facts, followUp, deep).flowOn(Dispatchers.Default).collect { s ->
                     raw = s
                     val shown = Brain.forSpeech(s, sentences = 99)
                     _state.update { it.copy(answer = shown, line = if (it.mode == Mode.Speaking) shown else it.line) }

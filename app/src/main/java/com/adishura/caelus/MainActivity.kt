@@ -80,6 +80,7 @@ class MainActivity : ComponentActivity() {
                             onAsk = caelus::ask, onStop = caelus::stopAll,
                             onPick = { pickModel.launch(arrayOf("*/*")) },
                             onToggle = caelus::setBrainOn, onRemove = caelus::removeBrain,
+                            onDeepThink = caelus::setDeepThink,
                         )
                         Tab.Protocols -> ProtocolsScreen(
                             state = s, wide = wide,
@@ -94,6 +95,7 @@ class MainActivity : ComponentActivity() {
                             onCancelTeach = caelus::cancelTeach,
                             onAddress = caelus::setAddress,
                             onGauntlet = { Gauntlet.openSettings(this) },
+                            onGate = caelus::setGate,
                         )
                     }
                 }

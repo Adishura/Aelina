@@ -224,6 +224,7 @@ private fun SystemsPanel(state: CaelusState, modifier: Modifier) {
         Readout("SPEAKER", "JENNY (DIOCO)", true)
         Readout("PROTOCOLS", "%02d / %02d".format(state.protocols.size, ProtocolStore.MAX), true)
         Readout("GAUNTLET", if (state.gauntletOn) "ON" else "OFF", state.gauntletOn)
+        Readout("NOISE GATE", Mic.GATE_NAMES[state.gate], state.gate > 0)
         Spacer(Modifier.weight(1f))
         Text("Offline · tap the core to listen · hold it to converse", color = Muted, fontSize = 12.sp)
     }
@@ -298,7 +299,11 @@ fun Transcript(state: CaelusState) {
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            if (state.heard.isNotBlank()) "Heard  ›  “${state.heard}”" else hint(state),
+            when {
+                state.heard.isNotBlank() -> "Heard  ›  “${state.heard}”"
+                state.ignored.isNotBlank() && listeningNow(state) -> "Too quiet, ignored  ›  ${state.ignored}"
+                else -> hint(state)
+            },
             color = if (state.heard.isNotBlank()) cooled(Gold, IceGold, cool) else Muted, fontSize = 13.sp,
             textAlign = TextAlign.Center,
         )
@@ -420,8 +425,12 @@ private fun statusColor(m: Mode) = when (m) {
 private fun stateLabel(s: CaelusState) =
     if (s.conversation && (s.mode == Mode.Listening || s.mode == Mode.Idle)) "CONVERSATION" else statusLabel(s.mode)
 
+private fun listeningNow(s: CaelusState) = s.mode == Mode.Listening
+
 private fun hint(s: CaelusState) = when {
     s.mode == Mode.Starting -> "Loading offline speech model"
+    listeningNow(s) && s.gate > 0 ->
+        "Mic %s  ·  noise gate %.0f dB".format(if (s.micDb <= Mic.SILENT) "--" else "%.0f dB".format(s.micDb), Mic.GATES[s.gate])
     s.conversation -> "Conversation mode · speak freely · say “goodbye” or hold the core to end"
     s.mode == Mode.Broken -> "Speech core offline"
     s.mode == Mode.Thinking -> "Knowledge core · composing an answer"

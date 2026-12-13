@@ -80,6 +80,16 @@ class ProtocolStore(context: Context) {
         get() = prefs.getString("address", "sir") ?: "sir"
         set(v) { prefs.edit().putString("address", v.trim().ifBlank { "sir" }).apply() }
 
+    /** Noise gate level, 0 (off) to 3 (high). */
+    var gate: Int
+        get() = prefs.getInt("gate", 0).coerceIn(0, Mic.GATES.lastIndex)
+        set(v) { prefs.edit().putInt("gate", v.coerceIn(0, Mic.GATES.lastIndex)).apply() }
+
+    /** Deep think: the knowledge core reasons before answering. */
+    var deepThink: Boolean
+        get() = prefs.getBoolean("deep_think", false)
+        set(v) { prefs.edit().putBoolean("deep_think", v).apply() }
+
     /** Knowledge core switched on (the model still has to be installed). */
     var brainOn: Boolean
         get() = prefs.getBoolean("brain_on", true)

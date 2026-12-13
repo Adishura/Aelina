@@ -12,6 +12,7 @@ import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.SamplerConfig
+import com.google.ai.edge.litertlm.ThinkingConfig
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -48,6 +49,9 @@ class Brain(private val context: Context) {
 
     /** The next question starts a new conversation (used when conversation mode begins). */
     @Volatile private var freshNext = true
+
+    /** Whether [last] was made with deep think on. */
+    private var lastDeep = false
 
     val installed get() = file.isFile && file.length() > MIN_BYTES
     val ready get() = engine != null
@@ -106,18 +110,26 @@ class Brain(private val context: Context) {
      * continues the previous conversation (conversation mode), up to [MAX_TURNS] questions;
      * otherwise each question starts fresh, so answers never drift or run out of memory.
      */
-    fun ask(question: String, address: String, facts: List<String> = emptyList(), followUp: Boolean = false): Flow<String> = flow {
+    fun ask(
+        question: String, address: String, facts: List<String> = emptyList(), followUp: Boolean = false, deep: Boolean = false,
+    ): Flow<String> = flow {
         val e = checkNotNull(engine) { "Knowledge core offline." }
-        val reuse = followUp && !freshNext && clean && !busy && turns < MAX_TURNS && last != null
+        val reuse = followUp && !freshNext && clean && !busy && turns < MAX_TURNS && last != null && deep == lastDeep
         val c = if (reuse) {
             turns++
             last!!
         } else {
-            val config = ConversationConfig(
-                systemInstruction = Contents.of(persona(address)),
-                samplerConfig = SamplerConfig(topK = 40, topP = 0.9, temperature = 0.5),
-            )
+            val system = Contents.of(persona(address))
+            val sampler = SamplerConfig(topK = 40, topP = 0.9, temperature = 0.5)
+            // Deep think: Gemma 4 reasons first. Its reasoning arrives in a separate channel, so only
+            // the answer is shown and spoken. Off: the library's default config, exactly as before.
+            val config = if (deep) {
+                ConversationConfig(systemInstruction = system, samplerConfig = sampler, thinkingConfig = ThinkingConfig(true, THINK_BUDGET))
+            } else {
+                ConversationConfig(systemInstruction = system, samplerConfig = sampler)
+            }
             retire()
+            lastDeep = deep
             turns = 1
             freshNext = false
             e.createConversation(config).also { last = it }
@@ -201,6 +213,8 @@ class Brain(private val context: Context) {
         private const val SETTLE_MS = 400L
         /** Questions in one conversation before it starts afresh. */
         const val MAX_TURNS = 4
+        /** Most tokens of reasoning in deep think, about half a minute on a panel's CPU. */
+        const val THINK_BUDGET = 256
 
         /** Puts the operator's notes before the question, marked as background. */
         fun withFacts(question: String, facts: List<String>): String =

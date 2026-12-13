@@ -50,6 +50,7 @@ fun AskScreen(
     onPick: () -> Unit,
     onToggle: (Boolean) -> Unit,
     onRemove: () -> Unit,
+    onDeepThink: (Boolean) -> Unit = {},
 ) {
     var text by rememberSaveable { mutableStateOf("") }
     val online = state.knowledge == Knowledge.Online
@@ -74,6 +75,13 @@ fun AskScreen(
             }
             if (busy) Bracket(onClick = onStop) { Text("STOP", color = Ember, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.5.sp) }
             Bracket(onClick = { text = "" }) { Text("CLEAR", color = Dim, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.5.sp) }
+            Bracket(onClick = { onDeepThink(!state.deepThink) }) {
+                Text(if (state.deepThink) "DEEP THINK ON" else "DEEP THINK OFF", color = if (state.deepThink) Gold else Muted, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.5.sp)
+            }
+        }
+        if (state.deepThink) {
+            Spacer(Modifier.height(6.dp))
+            Text("Deep think: Aelina reasons before answering. More careful, about half a minute slower.", color = Muted, fontSize = 12.sp)
         }
         if (online) {
             Spacer(Modifier.height(12.dp))
@@ -150,6 +158,7 @@ private fun CorePanel(state: CaelusState, onPick: () -> Unit, onToggle: (Boolean
         PanelTitle("KNOWLEDGE CORE")
         Readout("MODEL", if (installed) "${state.modelName.ifBlank { "MODEL" }}  ·  ${state.modelMb} MB" else "NONE", installed)
         Readout("RUNS ON", "CPU  ·  OFFLINE", true)
+        Readout("DEEP THINK", if (state.deepThink) "ON" else "OFF", state.deepThink)
         Readout("NOTES", if (state.notes.isEmpty()) "NONE" else "%d FROM PROTOCOLS".format(state.notes.size), state.notes.isNotEmpty())
         if (k == Knowledge.Installing) {
             LinearProgressIndicator(progress = { state.installProgress }, modifier = Modifier.fillMaxWidth(), color = Gold, trackColor = Line)

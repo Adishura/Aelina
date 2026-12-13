@@ -132,6 +132,7 @@ fun ProtocolsScreen(
     onCancelTeach: () -> Unit,
     onAddress: (String) -> Unit,
     onGauntlet: () -> Unit = {},
+    onGate: (Int) -> Unit = {},
 ) {
     var editing by remember { mutableStateOf<Protocol?>(null) }
     var removing by remember { mutableStateOf<Protocol?>(null) }
@@ -178,6 +179,22 @@ fun ProtocolsScreen(
             )
             if (address.trim() != state.address) TextButton(onClick = { onAddress(address) }) { Text("Save") }
         }
+        Spacer(Modifier.height(12.dp))
+        // Noise gate: speech quieter than the chosen level (chatter across the room) is ignored.
+        FlowRow(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("NOISE GATE", color = Muted, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp, modifier = Modifier.padding(end = 16.dp, top = 10.dp))
+            Mic.GATE_NAMES.forEachIndexed { i, name ->
+                Bracket(onClick = { onGate(i) }) {
+                    Text(name, color = if (state.gate == i) Gold else Muted, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp)
+                }
+                Spacer(Modifier.width(12.dp))
+            }
+        }
+        Text(
+            if (state.gate == 0) "Off: Aelina hears everything the microphone picks up."
+            else "Ignores speech quieter than %.0f dB. While Aelina listens, the Core screen shows the mic level.".format(Mic.GATES[state.gate]),
+            color = Muted, fontSize = 12.sp,
+        )
         Spacer(Modifier.height(12.dp))
         Text(
             "ACT opens a link · VOX replies · A+V replies then opens",
