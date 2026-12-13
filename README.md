@@ -196,7 +196,7 @@ The speech models (about 120 MB) are downloaded and checked by SHA-256, not stor
 | Aditya Sai Prasad, M.Sc Agri Entomology (ASRB NET) | Concept and Science |
 | Claude Opus 5.5 | Development |
 | [zabukadump](https://t.me/zabukadump) | Special thanks |
-| @niyush_04 | Special thanks |
+| @niyush-04 | Special thanks |
 | Mrs Anuradha | Special thanks |
 | Canva AI | Gauntlet concept render |
 
