@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.transformWhile
 import java.io.File
 
 /**
- * Aelina's knowledge core: a small language model (Gemma 3 1B, .litertlm) run fully offline by
+ * Aelina's knowledge core: a small language model (Gemma 4 E2B, .litertlm) run fully offline by
  * Google's LiteRT-LM. The model file is too large for the APK, so it is picked once from the
  * panel's storage and copied into the app.
  */
@@ -39,6 +39,15 @@ class Brain(private val context: Context) {
 
     /** True while [last] is still writing an answer. */
     @Volatile private var busy = false
+
+    /** [last] finished its answer normally, so a follow-up question may continue it. */
+    @Volatile private var clean = false
+
+    /** Questions asked in [last] so far. */
+    private var turns = 0
+
+    /** The next question starts a new conversation (used when conversation mode begins). */
+    @Volatile private var freshNext = true
 
     val installed get() = file.isFile && file.length() > MIN_BYTES
     val ready get() = engine != null
@@ -79,7 +88,8 @@ class Brain(private val context: Context) {
             EngineConfig(
                 modelPath = file.absolutePath,
                 backend = Backend.CPU(),
-                maxNumTokens = 1024,
+                // Room for a few follow-up questions in conversation mode.
+                maxNumTokens = 2048,
                 cacheDir = context.cacheDir.absolutePath,
             ),
         )
@@ -87,25 +97,38 @@ class Brain(private val context: Context) {
         engine = e
     }
 
+    /** Forgets earlier questions: the next one starts a new conversation. */
+    fun forget() { freshNext = true }
+
     /**
      * Answers [question] as Aelina. Emits the answer so far, growing as the model writes it.
-     * Each question starts a fresh conversation, so answers never drift or run out of memory.
+     * [facts] are notes kept in the knowledge core that may help. With [followUp], the question
+     * continues the previous conversation (conversation mode), up to [MAX_TURNS] questions;
+     * otherwise each question starts fresh, so answers never drift or run out of memory.
      */
-    fun ask(question: String, address: String): Flow<String> = flow {
+    fun ask(question: String, address: String, facts: List<String> = emptyList(), followUp: Boolean = false): Flow<String> = flow {
         val e = checkNotNull(engine) { "Knowledge core offline." }
-        val config = ConversationConfig(
-            systemInstruction = Contents.of(persona(address)),
-            samplerConfig = SamplerConfig(topK = 40, topP = 0.9, temperature = 0.5),
-        )
-        retire()
-        val c = e.createConversation(config)
-        last = c
+        val reuse = followUp && !freshNext && clean && !busy && turns < MAX_TURNS && last != null
+        val c = if (reuse) {
+            turns++
+            last!!
+        } else {
+            val config = ConversationConfig(
+                systemInstruction = Contents.of(persona(address)),
+                samplerConfig = SamplerConfig(topK = 40, topP = 0.9, temperature = 0.5),
+            )
+            retire()
+            turns = 1
+            freshNext = false
+            e.createConversation(config).also { last = it }
+        }
         busy = true
+        clean = false
         run {
             val sb = StringBuilder()
             var finished = false
             try {
-                c.sendMessageAsync(question)
+                c.sendMessageAsync(withFacts(question, facts))
                     .transformWhile { m ->
                         sb.append(text(m))
                         emit(sb.toString())
@@ -113,6 +136,7 @@ class Brain(private val context: Context) {
                     }
                     .collect { emit(it) }
                 finished = sb.length < MAX_CHARS
+                clean = finished
             } finally {
                 // Stopped early (too long, or the operator pressed Stop): halt the model.
                 if (!finished) runCatching { c.cancelProcess() }
@@ -134,6 +158,8 @@ class Brain(private val context: Context) {
     fun release() {
         val old = last
         last = null
+        clean = false
+        freshNext = true
         val wasBusy = busy
         busy = false
         val e = engine
@@ -173,6 +199,14 @@ class Brain(private val context: Context) {
         private const val MIN_BYTES = 50L * 1024 * 1024
         private const val MAX_CHARS = 900
         private const val SETTLE_MS = 400L
+        /** Questions in one conversation before it starts afresh. */
+        const val MAX_TURNS = 4
+
+        /** Puts the operator's notes before the question, marked as background. */
+        fun withFacts(question: String, facts: List<String>): String =
+            if (facts.isEmpty()) question
+            else "Background from your operator (use it only if it helps):\n" +
+                facts.joinToString("\n") { "- $it" } + "\n\nQuestion: $question"
 
         fun persona(address: String) = """
             You are Aelina, an offline AI assistant running on a classroom smart panel. You speak to your operator,
@@ -180,6 +214,7 @@ class Brain(private val context: Context) {
             Answer in two or three short spoken sentences. Plain English only: no lists, no headings, no markdown, no emojis.
             Be calm, precise and slightly formal, but warm and friendly. Scientific accuracy matters most.
             If you are not sure of a fact, say so briefly instead of guessing.
+            Questions may follow on from earlier ones; answer them in context.
         """.trimIndent().replace("\n", " ")
 
         /** "gemma-4-E2B-it.litertlm" → "GEMMA 4 E2B"; unknown files keep a tidied file name. */

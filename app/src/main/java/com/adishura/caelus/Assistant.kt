@@ -75,6 +75,10 @@ data class CaelusState(
     val gauntletOn: Boolean = false,
     /** Shown once if the previous session closed by crashing. */
     val crashNote: String = "",
+    /** Protocols kept in the knowledge core instead of being deleted. */
+    val notes: List<Protocol> = emptyList(),
+    /** Conversation mode: the mic reopens after every reply until it is ended. */
+    val conversation: Boolean = false,
 )
 
 /**
@@ -88,7 +92,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     private var askJob: Job? = null
     private var sayJob: Job? = null
     private val main = Handler(Looper.getMainLooper())
-    private val _state = MutableStateFlow(CaelusState(protocols = store.load(), address = store.address, spoken = store.spoken))
+    private val _state = MutableStateFlow(CaelusState(protocols = store.load(), address = store.address, spoken = store.spoken, notes = store.notes))
     val state: StateFlow<CaelusState> = _state
 
     private var model: Model? = null
@@ -97,6 +101,8 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     private var greeted = false
     private var sayToken = 0
     private var lastLine = 0
+    /** When something was last heard in conversation mode. */
+    private var lastHeardAt = 0L
 
     // Device voice: only used if Aelina's own voice can't load.
     private var fallback: TextToSpeech? = null
@@ -219,7 +225,11 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun idle() = _state.update { if (it.mode == Mode.Speaking) it.copy(mode = Mode.Idle) else it }
+    /** Called when Aelina finishes speaking: stand by, or in conversation mode listen again. */
+    private fun idle() {
+        _state.update { if (it.mode == Mode.Speaking) it.copy(mode = Mode.Idle) else it }
+        if (_state.value.conversation && _state.value.mode == Mode.Idle) converse()
+    }
 
     private fun maybeGreet() {
         val voiceSettled = speech.ready || voiceFailed
@@ -253,6 +263,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     /** Tap, Space, Enter or a headset button: answer, then listen for one protocol. */
     fun listen() {
         val m = model ?: return
+        if (_state.value.conversation) return endConversation("Conversation mode ended, $you.")
         when (_state.value.mode) {
             Mode.Listening, Mode.Teaching -> { stopListening(); _state.update { it.copy(mode = Mode.Idle) }; return }
             Mode.Thinking -> { stopTalking(); return }
@@ -268,6 +279,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
      */
     private fun startListening(
         m: Model, free: Boolean, teach: Boolean = false, prompt: String = "Listening…", ms: Int = LISTEN_MS,
+        onSilence: (() -> Unit)? = null,
         onHeard: (String) -> Unit,
     ) {
         stopListening()
@@ -303,17 +315,19 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             override fun onResult(hypothesis: String?) = finish(hypothesis)
             override fun onFinalResult(hypothesis: String?) {
                 finish(hypothesis)
-                if (!done) { done = true; stopListening(); say(NO_INPUT.format(you)) }
+                if (!done) { done = true; stopListening(); silence() }
             }
             override fun onError(exception: Exception?) {
                 done = true; stopListening()
+                _state.update { it.copy(conversation = false) }
                 say("Audio input reported a fault, $you.")
             }
             override fun onTimeout() {
                 if (done) return
                 done = true; stopListening()
-                say(NO_INPUT.format(you))
+                silence()
             }
+            fun silence() { if (onSilence != null) onSilence() else say(NO_INPUT.format(you)) }
         }, ms)
     }
 
@@ -335,6 +349,8 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
     /** Carries out a protocol: reply, open its link, or reply then open. */
     fun run(p: Protocol) {
+        // Opening a link puts the browser in front, where the mic can't listen: conversation mode ends.
+        if (p.hasLink) _state.update { it.copy(conversation = false) }
         when {
             p.hasReply && p.hasLink -> say(reply(p)) { idle(); open(p.link) }
             p.hasReply -> say(reply(p))
@@ -383,6 +399,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     fun stopAll() {
         stopTalking()
         stopListening()
+        _state.update { it.copy(conversation = false) }
         _state.update {
             if (it.mode == Mode.Listening || it.mode == Mode.Teaching || it.mode == Mode.Thinking || it.mode == Mode.Speaking)
                 it.copy(mode = Mode.Idle, line = "Standing by.", heard = "") else it
@@ -405,6 +422,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     /** Listens with no word list, so [onHeard] gets how the model hears you say a phrase. */
     fun teach(onHeard: (String) -> Unit) {
         val m = model ?: return
+        _state.update { it.copy(conversation = false) }
         stopTalking()
         startListening(m, free = true, teach = true) { heard ->
             _state.update { it.copy(mode = Mode.Idle, line = "Heard \"$heard\"") }
@@ -427,6 +445,42 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteProtocol(p: Protocol) = setProtocols(_state.value.protocols.filterNot { it.id == p.id })
+
+    /** Removes [p] from the protocols; with [keep] it moves into the knowledge core instead of being deleted. */
+    fun removeProtocol(p: Protocol, keep: Boolean) {
+        if (keep) addNotes(listOf(p))
+        deleteProtocol(p)
+    }
+
+    /** Clears every protocol. Yes: start fresh. No ([keep]): they move into the knowledge core. */
+    fun clearProtocols(keep: Boolean) {
+        if (keep) addNotes(_state.value.protocols)
+        setProtocols(emptyList())
+    }
+
+    private fun addNotes(moved: List<Protocol>) {
+        val phrases = moved.map { Matcher.clean(it.phrase) }.toSet()
+        // A newer copy of the same phrase replaces the older note.
+        setNotes((_state.value.notes.filterNot { Matcher.clean(it.phrase) in phrases } + moved).takeLast(ProtocolStore.MAX_NOTES))
+    }
+
+    fun forgetNote(n: Protocol) = setNotes(_state.value.notes.filterNot { it.id == n.id })
+
+    /** Moves notes back into the protocols, as many as fit. Returns how many were restored. */
+    fun restoreNotes(list: List<Protocol>): Int {
+        val room = ProtocolStore.MAX - _state.value.protocols.size
+        val back = list.take(room.coerceAtLeast(0))
+        if (back.isEmpty()) return 0
+        val ids = back.map { it.id }.toSet()
+        setProtocols(_state.value.protocols.filterNot { it.id in ids } + back)
+        setNotes(_state.value.notes.filterNot { it.id in ids })
+        return back.size
+    }
+
+    private fun setNotes(list: List<Protocol>) {
+        store.notes = list
+        _state.update { it.copy(notes = list) }
+    }
 
     private fun setProtocols(list: List<Protocol>) {
         store.save(list)
@@ -543,13 +597,18 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Answers [question] from the knowledge core, showing the answer as it is written, then says it. */
+    /**
+     * Answers [question] from the knowledge core, showing the answer as it is written, then says it.
+     * In conversation mode the question can follow on from the ones before.
+     */
     fun ask(question: String) {
         val q = question.trim()
         if (q.isEmpty()) return
         stopTalking()
         stopListening()
         if (!brain.ready) return say(knowledgeOffline())
+        val facts = Notes.relevant(q, _state.value.notes).map { Notes.fact(it, you) }
+        val followUp = _state.value.conversation
         _state.update { it.copy(mode = Mode.Thinking, question = q, answer = "", line = "Analysing…", heard = q) }
         askJob = viewModelScope.launch {
             var raw = ""
@@ -568,7 +627,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
                 }
             }
             try {
-                brain.ask(q, you).flowOn(Dispatchers.Default).collect { s ->
+                brain.ask(q, you, facts, followUp).flowOn(Dispatchers.Default).collect { s ->
                     raw = s
                     val shown = Brain.forSpeech(s, sentences = 99)
                     _state.update { it.copy(answer = shown, line = if (it.mode == Mode.Speaking) shown else it.line) }
@@ -596,6 +655,56 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ------------------------------------------------------------------ conversation mode
+
+    /** Long-press on the core: start or end conversation mode. */
+    fun toggleConversation() {
+        if (_state.value.conversation) endConversation("Conversation mode ended, $you.") else startConversation()
+    }
+
+    private fun startConversation() {
+        if (model == null) return
+        when (_state.value.mode) { Mode.Starting, Mode.Broken -> return; else -> {} }
+        stopTalking()
+        stopListening()
+        brain.forget()
+        lastHeardAt = System.currentTimeMillis()
+        _state.update { it.copy(conversation = true, heard = "") }
+        say(
+            if (brain.ready) "Conversation mode, $you. I am listening."
+            else "Conversation mode, $you. My knowledge core is offline, so protocols only.",
+        )
+    }
+
+    /** Ends conversation mode, saying [line] if given. */
+    private fun endConversation(line: String? = null) {
+        _state.update { it.copy(conversation = false) }
+        stopListening()
+        if (line != null) say(line) else _state.update { it.copy(mode = Mode.Idle, line = "Standing by.", heard = "") }
+    }
+
+    /** Listens again; long silence ends conversation mode by itself. */
+    private fun converse() {
+        val m = model ?: return
+        if (!_state.value.conversation) return
+        if (System.currentTimeMillis() - lastHeardAt > CONVERSE_IDLE_MS) {
+            return endConversation("No one has spoken for a while, $you. Conversation mode ended.")
+        }
+        startListening(m, free = true, prompt = "Conversation · listening…", ms = CONVERSE_LISTEN_MS, onSilence = { converse() }) { heard ->
+            onConversation(heard)
+        }
+    }
+
+    private fun onConversation(heard: String) {
+        lastHeardAt = System.currentTimeMillis()
+        when (val turn = Matcher.conversationTurn(heard, _state.value.protocols)) {
+            Matcher.Turn.End -> endConversation("Conversation mode ended, $you.")
+            Matcher.Turn.Noise -> converse()
+            is Matcher.Turn.Run -> run(turn.protocol)
+            Matcher.Turn.Ask -> if (brain.ready) ask(heard) else say(NOT_RECOGNISED.format(you))
+        }
+    }
+
     override fun onCleared() {
         askJob?.cancel()
         brain.release()
@@ -608,6 +717,10 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     companion object {
         const val LISTEN_MS = 7000
         const val QUESTION_MS = 10000
+        /** Conversation mode: each listen lasts this long, then quietly starts again. */
+        const val CONVERSE_LISTEN_MS = 15000
+        /** Conversation mode ends by itself after this long without hearing anyone. */
+        const val CONVERSE_IDLE_MS = 3 * 60 * 1000L
         /** Most sentences of an answer that are read aloud (all are shown). */
         const val MAX_SPOKEN = 4
         const val CRASH_LOG = "last_crash.txt"

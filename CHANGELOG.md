@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xxii--colloquium">RC XXII</a> ·
   <a href="#rc-xxi--manus">RC XXI</a> ·
   <a href="#rc-xx--nomen-verum">RC XX</a> ·
   <a href="#rc-xix--ordo">RC XIX</a> ·
@@ -28,6 +29,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| [RC XXII](#rc-xxii--colloquium) | Colloquium | 13 Dec 2026 | Conversation mode; removed protocols kept in the knowledge core |
 | RC XXI | Manus | 12 Dec 2026 | Aelina Gauntlet: launch, listen and stop buttons |
 | RC XX | Nomen Verum | 12 Dec 2026 | Says her name naturally: Ay-LEE-nuh |
 | RC XIX | Ordo | 12 Dec 2026 | Fixes overlapping text while starting up |
@@ -49,6 +51,21 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XXII · Colloquium
+
+*13 December 2026*
+
+**Added**
+- Conversation mode: hold the core and the mic stays on. Aelina answers questions (follow-ups keep their context), runs protocols that are clearly said, and listens again after every reply. Hold the core again, tap it, say "goodbye" or "stop", or press the gauntlet's Stop key to end it; three minutes of silence ends it by itself.
+- Removing a protocol asks: save it to the knowledge core, or remove it for good.
+- CLEAR ALL on the Protocols screen. Yes: delete them all and begin fresh. No, or closing the box: move them to the knowledge core.
+- Protocols kept in the knowledge core are saved on the device straight away and stay after Aelina is closed. When a question relates to one, the knowledge core reads it as background before answering.
+- Knowledge core list on the Protocols screen: view, restore or forget kept protocols. The Ask screen shows how many are kept.
+
+**Changed**
+- The knowledge core holds 2048 tokens (was 1024), room for a few follow-up questions.
+- STOP on the Speak and Ask screens also ends conversation mode.
 
 ## RC XXI · Manus
 

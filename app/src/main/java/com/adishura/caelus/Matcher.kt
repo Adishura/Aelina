@@ -102,6 +102,42 @@ object Matcher {
         return prev[b.length]
     }
 
+    /** Saying one of these in conversation mode ends it. */
+    val END = listOf(
+        "stop", "goodbye", "good bye", "bye", "bye bye", "that is all", "that s all", "thats all",
+        "end conversation", "stop conversation", "stop listening", "thank you that s all",
+    )
+
+    /** In conversation mode a protocol must sound this close, so ordinary questions aren't taken for one. */
+    const val CONVERSE_MIN = 0.75
+
+    /** What to do with one thing heard in conversation mode. */
+    sealed interface Turn {
+        data object End : Turn
+        data object Noise : Turn
+        data class Run(val protocol: Protocol) : Turn
+        data object Ask : Turn
+    }
+
+    /**
+     * Conversation mode hears any words. A clear protocol runs it; "goodbye" or "stop" ends the
+     * conversation; stray single words are ignored; anything else is a question for the knowledge core.
+     */
+    fun conversationTurn(heard: String, protocols: List<Protocol>): Turn {
+        val words = clean(heard).split(' ').filter { it.isNotBlank() && it != "unk" }
+        if (words.isEmpty()) return Turn.Noise
+        val core = words.filter { it !in WAKE }.joinToString(" ")
+        if (core in END) return Turn.End
+        val r = match(heard, protocols)
+        if (r is Result.Match && r.score >= CONVERSE_MIN) {
+            val said = words.count { it !in SKIP }
+            val shortest = r.protocol.allPhrases().minOf { clean(it).split(' ').count { w -> w.isNotBlank() } }
+            if (said <= shortest + 1) return Turn.Run(r.protocol)
+        }
+        if (words.size < 2) return Turn.Noise
+        return Turn.Ask
+    }
+
     /** Everything the recognizer may hear: each phrase on its own and after each verb. */
     fun grammar(protocols: List<Protocol>): List<String> {
         val phrases = (protocols.flatMap { it.allPhrases() } + QUESTION).map(::clean).filter { it.isNotBlank() }.distinct()

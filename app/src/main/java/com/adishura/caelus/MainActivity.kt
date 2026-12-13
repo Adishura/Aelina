@@ -24,12 +24,18 @@ class MainActivity : ComponentActivity() {
     private val caelus: Assistant by viewModels()
     private var tab by mutableStateOf(Tab.Core)
     private var pendingTeach: ((String) -> Unit)? = null
+    private var pendingConverse = false
 
     private val askMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) return@registerForActivityResult
         val teach = pendingTeach
         pendingTeach = null
-        if (teach != null) caelus.teach(teach) else caelus.listen()
+        when {
+            teach != null -> caelus.teach(teach)
+            pendingConverse -> caelus.toggleConversation()
+            else -> caelus.listen()
+        }
+        pendingConverse = false
     }
 
     // The knowledge-core model is picked with the system file picker and copied into the app.
@@ -43,6 +49,11 @@ class MainActivity : ComponentActivity() {
     /** Listen, asking for the microphone the first time. */
     private fun listen() {
         if (hasMic()) caelus.listen() else askMic.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    /** Hold the core: conversation mode on or off, asking for the microphone the first time. */
+    private fun converse() {
+        if (hasMic()) caelus.toggleConversation() else { pendingConverse = true; askMic.launch(Manifest.permission.RECORD_AUDIO) }
     }
 
     private fun teach(onHeard: (String) -> Unit) {
@@ -62,18 +73,21 @@ class MainActivity : ComponentActivity() {
                 BackHandler(enabled = tab != Tab.Core) { tab = Tab.Core }
                 Shell(s, tab, onTab = { tab = it }) { wide ->
                     when (tab) {
-                        Tab.Core -> HudScreen(s, wide, onListen = ::listen, onRun = caelus::run)
-                        Tab.Speak -> SpeakScreen(s, wide, onSpeak = caelus::speak, onStop = caelus::stopTalking, onForget = caelus::forgetSpoken)
+                        Tab.Core -> HudScreen(s, wide, onListen = ::listen, onRun = caelus::run, onConverse = ::converse)
+                        Tab.Speak -> SpeakScreen(s, wide, onSpeak = caelus::speak, onStop = caelus::stopAll, onForget = caelus::forgetSpoken)
                         Tab.Ask -> AskScreen(
                             s, wide,
-                            onAsk = caelus::ask, onStop = caelus::stopTalking,
+                            onAsk = caelus::ask, onStop = caelus::stopAll,
                             onPick = { pickModel.launch(arrayOf("*/*")) },
                             onToggle = caelus::setBrainOn, onRemove = caelus::removeBrain,
                         )
                         Tab.Protocols -> ProtocolsScreen(
                             state = s, wide = wide,
                             onSave = caelus::saveProtocol,
-                            onDelete = caelus::deleteProtocol,
+                            onRemove = caelus::removeProtocol,
+                            onClearAll = caelus::clearProtocols,
+                            onForgetNote = caelus::forgetNote,
+                            onRestoreNotes = caelus::restoreNotes,
                             onRun = caelus::run,
                             onPreview = caelus::preview,
                             onTeach = ::teach,

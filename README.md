@@ -67,11 +67,13 @@ She greets you by the time of day, understands made-up names through sound-alike
 |:--|:--|:--|
 | Core | Greets you by the time of day, then listens for one protocol | Tap the core, or press Space, Enter or a headset button |
 | Protocols | Up to 50 phrases. Each one replies (VOX), opens a link (ACT), or replies then opens (A+V) | Protocols → New protocol: "When I say", a reply, a link |
-| Speak | Says anything you type; keeps your last 20 lines for one-tap repeats | Speak → type → SPEAK |
+| Conversation mode | The mic stays on: ask follow-up questions and say protocols freely, without tapping each time | Hold the core; hold again, tap it, or say "goodbye" to end |
+| Speak | Says anything you type; keeps your last 6 lines for one-tap repeats | Speak → type → SPEAK |
 | Teach my voice | Learns how you pronounce a phrase, so made-up names are understood | In a protocol, tap Teach my voice and say the phrase |
 | Launch lines | Three spoken lines for opening a link, picked at random, never the same twice in a row | Automatic for ACT protocols |
 | Ask | Answers any question offline from the knowledge core, shown on screen and read aloud | Ask → type a question → ASK, or tap the core and say "Question" |
 | Knowledge core | Offline language model (Gemma 4 E2B recommended), loaded from a file once, switchable on and off | Ask → LOAD MODEL FILE (see Knowledge core setup) |
+| Remove or clear | Remove one protocol or clear them all. Each can be deleted for good or saved to the knowledge core, where Aelina still uses it to answer questions | Protocols → × on a row, or CLEAR ALL |
 | Address | Aelina calls you sir, ma'am or any name; `{you}` in a reply becomes that name | Protocols → Aelina calls me |
 
 **Highlights:** fully offline · own voice, no cloud · sound-alike matching · wake word "Aelina" · works with a Bluetooth remote or ESP32 keyboard
@@ -81,6 +83,8 @@ She greets you by the time of day, understands made-up names through sound-alike
 | Control | Function |
 |:--|:--|
 | Tap the core | Aelina answers "Yes, sir?" and listens |
+| Hold the core | Conversation mode on or off |
+| "Goodbye" · "Stop" | Ends conversation mode (it also ends after 3 minutes of silence) |
 | Space · Enter · F1 · headset button | Same as tapping the core (on the Core screen) |
 | F9 · F10 · F11 (gauntlet) | Open Aelina · open and listen · stop everything (anywhere, with the gauntlet switched on) |
 | "Aelina, …" | Optional: say the name before a protocol |
@@ -216,13 +220,14 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 
 ## Releases
 
-Latest: **[RC XXI · Manus](CHANGELOG.md#rc-xxi--manus)**, 12 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
+Latest: **[RC XXII · Colloquium](CHANGELOG.md#rc-xxii--colloquium)**, 13 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
 
 <details>
 <summary><b>All releases</b></summary>
 
 | Release | Title | Date |
 |:--|:--|:--|
+| [RC XXII](CHANGELOG.md#rc-xxii--colloquium) | Colloquium | 13 Dec 2026 |
 | [RC XXI](CHANGELOG.md#rc-xxi--manus) | Manus | 12 Dec 2026 |
 | [RC XX](CHANGELOG.md#rc-xx--nomen-verum) | Nomen Verum | 12 Dec 2026 |
 | [RC XIX](CHANGELOG.md#rc-xix--ordo) | Ordo | 12 Dec 2026 |

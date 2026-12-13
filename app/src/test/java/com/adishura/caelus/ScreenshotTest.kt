@@ -51,7 +51,7 @@ class ScreenshotTest {
                         Tab.Core -> HudScreen(state, wide, {}, {})
                         Tab.Speak -> SpeakScreen(state, wide, {}, {}, {})
                         Tab.Ask -> AskScreen(state, wide, {}, {}, {}, {}, {})
-                        Tab.Protocols -> ProtocolsScreen(state, wide, { true }, {}, {}, {}, {}, {}, {})
+                        Tab.Protocols -> ProtocolsScreen(state, wide, { true }, { _, _ -> }, {}, {}, { 0 }, {}, {}, {}, {}, {})
                     }
                 }
             }

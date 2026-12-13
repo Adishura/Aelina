@@ -95,7 +95,7 @@ fun AskScreen(
                 )
             } else {
                 Text(
-                    "Answers appear here and Aelina reads them aloud. On the Core screen, tap the core and say “Question”, then ask.",
+                    "Answers appear here and Aelina reads them aloud. On the Core screen, tap the core and say “Question”, then ask, or hold the core to talk freely.",
                     color = Muted, fontSize = 15.sp,
                 )
             }
@@ -150,6 +150,7 @@ private fun CorePanel(state: CaelusState, onPick: () -> Unit, onToggle: (Boolean
         PanelTitle("KNOWLEDGE CORE")
         Readout("MODEL", if (installed) "${state.modelName.ifBlank { "MODEL" }}  ·  ${state.modelMb} MB" else "NONE", installed)
         Readout("RUNS ON", "CPU  ·  OFFLINE", true)
+        Readout("NOTES", if (state.notes.isEmpty()) "NONE" else "%d FROM PROTOCOLS".format(state.notes.size), state.notes.isNotEmpty())
         if (k == Knowledge.Installing) {
             LinearProgressIndicator(progress = { state.installProgress }, modifier = Modifier.fillMaxWidth(), color = Gold, trackColor = Line)
             Text("Copying model  ·  %d%%".format((state.installProgress * 100).toInt()), color = Dim, fontFamily = Mono, fontSize = 12.sp)

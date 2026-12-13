@@ -14,7 +14,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -146,16 +148,16 @@ fun Shell(state: CaelusState, tab: Tab, onTab: (Tab) -> Unit, content: @Composab
 
 /** Home: the core in the middle, systems on the left, protocols on the right. */
 @Composable
-fun HudScreen(state: CaelusState, wide: Boolean, onListen: () -> Unit, onRun: (Protocol) -> Unit) {
+fun HudScreen(state: CaelusState, wide: Boolean, onListen: () -> Unit, onRun: (Protocol) -> Unit, onConverse: () -> Unit = {}) {
     Column(Modifier.fillMaxSize()) {
         if (wide) {
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 SystemsPanel(state, Modifier.width(240.dp).fillMaxHeight())
-                CoreArea(state, onListen, Modifier.weight(1f).fillMaxHeight())
+                CoreArea(state, onListen, onConverse, Modifier.weight(1f).fillMaxHeight())
                 ProtocolsPanel(state, onRun, Modifier.width(280.dp).fillMaxHeight())
             }
         } else {
-            CoreArea(state, onListen, Modifier.weight(1f).fillMaxWidth())
+            CoreArea(state, onListen, onConverse, Modifier.weight(1f).fillMaxWidth())
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 items(state.protocols, key = { it.id }) { c -> Chip(c) { onRun(c) } }
             }
@@ -181,7 +183,7 @@ fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit)
             Spacer(Modifier.weight(1f))
             val live = state.mode == Mode.Listening || state.mode == Mode.Teaching || state.mode == Mode.Thinking
             Text(
-                "● " + if (state.thinking) "COMPOSING" else statusLabel(state.mode),
+                "● " + if (state.thinking) "COMPOSING" else stateLabel(state),
                 color = statusColor(state.mode).copy(alpha = if (live || state.thinking) 0.4f + 0.6f * blink else 1f),
                 fontFamily = Mono, fontSize = if (compact) 11.sp else 12.sp, letterSpacing = if (compact) 1.sp else 2.sp,
                 maxLines = 1, softWrap = false,
@@ -224,7 +226,7 @@ private fun SystemsPanel(state: CaelusState, modifier: Modifier) {
         Readout("PROTOCOLS", "%02d / %02d".format(state.protocols.size, ProtocolStore.MAX), true)
         Readout("GAUNTLET", if (state.gauntletOn) "ON" else "OFF", state.gauntletOn)
         Spacer(Modifier.weight(1f))
-        Text("Offline · tap the core or press Space", color = Muted, fontSize = 12.sp)
+        Text("Offline · tap the core to listen · hold it to converse", color = Muted, fontSize = 12.sp)
     }
 }
 
@@ -254,7 +256,8 @@ private fun ProtocolsPanel(state: CaelusState, onRun: (Protocol) -> Unit, modifi
 }
 
 @Composable
-private fun CoreArea(state: CaelusState, onListen: () -> Unit, modifier: Modifier) {
+@OptIn(ExperimentalFoundationApi::class)
+private fun CoreArea(state: CaelusState, onListen: () -> Unit, onConverse: () -> Unit, modifier: Modifier) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val side: Dp = (min(maxWidth.value, maxHeight.value) * 0.94f).dp
         var taps by remember { mutableIntStateOf(0) }
@@ -267,13 +270,17 @@ private fun CoreArea(state: CaelusState, onListen: () -> Unit, modifier: Modifie
             taps = taps,
             readouts = if (booting) emptyList() else listOf(
                 "TIME" to clock,
-                "STATE" to statusLabel(state.mode),
+                "STATE" to stateLabel(state),
                 "KNOWLEDGE" to knowledgeLabel(state.knowledge),
                 "VOICE" to if (state.voiceReady) "JENNY" else "--",
             ),
             modifier = Modifier
                 .size(side)
-                .clickable(remember { MutableInteractionSource() }, indication = null) { taps++; onListen() },
+                // Tap: listen once. Hold: conversation mode on or off.
+                .combinedClickable(
+                    interactionSource = remember { MutableInteractionSource() }, indication = null,
+                    onLongClick = { taps++; onConverse() },
+                ) { taps++; onListen() },
         )
         if (booting) BootReadout(state)
     }
@@ -410,12 +417,17 @@ private fun statusColor(m: Mode) = when (m) {
     else -> Gold
 }
 
+/** Like [statusLabel], but shows conversation mode while it is on. */
+private fun stateLabel(s: CaelusState) =
+    if (s.conversation && (s.mode == Mode.Listening || s.mode == Mode.Idle)) "CONVERSATION" else statusLabel(s.mode)
+
 private fun hint(s: CaelusState) = when {
     s.mode == Mode.Starting -> "Loading offline speech model"
+    s.conversation -> "Conversation mode · speak freely · say “goodbye” or hold the core to end"
     s.mode == Mode.Broken -> "Speech core offline"
     s.mode == Mode.Thinking -> "Knowledge core · composing an answer"
-    s.knowledge == Knowledge.Online -> "Tap the core · say a protocol or “Question”"
-    else -> "Tap the core · say a protocol"
+    s.knowledge == Knowledge.Online -> "Tap the core · say a protocol or “Question” · hold to converse"
+    else -> "Tap the core · say a protocol · hold to converse"
 }
 
 /**

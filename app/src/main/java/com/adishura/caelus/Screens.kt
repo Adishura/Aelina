@@ -3,6 +3,8 @@ package com.adishura.caelus
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -114,12 +116,16 @@ fun SpeakScreen(state: CaelusState, wide: Boolean, onSpeak: (String) -> Unit, on
 // ---------------------------------------------------------------- Protocols
 
 /** Everything Aelina responds to: up to 50 phrases, each with a reply, a link, or both. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProtocolsScreen(
     state: CaelusState,
     wide: Boolean,
     onSave: (Protocol) -> Boolean,
-    onDelete: (Protocol) -> Unit,
+    onRemove: (Protocol, Boolean) -> Unit,
+    onClearAll: (Boolean) -> Unit,
+    onForgetNote: (Protocol) -> Unit,
+    onRestoreNotes: (List<Protocol>) -> Int,
     onRun: (Protocol) -> Unit,
     onPreview: (String) -> Unit,
     onTeach: ((String) -> Unit) -> Unit,
@@ -128,6 +134,9 @@ fun ProtocolsScreen(
     onGauntlet: () -> Unit = {},
 ) {
     var editing by remember { mutableStateOf<Protocol?>(null) }
+    var removing by remember { mutableStateOf<Protocol?>(null) }
+    var clearing by remember { mutableStateOf(false) }
+    var showNotes by remember { mutableStateOf(false) }
     var address by remember(state.address) { mutableStateOf(state.address) }
     val full = state.protocols.size >= ProtocolStore.MAX
 
@@ -141,6 +150,12 @@ fun ProtocolsScreen(
             Bracket(onClick = { if (!full) editing = Protocol(phrase = "") }) {
                 Text(if (full) "LIST FULL" else "+ NEW PROTOCOL", color = if (full) Dim else Gold, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp)
             }
+            if (state.protocols.isNotEmpty()) {
+                Spacer(Modifier.width(24.dp))
+                Bracket(onClick = { clearing = true }) {
+                    Text("CLEAR ALL", color = Ember, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp)
+                }
+            }
         }
         val title = "PROTOCOLS  %02d / %02d".format(state.protocols.size, ProtocolStore.MAX)
         if (wide) {
@@ -150,9 +165,9 @@ fun ProtocolsScreen(
                 actions()
             }
         } else {
-            // Narrow screens: title on its own line, the two actions below it.
+            // Narrow screens: title on its own line, the actions below it (wrapping if needed).
             Text(title, color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.5.sp)
-            Row(verticalAlignment = Alignment.CenterVertically) { actions() }
+            FlowRow(verticalArrangement = Arrangement.spacedBy(4.dp)) { actions() }
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -188,6 +203,22 @@ fun ProtocolsScreen(
                         )
                     }
                     Bracket(onClick = { onRun(p) }) { Text("RUN", color = Gold, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp) }
+                    IconButton(onClick = { removing = p }) { Icon(Icons.Filled.Close, "Remove", tint = Muted) }
+                }
+            }
+            item {
+                // Protocols kept in the knowledge core.
+                Row(
+                    Modifier.fillMaxWidth().clickable(enabled = state.notes.isNotEmpty()) { showNotes = true }.padding(top = 16.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("KNOWLEDGE CORE  %02d".format(state.notes.size), color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp)
+                    Spacer(Modifier.width(16.dp))
+                    Text(
+                        if (state.notes.isEmpty()) "Removed protocols can be kept here for the knowledge core"
+                        else "Kept for answering questions · tap to view or restore",
+                        color = Muted, fontSize = 13.sp, maxLines = 2, modifier = Modifier.weight(1f),
+                    )
                 }
             }
             item { Spacer(Modifier.height(48.dp)) }
@@ -205,9 +236,84 @@ fun ProtocolsScreen(
             onRun = onRun,
             onDismiss = { onCancelTeach(); editing = null },
             onSave = { if (onSave(it)) editing = null },
-            onDelete = if (state.protocols.any { it.id == p.id }) ({ onDelete(p); editing = null }) else null,
+            onDelete = if (state.protocols.any { it.id == p.id }) ({ onCancelTeach(); editing = null; removing = p }) else null,
         )
     }
+
+    removing?.let { p ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text("Remove “${p.phrase}”?") },
+            text = { Text("Save it to the knowledge core, so Aelina can still use it when answering questions, or remove it for good.") },
+            confirmButton = { TextButton(onClick = { onRemove(p, true); removing = null }) { Text("Save to knowledge core") } },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { onRemove(p, false); removing = null }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                    TextButton(onClick = { removing = null }) { Text("Cancel") }
+                }
+            },
+        )
+    }
+
+    if (clearing) {
+        val n = state.protocols.size
+        AlertDialog(
+            // Closing the box keeps them: they move to the knowledge core, the same as No.
+            onDismissRequest = { onClearAll(true); clearing = false },
+            title = { Text("Clear all $n protocols?") },
+            text = {
+                Text(
+                    "Yes: delete them all and begin fresh.\n\n" +
+                        "No: move them to the knowledge core, so Aelina can still use them when answering questions. " +
+                        "Closing this box does the same as No.\n\nEither way the protocol list starts empty.",
+                )
+            },
+            confirmButton = { TextButton(onClick = { onClearAll(true); clearing = false }) { Text("No, keep in knowledge core") } },
+            dismissButton = { TextButton(onClick = { onClearAll(false); clearing = false }) { Text("Yes, begin fresh", color = MaterialTheme.colorScheme.error) } },
+        )
+    }
+
+    if (showNotes) NotesDialog(state, onForgetNote, onRestoreNotes) { showNotes = false }
+}
+
+/** Protocols kept in the knowledge core: restore them to the list, or forget them. */
+@Composable
+private fun NotesDialog(state: CaelusState, onForget: (Protocol) -> Unit, onRestore: (List<Protocol>) -> Int, onClose: () -> Unit) {
+    var message by remember { mutableStateOf("") }
+    fun restore(list: List<Protocol>) {
+        val n = onRestore(list)
+        message = if (n < list.size) "The protocol list is full (${ProtocolStore.MAX}). Restored $n." else ""
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Knowledge core · ${state.notes.size}") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    "Aelina reads these when she answers a question. They no longer run as protocols.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
+                Spacer(Modifier.height(8.dp))
+                state.notes.forEach { n ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                            Text(n.phrase, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                listOfNotNull(n.reply.takeIf { it.isNotBlank() }?.let { "“$it”" }, n.link.takeIf { it.isNotBlank() }).joinToString("  →  "),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        TextButton(onClick = { restore(listOf(n)) }) { Text("Restore") }
+                        IconButton(onClick = { onForget(n) }) { Icon(Icons.Filled.Close, "Forget") }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+        dismissButton = { if (state.notes.isNotEmpty()) TextButton(onClick = { restore(state.notes) }) { Text("Restore all") } },
+    )
 }
 
 @Composable
