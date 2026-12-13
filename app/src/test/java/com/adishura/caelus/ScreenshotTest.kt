@@ -106,7 +106,7 @@ class ScreenshotTest {
     fun panelCore() = shot("panel_core", ready)
 
     @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
-    fun panelListening() = shot("panel_listening", ready.copy(mode = Mode.Listening, line = "Listening…", heard = "initiate zeus cyclone"))
+    fun panelListening() = shot("panel_listening", ready.copy(mode = Mode.Listening, line = "Listening…", heard = "initiate zeus cyclone", gate = 2, micDb = -27f, roomDb = -55f))
 
     @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
     fun panelSpeak() = shot("panel_speak", ready.copy(spoken = listOf("Good morning, class. Today we study photosynthesis.", "Settle down, everyone.", "Simulation ready, {you}.")), Tab.Speak)

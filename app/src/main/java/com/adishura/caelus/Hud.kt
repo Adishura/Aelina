@@ -293,22 +293,78 @@ fun Transcript(state: CaelusState) {
         Modifier.fillMaxWidth().drawBehind { corners(cooled(Gold, IceGold, cool).copy(alpha = 0.5f), 12.dp.toPx(), 1.dp.toPx()) }.padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // While listening, what is being heard replaces "Listening…", and two quiet meters replace the hint.
+        val listening = listeningNow(state)
         Text(
-            state.line, color = cooled(Pale, IcePale, cool), fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Light, textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 1000.dp),
+            if (listening && state.heard.isNotBlank()) "“${state.heard}”" else state.line,
+            color = if (listening && state.heard.isNotBlank()) IceGold else cooled(Pale, IcePale, cool),
+            fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Light, textAlign = TextAlign.Center,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 1000.dp),
         )
         Spacer(Modifier.height(4.dp))
-        Text(
-            when {
-                state.heard.isNotBlank() -> "Heard  ›  “${state.heard}”"
-                state.ignored.isNotBlank() && listeningNow(state) -> "Too quiet, ignored  ›  ${state.ignored}"
-                else -> hint(state)
-            },
-            color = if (state.heard.isNotBlank()) cooled(Gold, IceGold, cool) else Muted, fontSize = 13.sp,
-            textAlign = TextAlign.Center,
-        )
+        if (listening) {
+            VoiceRoomMeter(state.micDb, state.roomDb, Mic.GATES[state.gate], Modifier.height(18.dp))
+        } else {
+            Text(
+                if (state.heard.isNotBlank()) "Heard  ›  “${state.heard}”" else hint(state),
+                color = if (state.heard.isNotBlank()) cooled(Gold, IceGold, cool) else Muted, fontSize = 13.sp,
+                textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
+
+/**
+ * Two slim rows of boxes: VOICE fills with your speech, ROOM with the background. A thin gold tick
+ * marks the noise gate across both. Voice past the tick lights ice blue (heard); background past
+ * the tick turns amber, a sign the gate is set too low for this room.
+ */
+@Composable
+fun VoiceRoomMeter(voiceDb: Float, roomDb: Float, gateDb: Float?, modifier: Modifier = Modifier) {
+    fun norm(d: Float) = ((d - METER_MIN) / (METER_MAX - METER_MIN)).coerceIn(0f, 1f)
+    val voice by animateFloatAsState(norm(voiceDb), tween(120), label = "voice")
+    val room by animateFloatAsState(norm(roomDb), tween(400), label = "room")
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text("VOICE", color = Muted, fontFamily = Mono, fontSize = 7.sp, letterSpacing = 1.sp, lineHeight = 8.sp)
+            Text("ROOM", color = Muted, fontFamily = Mono, fontSize = 7.sp, letterSpacing = 1.sp, lineHeight = 8.sp)
+        }
+        Spacer(Modifier.width(8.dp))
+        Canvas(Modifier.width(160.dp).height(18.dp)) {
+            val n = METER_BOXES
+            val gap = 2.dp.toPx()
+            val w = (size.width - gap * (n - 1)) / n
+            val h = 4.dp.toPx()
+            val rows = listOf(size.height / 2 - h - 1.dp.toPx(), size.height / 2 + 1.dp.toPx())
+            for (r in 0..1) {
+                val fill = if (r == 0) voice else room
+                for (i in 0 until n) {
+                    val t = (i + 0.5f) / n
+                    val past = gateDb == null || METER_MIN + t * (METER_MAX - METER_MIN) >= gateDb
+                    val color = when {
+                        t > fill -> IcePale.copy(alpha = 0.08f)
+                        r == 0 && past -> IceGold
+                        r == 0 -> Muted.copy(alpha = 0.45f)
+                        past && gateDb != null -> Amber
+                        else -> Muted.copy(alpha = 0.55f)
+                    }
+                    drawRect(color, Offset(i * (w + gap), rows[r]), Size(w, h))
+                }
+            }
+            if (gateDb != null) {
+                val x = norm(gateDb) * size.width
+                drawLine(Gold, Offset(x, 0f), Offset(x, size.height), 1.2.dp.toPx())
+            }
+        }
+        // Balances the labels, so the meter stays centred under the line above.
+        Spacer(Modifier.width(36.dp))
+    }
+}
+
+private val Amber = Color(0xFFE0A040)
+private const val METER_MIN = -70f
+private const val METER_MAX = -10f
+private const val METER_BOXES = 32
 
 @Composable
 fun PanelTitle(text: String) {
@@ -429,8 +485,6 @@ private fun listeningNow(s: CaelusState) = s.mode == Mode.Listening
 
 private fun hint(s: CaelusState) = when {
     s.mode == Mode.Starting -> "Loading offline speech model"
-    listeningNow(s) && s.gate > 0 ->
-        "Mic %s  ·  noise gate %.0f dB".format(if (s.micDb <= Mic.SILENT) "--" else "%.0f dB".format(s.micDb), Mic.GATES[s.gate])
     s.conversation -> "Conversation mode · speak freely · say “goodbye” or hold the core to end"
     s.mode == Mode.Broken -> "Speech core offline"
     s.mode == Mode.Thinking -> "Knowledge core · composing an answer"

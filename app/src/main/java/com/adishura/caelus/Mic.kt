@@ -26,7 +26,8 @@ class Mic(private val rec: Recognizer, private val gateDb: Float?, private val l
         fun partial(text: String)
         fun heard(text: String, db: Float)
         fun ignored(text: String, db: Float)
-        fun level(db: Float)
+        /** [voice]: the current sound if it stands out from the room, else silent. [room]: the background level. */
+        fun level(voice: Float, room: Float)
         fun timeout()
         fun error(e: Exception)
     }
@@ -59,6 +60,7 @@ class Mic(private val rec: Recognizer, private val gateDb: Float?, private val l
         var remaining = timeoutMs.toLong() * RATE / 1000
         var loudest = SILENT
         var frames = 0
+        val recent = FloatArray(ROOM_FRAMES) { SILENT }
         try {
             audio.startRecording()
             if (audio.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw IOException("Microphone is busy")
@@ -68,7 +70,12 @@ class Mic(private val rec: Recognizer, private val gateDb: Float?, private val l
                 if (n == 0) continue
                 val db = dbfs(buf, n)
                 loudest = max(loudest, db)
-                if (++frames % 2 == 0) post { listener.level(db) }
+                recent[frames % ROOM_FRAMES] = db
+                if (++frames % 2 == 0) {
+                    val room = roomLevel(recent, minOf(frames, ROOM_FRAMES))
+                    val voice = if (db >= room + VOICE_ABOVE_ROOM) db else SILENT
+                    post { listener.level(voice, room) }
+                }
                 if (rec.acceptWaveForm(buf, n)) {
                     report(text(rec.result, "text"), loudest)
                     loudest = SILENT
@@ -118,6 +125,18 @@ class Mic(private val rec: Recognizer, private val gateDb: Float?, private val l
             val rms = sqrt(sum / n)
             return if (rms < 1.0) SILENT else (20 * log10(rms / 32768.0)).toFloat()
         }
+
+        /** Background level: the quiet end (20th percentile) of the last few seconds. */
+        fun roomLevel(levels: FloatArray, n: Int): Float {
+            if (n <= 0) return SILENT
+            val sorted = levels.copyOf(n).sorted()
+            return sorted[(n - 1) / 5]
+        }
+
+        /** About 3 seconds of frames decide the room level. */
+        const val ROOM_FRAMES = 30
+        /** Sound counts as voice when it is this much louder than the room. */
+        const val VOICE_ABOVE_ROOM = 8f
 
         private fun text(json: String?, key: String): String {
             val t = json?.let { runCatching { JSONObject(it).optString(key) }.getOrNull() }.orEmpty().trim()

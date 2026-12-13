@@ -78,10 +78,10 @@ data class CaelusState(
     val conversation: Boolean = false,
     /** Noise gate level, an index into [Mic.GATES]: 0 off … 3 high. */
     val gate: Int = 0,
-    /** Live microphone level while listening, in dB below full scale. */
+    /** Live voice level while listening (silent when nothing stands out from the room), in dB below full scale. */
     val micDb: Float = Mic.SILENT,
-    /** Last speech the noise gate ignored, with its level. */
-    val ignored: String = "",
+    /** Background level while listening, in dB below full scale. */
+    val roomDb: Float = Mic.SILENT,
     /** Deep think: the knowledge core reasons before it answers (slower, more careful). */
     val deepThink: Boolean = false,
 )
@@ -237,7 +237,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
     /** Called when Aelina finishes speaking: stand by, or in conversation mode listen again. */
     private fun idle() {
-        _state.update { if (it.mode == Mode.Speaking) it.copy(mode = Mode.Idle, micDb = Mic.SILENT) else it }
+        _state.update { if (it.mode == Mode.Speaking) it.copy(mode = Mode.Idle, micDb = Mic.SILENT, roomDb = Mic.SILENT) else it }
         if (_state.value.conversation && _state.value.mode == Mode.Idle) converse()
     }
 
@@ -301,7 +301,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             return
         }
         _state.update {
-            it.copy(mode = if (teach) Mode.Teaching else Mode.Listening, line = if (teach) "Say it now…" else prompt, heard = "", ignored = "", micDb = Mic.SILENT)
+            it.copy(mode = if (teach) Mode.Teaching else Mode.Listening, line = if (teach) "Say it now…" else prompt, heard = "", micDb = Mic.SILENT, roomDb = Mic.SILENT)
         }
         var done = false
         fun silence() { if (onSilence != null) onSilence() else say(NO_INPUT.format(you)) }
@@ -312,12 +312,12 @@ class Assistant(app: Application) : AndroidViewModel(app) {
                 if (done) return
                 done = true
                 stopListening()
-                _state.update { it.copy(heard = text, ignored = "", micDb = db) }
+                _state.update { it.copy(heard = text) }
                 onHeard(text)
             }
-            override fun ignored(text: String, db: Float) =
-                _state.update { it.copy(heard = "", ignored = "“$text”  %.0f dB".format(db)) }
-            override fun level(db: Float) = _state.update { it.copy(micDb = db) }
+            // Speech below the noise gate: clear any half-heard words and keep listening.
+            override fun ignored(text: String, db: Float) = _state.update { it.copy(heard = "") }
+            override fun level(voice: Float, room: Float) = _state.update { it.copy(micDb = voice, roomDb = room) }
             override fun timeout() {
                 if (done) return
                 done = true

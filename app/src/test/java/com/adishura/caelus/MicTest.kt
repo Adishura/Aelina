@@ -21,4 +21,14 @@ class MicTest {
         assertTrue(levels.zipWithNext().all { (a, b) -> a < b })
         assertEquals(Mic.GATES.size, Mic.GATE_NAMES.size)
     }
+
+    @Test fun roomIsTheQuietEnd() {
+        // Mostly quiet room (−60 dB) with a few loud words (−25 dB): the room level stays quiet.
+        val levels = FloatArray(30) { if (it % 4 == 0) -25f else -60f }
+        assertEquals(-60f, Mic.roomLevel(levels, 30))
+    }
+
+    @Test fun noisyRoomIsNoisy() = assertEquals(-40f, Mic.roomLevel(FloatArray(30) { -40f }, 30))
+
+    @Test fun roomBeforeAnySound() = assertEquals(Mic.SILENT, Mic.roomLevel(FloatArray(30), 0))
 }
