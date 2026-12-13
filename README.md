@@ -222,13 +222,14 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 
 ## Releases
 
-Latest: **[RC XXII · Colloquium](CHANGELOG.md#rc-xxii--colloquium)**, 13 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
+Latest: **[RC XXIII · Spatium](CHANGELOG.md#rc-xxiii--spatium)**, 13 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
 
 <details>
 <summary><b>All releases</b></summary>
 
 | Release | Title | Date |
 |:--|:--|:--|
+| [RC XXIII](CHANGELOG.md#rc-xxiii--spatium) | Spatium | 13 Dec 2026 |
 | [RC XXII](CHANGELOG.md#rc-xxii--colloquium) | Colloquium | 13 Dec 2026 |
 | [RC XXI](CHANGELOG.md#rc-xxi--manus) | Manus | 12 Dec 2026 |
 | [RC XX](CHANGELOG.md#rc-xx--nomen-verum) | Nomen Verum | 12 Dec 2026 |

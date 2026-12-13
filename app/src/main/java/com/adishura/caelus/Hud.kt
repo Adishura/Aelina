@@ -40,6 +40,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
@@ -134,11 +138,11 @@ fun Shell(state: CaelusState, tab: Tab, onTab: (Tab) -> Unit, content: @Composab
             )
             .drawBehind { backdrop(cool) },
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp)) {
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 28.dp, vertical = 28.dp)) {
             val wide = maxWidth > maxHeight * 1.15f
             Column(Modifier.fillMaxSize()) {
                 TopBar(state, tab, compact = !wide, onTab = onTab)
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(36.dp))
                 Box(Modifier.weight(1f).fillMaxWidth()) { content(wide) }
             }
         }
@@ -157,11 +161,11 @@ fun HudScreen(state: CaelusState, wide: Boolean, onListen: () -> Unit, onRun: (P
             }
         } else {
             CoreArea(state, onListen, onConverse, Modifier.weight(1f).fillMaxWidth())
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 16.dp)) {
                 items(state.protocols, key = { it.id }) { c -> Chip(c) { onRun(c) } }
             }
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(24.dp))
         Transcript(state)
     }
 }
@@ -188,8 +192,8 @@ fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit)
                 maxLines = 1, softWrap = false,
             )
         }
-        Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
+        Spacer(Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 16.dp)) {
             Tab.entries.forEach { t2 ->
                 val on = t2 == tab
                 Box(
@@ -202,7 +206,7 @@ fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit)
                                 corners(Gold, 8.dp.toPx(), 1.5.dp.toPx())
                             }
                         }
-                        .padding(horizontal = if (compact) 10.dp else 16.dp, vertical = 8.dp),
+                        .padding(horizontal = if (compact) 10.dp else 18.dp, vertical = 10.dp),
                 ) {
                     Text(
                         if (compact) t2.short else t2.label, color = if (on) Gold else Muted,
@@ -216,7 +220,7 @@ fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit)
 
 @Composable
 private fun SystemsPanel(state: CaelusState, modifier: Modifier) {
-    Column(modifier.padding(end = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier.padding(end = 32.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         PanelTitle("SYSTEMS")
         // Only what the core's corner readouts don't already show. The voice keeps its credit (Jenny, Dioco).
         Readout("HEARING", if (state.mode == Mode.Starting) "LOADING" else if (state.mode == Mode.Broken) "FAULT" else "ONLINE", state.mode != Mode.Starting)
@@ -229,14 +233,14 @@ private fun SystemsPanel(state: CaelusState, modifier: Modifier) {
 
 @Composable
 private fun ProtocolsPanel(state: CaelusState, onRun: (Protocol) -> Unit, modifier: Modifier) {
-    Column(modifier.padding(start = 24.dp)) {
+    Column(modifier.padding(start = 32.dp)) {
         PanelTitle("PROTOCOLS  %02d/%02d".format(state.protocols.size, ProtocolStore.MAX))
-        Spacer(Modifier.height(8.dp))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Spacer(Modifier.height(14.dp))
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(state.protocols, key = { it.id }) { c ->
                 val live = c.hasLink || c.hasReply
                 Row(
-                    Modifier.fillMaxWidth().clickable { onRun(c) }.padding(vertical = 6.dp),
+                    Modifier.fillMaxWidth().clickable { onRun(c) }.padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.size(5.dp).background(if (live) Gold else Line, RoundedCornerShape(50)))
@@ -262,7 +266,8 @@ private fun CoreArea(state: CaelusState, onListen: () -> Unit, onConverse: () ->
         val clock by produceState(now()) { while (true) { value = now(); kotlinx.coroutines.delay(1000) } }
         // While booting, the boot lines take the space below the core, so the corner readouts wait.
         val booting = state.mode == Mode.Starting || !(state.voiceReady || state.textOnly)
-        Core(
+        // No haptic tick on hold: on panels without a vibration motor it plays as a small speaker click.
+        CompositionLocalProvider(LocalHapticFeedback provides NoHaptics) { Core(
             mode = state.mode,
             taps = taps,
             readouts = if (booting) emptyList() else listOf(
@@ -278,7 +283,7 @@ private fun CoreArea(state: CaelusState, onListen: () -> Unit, onConverse: () ->
                     interactionSource = remember { MutableInteractionSource() }, indication = null,
                     onLongClick = { taps++; onConverse() },
                 ) { taps++; onListen() },
-        )
+        ) }
         if (booting) BootReadout(state)
     }
 }
@@ -367,7 +372,7 @@ private const val METER_BOXES = 32
 fun PanelTitle(text: String) {
     Column {
         Text(text, color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.5.sp)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(12.dp))
         Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(Gold.copy(alpha = 0.5f), Color.Transparent))))
     }
 }
@@ -386,7 +391,7 @@ private fun Chip(c: Protocol, onClick: () -> Unit) {
         Modifier
             .border(1.dp, Line, RoundedCornerShape(50))
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 18.dp, vertical = 10.dp),
     ) {
         Text(c.phrase, color = if (c.hasLink || c.hasReply) Pale else Muted, fontSize = 14.sp)
     }
@@ -406,7 +411,7 @@ fun Bracket(onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         Modifier
             .clickable(onClick = onClick)
-            .padding(horizontal = 2.dp, vertical = 10.dp)
+            .padding(horizontal = 2.dp, vertical = 12.dp)
             .drawBehind {
                 val y = size.height + 4.dp.toPx()
                 drawLine(Gold.copy(alpha = 0.45f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
@@ -650,4 +655,9 @@ fun knowledgeLabel(k: Knowledge) = when (k) {
     Knowledge.Loading -> "LOADING"
     Knowledge.Online -> "ONLINE"
     Knowledge.Fault -> "FAULT"
+}
+
+/** Swallows haptic feedback (see the core's long press). */
+private object NoHaptics : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {}
 }

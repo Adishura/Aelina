@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xxiii--spatium">RC XXIII</a> ·
   <a href="#rc-xxii--colloquium">RC XXII</a> ·
   <a href="#rc-xxi--manus">RC XXI</a> ·
   <a href="#rc-xx--nomen-verum">RC XX</a> ·
@@ -29,6 +30,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| [RC XXIII](#rc-xxiii--spatium) | Spatium | 13 Dec 2026 | No click on conversation mode; more spacious layout |
 | [RC XXII](#rc-xxii--colloquium) | Colloquium | 13 Dec 2026 | Conversation mode, noise gate, deep think; removed protocols kept in the knowledge core |
 | RC XXI | Manus | 12 Dec 2026 | Aelina Gauntlet: launch, listen and stop buttons |
 | RC XX | Nomen Verum | 12 Dec 2026 | Says her name naturally: Ay-LEE-nuh |
@@ -51,6 +53,17 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XXIII · Spatium
+
+*13 December 2026*
+
+**Fixed**
+- No small click when conversation mode is switched on or off. Holding the core no longer asks for a haptic tick, which panels without a vibration motor play as a speaker click.
+- Every spoken line now fades in and out over 15 ms, so playback never starts or stops on a pop. Cached lines are made again once, in the new form.
+
+**Changed**
+- More spacious layout on every screen: wider margins, more room under the header and between tabs, buttons spaced further apart (and wrapping on narrow screens), taller protocol and recent-line rows, and the knowledge core line on Protocols now sits on two lines instead of squeezing beside its title.
 
 ## RC XXII · Colloquium
 

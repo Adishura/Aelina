@@ -59,7 +59,7 @@ fun AskScreen(
     @Composable
     fun asker(modifier: Modifier, fill: Boolean) = Column(modifier) {
         PanelTitle("ASK AELINA")
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(20.dp))
         OutlinedTextField(
             value = text,
             onValueChange = { text = it.take(400) },
@@ -68,8 +68,8 @@ fun AskScreen(
             minLines = 2, maxLines = 4,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Spacer(Modifier.height(24.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Bracket(onClick = { if (online && text.isNotBlank()) onAsk(text) }) {
                 Text(if (state.mode == Mode.Thinking) "ANALYSING…" else "ASK", color = if (online) Gold else Dim, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.5.sp)
             }
@@ -80,24 +80,24 @@ fun AskScreen(
             }
         }
         if (state.deepThink) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(12.dp))
             Text("Deep think: Aelina reasons before answering. More careful, about half a minute slower.", color = Muted, fontSize = 12.sp)
         }
         // Examples help before the first question; after that the answer gets the space.
         if (online && state.question.isBlank()) {
-            Spacer(Modifier.height(12.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Spacer(Modifier.height(20.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 EXAMPLES.forEach { q ->
                     Bracket(onClick = { text = q; onAsk(q) }) { Text(q, color = Muted, fontSize = 14.sp) }
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(28.dp))
         // Wide: the answer scrolls in its own space. Narrow: the whole screen scrolls instead.
         Column(if (fill) Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()) {
             if (state.question.isNotBlank()) {
                 Text("Asked  ›  " + state.question, color = Gold, fontSize = 14.sp)
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(14.dp))
                 Text(
                     state.answer.ifBlank { "Analysing…" },
                     color = Pale, fontSize = if (fill) 22.sp else 19.sp, fontWeight = FontWeight.Light, lineHeight = if (fill) 32.sp else 28.sp,
@@ -120,10 +120,10 @@ fun AskScreen(
     Column(if (wide) Modifier.fillMaxSize() else Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         ModelBar(state, showSettings, canClose = !needsAttention) { settingsOpen = !settingsOpen }
         if (showSettings) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(24.dp))
             CorePanel(state, onPick, onToggle, onRemove, if (wide) Modifier.widthIn(max = 520.dp) else Modifier.fillMaxWidth())
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(32.dp))
         if (wide) asker(Modifier.weight(1f).fillMaxWidth().widthIn(max = 1000.dp), fill = true)
         else asker(Modifier.fillMaxWidth(), fill = false)
     }
@@ -149,13 +149,14 @@ private fun ModelBar(state: CaelusState, open: Boolean, canClose: Boolean, onTog
 }
 
 /** Status of the knowledge core and the buttons to install, switch off or remove it. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CorePanel(state: CaelusState, onPick: () -> Unit, onToggle: (Boolean) -> Unit, onRemove: () -> Unit, modifier: Modifier) {
     var confirm by remember { mutableStateOf(false) }
     val k = state.knowledge
     val working = k == Knowledge.Installing || k == Knowledge.Loading
     val installed = state.modelMb > 0
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(18.dp)) {
         PanelTitle("KNOWLEDGE CORE")
         Readout("MODEL", if (installed) "${state.modelName.ifBlank { "MODEL" }}  ·  ${state.modelMb} MB" else "NONE", installed)
         Readout("RUNS ON", "CPU  ·  OFFLINE", true)
@@ -171,7 +172,7 @@ private fun CorePanel(state: CaelusState, onPick: () -> Unit, onToggle: (Boolean
         }
         if (state.knowledgeNote.isNotBlank()) Text(state.knowledgeNote, color = Ember, fontSize = 13.sp)
         if (state.crashNote.isNotBlank()) Text(state.crashNote, color = Ember, fontSize = 13.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Bracket(onClick = { if (!working) onPick() }) {
                 Text(if (installed) "REPLACE MODEL" else "LOAD MODEL FILE", color = if (working) Dim else Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp)
             }

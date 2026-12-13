@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 // ---------------------------------------------------------------- Speak
 
 /** Type anything; Aelina says it. Recent lines stay for one-tap repeats. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SpeakScreen(state: CaelusState, wide: Boolean, onSpeak: (String) -> Unit, onStop: () -> Unit, onForget: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
@@ -52,7 +53,7 @@ fun SpeakScreen(state: CaelusState, wide: Boolean, onSpeak: (String) -> Unit, on
     @Composable
     fun composer(modifier: Modifier) = Column(modifier) {
         PanelTitle("COMPOSE")
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(20.dp))
         OutlinedTextField(
             value = text,
             onValueChange = { text = it.take(600) },
@@ -61,10 +62,10 @@ fun SpeakScreen(state: CaelusState, wide: Boolean, onSpeak: (String) -> Unit, on
             minLines = 4, maxLines = 8,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(10.dp))
         Text("{you} becomes “${state.address}”", color = Muted, fontSize = 12.sp)
-        Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Spacer(Modifier.height(24.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Bracket(onClick = { if (state.voiceReady || state.textOnly) onSpeak(text) }) {
                 Text(if (state.thinking) "COMPOSING…" else "SPEAK", color = Gold, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.5.sp)
             }
@@ -72,26 +73,27 @@ fun SpeakScreen(state: CaelusState, wide: Boolean, onSpeak: (String) -> Unit, on
             Bracket(onClick = { text = "" }) { Text("CLEAR", color = Dim, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.5.sp) }
         }
         if (!state.voiceReady && !state.textOnly) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
             Text("Voice is still loading…", color = Dim, fontFamily = Mono, fontSize = 12.sp)
         }
         Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(24.dp))
         Transcript(state)
     }
 
     @Composable
     fun recent(modifier: Modifier) = Column(modifier) {
         PanelTitle("RECENT  %02d".format(state.spoken.size))
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(14.dp))
         if (state.spoken.isEmpty()) {
             Text("Lines you speak appear here. Tap one to say it again.", color = Muted, fontSize = 14.sp)
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(state.spoken, key = { it }) { line ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         line, color = Pale, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).clickable { text = line; onSpeak(line) }.padding(vertical = 10.dp),
+                        modifier = Modifier.weight(1f).clickable { text = line; onSpeak(line) }.padding(vertical = 14.dp),
                     )
                     IconButton(onClick = { onForget(line) }) { Icon(Icons.Filled.Close, "Remove", tint = Muted) }
                 }
@@ -101,13 +103,13 @@ fun SpeakScreen(state: CaelusState, wide: Boolean, onSpeak: (String) -> Unit, on
 
     if (wide) {
         Row(Modifier.fillMaxSize()) {
-            composer(Modifier.weight(1.4f).fillMaxHeight().padding(end = 24.dp))
+            composer(Modifier.weight(1.4f).fillMaxHeight().padding(end = 40.dp))
             recent(Modifier.weight(1f).fillMaxHeight())
         }
     } else {
         Column(Modifier.fillMaxSize()) {
             composer(Modifier.weight(1f).fillMaxWidth())
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(32.dp))
             recent(Modifier.heightIn(max = 260.dp).fillMaxWidth())
         }
     }
@@ -154,20 +156,20 @@ fun ProtocolsScreen(
             Bracket(onClick = { if (!full) editing = Protocol(phrase = "") }) {
                 Text(if (full) "LIST FULL" else "+ NEW", color = if (full) Dim else Gold, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp)
             }
-            Spacer(Modifier.width(20.dp))
+            Spacer(Modifier.width(28.dp))
             Bracket(onClick = { settings = true }) {
                 Text("SETTINGS", color = Muted, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp)
             }
         }
-        Spacer(Modifier.height(10.dp))
-        LazyColumn(Modifier.fillMaxSize()) {
+        Spacer(Modifier.height(20.dp))
+        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(state.protocols, key = { it.id }) { p ->
                 Row(
-                    Modifier.fillMaxWidth().clickable { editing = p }.padding(vertical = 10.dp),
+                    Modifier.fillMaxWidth().clickable { editing = p }.padding(vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(kind(p), color = Muted, fontFamily = Mono, fontSize = 11.sp, modifier = Modifier.width(44.dp))
-                    Column(Modifier.weight(1f)) {
+                    Text(kind(p), color = Muted, fontFamily = Mono, fontSize = 11.sp, modifier = Modifier.width(56.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(p.phrase, color = Pale, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             listOfNotNull(
@@ -178,21 +180,21 @@ fun ProtocolsScreen(
                             fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
+                    Spacer(Modifier.width(20.dp))
                     Bracket(onClick = { onRun(p) }) { Text("RUN", color = Gold, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp) }
                 }
             }
             item {
                 // Protocols kept in the knowledge core.
-                Row(
-                    Modifier.fillMaxWidth().clickable(enabled = state.notes.isNotEmpty()) { showNotes = true }.padding(top = 16.dp, bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
+                    Modifier.fillMaxWidth().clickable(enabled = state.notes.isNotEmpty()) { showNotes = true }.padding(top = 32.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text("KNOWLEDGE CORE  %02d".format(state.notes.size), color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp)
-                    Spacer(Modifier.width(16.dp))
                     Text(
                         if (state.notes.isEmpty()) "Removed protocols can be kept here for the knowledge core"
                         else "Kept for answering questions · tap to view or restore",
-                        color = Muted, fontSize = 13.sp, maxLines = 2, modifier = Modifier.weight(1f),
+                        color = Muted, fontSize = 14.sp, maxLines = 2,
                     )
                 }
             }
@@ -255,7 +257,7 @@ fun ProtocolsScreen(
             onDismissRequest = { settings = false },
             title = { Text("Settings") },
             text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(22.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(
                             value = address, onValueChange = { address = it.take(30) },

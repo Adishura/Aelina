@@ -66,7 +66,7 @@ class Speech(private val context: Context) {
         if (file.isFile && file.length() > 44) return file
         val audio = runCatching { engine.generate(text, sid = SPEAKER, speed = SPEED) }.getOrNull() ?: return null
         if (audio.samples.isEmpty()) return null
-        val processed = VoiceFx.process(audio.samples, audio.sampleRate)
+        val processed = fadeEdges(VoiceFx.process(audio.samples, audio.sampleRate), audio.sampleRate)
         val tmp = File(cacheDir, file.name + ".tmp")
         writeWav(tmp, processed, audio.sampleRate)
         tmp.renameTo(file)
@@ -144,6 +144,13 @@ class Speech(private val context: Context) {
         return dest
     }
 
+    /** Short fade at both ends so a clip never starts or stops on a jump (heard as a click). */
+    private fun fadeEdges(x: FloatArray, sr: Int): FloatArray {
+        val n = minOf(sr / 100 * FADE_MS / 10, x.size / 2)
+        for (i in 0 until n) { val g = i.toFloat() / n; x[i] *= g; x[x.size - 1 - i] *= g }
+        return x
+    }
+
     private fun writeWav(f: File, x: FloatArray, sr: Int) {
         val b = ByteBuffer.allocate(44 + x.size * 2).order(ByteOrder.LITTLE_ENDIAN)
         b.put("RIFF".toByteArray()).putInt(36 + x.size * 2).put("WAVEfmt ".toByteArray())
@@ -158,9 +165,11 @@ class Speech(private val context: Context) {
         const val SPEAKER = 0
         const val SPEED = 1.0f
         /** Bump when the voice or effect changes, so old cached lines are regenerated. */
-        const val FX_VERSION = 4
+        const val FX_VERSION = 5
         private const val DATA_VERSION = 3
         private const val MIN_PART = 24
+        /** Fade length at each end of a clip, in milliseconds. */
+        private const val FADE_MS = 15
 
         // "Aelina" needs no respelling: the voice already says it "Ay-LEE-nuh" (eɪˈliːnə).
         // The old respelling "Ayleena" added an extra syllable ("ay-uh-LEE-na").
