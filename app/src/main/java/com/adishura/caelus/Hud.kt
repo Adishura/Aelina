@@ -83,7 +83,6 @@ val Dim = Color(0xFF8A6A48)
 val Muted = Color(0xFFB3A391)
 val Line = Color(0xFF4A3322)
 val Night = Color(0xFF070504)
-val Cyan = Color(0xFF5FE3FF)
 /** Arc-reactor blue for listening. */
 val Reactor = Color(0xFF8FE9FF)
 

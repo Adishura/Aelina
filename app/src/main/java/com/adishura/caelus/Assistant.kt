@@ -250,7 +250,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
                 t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(id: String) {}
                     override fun onDone(id: String) { main.post { afterFallback.remove(id)?.invoke() } }
-                    @Deprecated("Deprecated in Java")
+                    @Suppress("OVERRIDE_DEPRECATION") // still the one every Android version calls
                     override fun onError(id: String) { main.post { afterFallback.remove(id)?.invoke() } }
                 })
             }

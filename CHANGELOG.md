@@ -67,6 +67,7 @@
 **Changed**
 - The knowledge core holds 2048 tokens (was 1024), room for a few follow-up questions.
 - STOP on the Speak and Ask screens also ends conversation mode.
+- Cleanup checked against R8's list of removed code: an unused colour removed, the launcher icon folder simplified (minimum Android is 8.0 anyway), and the build has no compiler warnings.
 
 ## RC XXI · Manus
 
