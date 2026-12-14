@@ -21,6 +21,8 @@ data class Protocol(
     val sayings: List<String> = emptyList(),
     /** How Aelina pronounces the name when opening it, e.g. "Fyto Helios". Blank: as written. */
     val pronounce: String = "",
+    /** Group shown as a filter on the Protocols screen, e.g. "Botany". Blank: General. */
+    val category: String = "",
 ) {
     fun allPhrases(): List<String> = (listOf(phrase) + sayings).filter { it.isNotBlank() }
     val hasReply get() = reply.isNotBlank()
@@ -55,6 +57,7 @@ class ProtocolStore(context: Context) {
                 link = o.optString("link"),
                 sayings = (0 until s.length()).map { s.getString(it) },
                 pronounce = o.optString("pronounce"),
+                category = o.optString("category"),
             )
         }
     }.getOrNull()
@@ -69,7 +72,8 @@ class ProtocolStore(context: Context) {
             arr.put(
                 JSONObject()
                     .put("id", p.id).put("phrase", p.phrase).put("reply", p.reply).put("link", p.link)
-                    .put("sayings", JSONArray(p.sayings)).put("pronounce", p.pronounce),
+                    .put("sayings", JSONArray(p.sayings)).put("pronounce", p.pronounce)
+                    .put("category", p.category),
             )
         }
         return arr.toString()
@@ -111,6 +115,19 @@ class ProtocolStore(context: Context) {
             runCatching { JSONArray(raw).let { a -> (0 until a.length()).map { a.getString(it) } } }.getOrNull()
         }.orEmpty().take(MAX_SPOKEN)
         set(v) { prefs.edit().putString("spoken", JSONArray(v.take(MAX_SPOKEN)).toString()).apply() }
+
+    /** Protocols run lately, newest first: protocol id and when it ran (milliseconds). */
+    var recent: List<Pair<String, Long>>
+        get() = prefs.getString("recent", null)?.let { raw ->
+            runCatching {
+                JSONArray(raw).let { a -> (0 until a.length()).map { a.getJSONObject(it).let { o -> o.getString("id") to o.getLong("t") } } }
+            }.getOrNull()
+        }.orEmpty()
+        set(v) {
+            val a = JSONArray()
+            v.take(ProtocolTools.MAX_RECENT).forEach { (id, t) -> a.put(JSONObject().put("id", id).put("t", t)) }
+            prefs.edit().putString("recent", a.toString()).apply()
+        }
 
     companion object {
         const val MAX = 50
@@ -170,4 +187,57 @@ object Notes {
 
     /** Up to this many notes are always given to the model in full. */
     const val ALWAYS = 4
+}
+
+/** Searching, grouping and copying protocols. Pure, so it is unit-tested. */
+object ProtocolTools {
+    const val GENERAL = "General"
+    const val MAX_RECENT = 8
+
+    fun categoryOf(p: Protocol) = p.category.trim().ifBlank { GENERAL }
+
+    /** Categories in use, General last, the rest A to Z. */
+    fun categories(list: List<Protocol>): List<String> =
+        list.map(::categoryOf).distinct().sortedWith(compareBy<String> { it == GENERAL }.thenBy { it.lowercase() })
+
+    /** Protocols whose phrase, sound-alikes, reply, link or category contain every word of [query]. */
+    fun search(list: List<Protocol>, query: String): List<Protocol> {
+        val words = query.lowercase().split(' ').filter { it.isNotBlank() }
+        if (words.isEmpty()) return list
+        return list.filter { p ->
+            val hay = (listOf(p.phrase, p.reply, p.link, categoryOf(p)) + p.sayings).joinToString(" ").lowercase()
+            words.all { it in hay }
+        }
+    }
+
+    /** Records that [id] just ran: it moves to the front, the list stays short. */
+    fun ran(recent: List<Pair<String, Long>>, id: String, now: Long): List<Pair<String, Long>> =
+        (listOf(id to now) + recent.filterNot { it.first == id }).take(MAX_RECENT)
+
+    /** The recently run protocols that still exist, newest first. */
+    fun recentOf(list: List<Protocol>, recent: List<Pair<String, Long>>): List<Protocol> {
+        val byId = list.associateBy { it.id }
+        return recent.mapNotNull { byId[it.first] }
+    }
+
+    /** A copy of [p] with a new id and a phrase no other protocol uses ("Zeus Cyclonix 2", "… 3"). */
+    fun duplicate(p: Protocol, list: List<Protocol>): Protocol {
+        val taken = list.map { it.phrase.trim().lowercase() }.toSet()
+        val base = p.phrase.trim().replace(Regex("""\s+\d+$"""), "")
+        var n = 2
+        while ("$base $n".lowercase() in taken) n++
+        // Sound-alikes belong to the original phrase, so the copy starts without them.
+        return p.copy(id = java.util.UUID.randomUUID().toString(), phrase = "$base $n".take(60), sayings = emptyList())
+    }
+
+    /** "just now", "5 min ago", "3 h ago", "2 d ago". */
+    fun ago(t: Long, now: Long): String {
+        val m = ((now - t) / 60_000).coerceAtLeast(0)
+        return when {
+            m < 1 -> "just now"
+            m < 60 -> "$m min ago"
+            m < 60 * 24 -> "${m / 60} h ago"
+            else -> "${m / (60 * 24)} d ago"
+        }
+    }
 }

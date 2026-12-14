@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xxv--memoria">RC XXV</a> ·
   <a href="#rc-xxiv--auris">RC XXIV</a> ·
   <a href="#rc-xxiii--spatium">RC XXIII</a> ·
   <a href="#rc-xxii--colloquium">RC XXII</a> ·
@@ -31,6 +32,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| [RC XXV](#rc-xxv--memoria) | Memoria | 14 Dec 2026 | Memory on request, data and storage, faster hearing, live captions, Vambrace Mk I firmware |
 | [RC XXIV](#rc-xxiv--auris) | Auris | 13 Dec 2026 | Phone mic: a phone streams your voice to the panel over Wi-Fi |
 | [RC XXIII](#rc-xxiii--spatium) | Spatium | 13 Dec 2026 | No click on conversation mode; more spacious layout |
 | [RC XXII](#rc-xxii--colloquium) | Colloquium | 13 Dec 2026 | Conversation mode, noise gate, deep think; removed protocols kept in the knowledge core |
@@ -55,6 +57,27 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XXV · Memoria
+
+*14 December 2026*
+
+**Added**
+- Memory on request: end a line with "dot" (or "full stop") and Aelina saves it; "forget that" removes the last one. Related memories are given to the knowledge core when a later question touches them.
+- Data and storage (Settings → Data): memories, the conversation log, knowledge notes, the voice cache, the AI model and protocols, each with single delete or clear all after a confirmation. Shows free space on the panel.
+- Protocols: search, categories with filters, a Recent filter with when each ran, and Duplicate in the editor.
+- Settings in four groups: Audio, Hardware, Assistant, Data. Test voice; knowledge core and deep think switches.
+- Aelina knows her own screen: questions about the icons, tabs or settings get a short description of them.
+- Kroko streaming recognition (sherpa-onnx) for questions and free speech; commands act as soon as a protocol is clearly heard.
+- Vambrace Mk I firmware for the ESP32-C3 SuperMini (`firmware/vambrace_mk1`), with wiring, flashing and pairing steps. Not yet tested on hardware.
+
+**Changed**
+- Top bar: five minimal line icons, with Deep Think after a divider.
+- Captions follow the voice: each piece appears as it is spoken and the old one fades out; long sentences are split so nothing is cut off.
+- Boot: a slim progress bar with one fading status line; nothing moves while protocols load.
+- Voice: slightly more natural rise and fall, the same pace, fewer pauses between sentences.
+- Launcher icon: the core rings in a flat, minimal style.
+- Phone layout: larger core, a soft fade at the end of the protocol chips.
 
 ## RC XXIV · Auris
 

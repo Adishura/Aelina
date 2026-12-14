@@ -1,6 +1,24 @@
 package com.adishura.caelus
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -136,6 +154,9 @@ fun ProtocolsScreen(
     onGauntlet: () -> Unit = {},
     onGate: (Int) -> Unit = {},
     onPhoneMic: (Boolean) -> Unit = {},
+    onDeepThink: (Boolean) -> Unit = {},
+    onBrainOn: (Boolean) -> Unit = {},
+    data: DataActions = DataActions(),
 ) {
     var editing by remember { mutableStateOf<Protocol?>(null) }
     var removing by remember { mutableStateOf<Protocol?>(null) }
@@ -145,6 +166,23 @@ fun ProtocolsScreen(
     val full = state.protocols.size >= ProtocolStore.MAX
 
     var settings by remember { mutableStateOf(false) }
+    var storage by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(ALL) }
+    val categories = ProtocolTools.categories(state.protocols)
+    // A filter whose last protocol was removed falls back to ALL.
+    if (filter != ALL && filter != RECENT && filter !in categories) filter = ALL
+    val recent = ProtocolTools.recentOf(state.protocols, state.recent)
+    val ranAt = state.recent.toMap()
+    val now = System.currentTimeMillis()
+    val shown = ProtocolTools.search(
+        when (filter) {
+            ALL -> state.protocols
+            RECENT -> recent
+            else -> state.protocols.filter { ProtocolTools.categoryOf(it) == filter }
+        },
+        query,
+    )
 
     Column(Modifier.fillMaxSize()) {
         // Only the list and how to add to it; settings and clearing live behind SETTINGS.
@@ -162,9 +200,23 @@ fun ProtocolsScreen(
                 Text("SETTINGS", color = Muted, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp)
             }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
+        SearchField(query, { query = it.take(40) })
+        Spacer(Modifier.height(12.dp))
+        // Filters: everything, recently run, then one per category in use.
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            val tabs = listOf(ALL) + (if (recent.isNotEmpty()) listOf(RECENT) else emptyList()) + (if (categories.size > 1) categories else emptyList())
+            items(tabs) { t -> FilterTab(t.uppercase(), t == filter) { filter = t } }
+        }
+        Spacer(Modifier.height(8.dp))
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(state.protocols, key = { it.id }) { p ->
+            if (shown.isEmpty() && state.protocols.isNotEmpty()) item {
+                Text(
+                    if (query.isNotBlank()) "No protocol matches “${query.trim()}”" else "Nothing here yet",
+                    color = Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 20.dp),
+                )
+            }
+            items(shown, key = { it.id }) { p ->
                 Row(
                     Modifier.fillMaxWidth().clickable { editing = p }.padding(vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -174,9 +226,11 @@ fun ProtocolsScreen(
                         Text(p.phrase, color = Pale, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             listOfNotNull(
+                                if (filter == RECENT) ranAt[p.id]?.let { "Ran ${ProtocolTools.ago(it, now)}" }
+                                else ProtocolTools.categoryOf(p).takeIf { categories.size > 1 && filter == ALL },
                                 p.reply.takeIf { it.isNotBlank() }?.let { "“$it”" },
                                 p.link.takeIf { it.isNotBlank() },
-                            ).joinToString("  →  ").ifBlank { "Tap to add a reply or a link" },
+                            ).joinToString("  ·  ").ifBlank { "Tap to add a reply or a link" },
                             color = Muted,
                             fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
@@ -215,6 +269,9 @@ fun ProtocolsScreen(
             onDismiss = { onCancelTeach(); editing = null },
             onSave = { if (onSave(it)) editing = null },
             onDelete = if (state.protocols.any { it.id == p.id }) ({ onCancelTeach(); editing = null; removing = p }) else null,
+            categories = categories.filter { it != ProtocolTools.GENERAL },
+            // The copy opens in the editor and is only added when saved.
+            onDuplicate = if (state.protocols.any { it.id == p.id } && !full) ({ cur -> onCancelTeach(); editing = ProtocolTools.duplicate(cur, state.protocols) }) else null,
         )
     }
 
@@ -253,63 +310,256 @@ fun ProtocolsScreen(
 
     if (showNotes) NotesDialog(state, onForgetNote, onRestoreNotes) { showNotes = false }
 
-    if (settings) {
-        AlertDialog(
-            onDismissRequest = { settings = false },
-            title = { Text("Settings") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+    if (storage) DataDialog(
+        state, data,
+        onNotes = { storage = false; showNotes = true },
+        onClearProtocols = { storage = false; clearing = true },
+        onClose = { storage = false },
+    )
+
+    if (settings) SettingsDialog(
+        state = state, address = address, onAddressChange = { address = it.take(30) }, onAddress = onAddress,
+        onGate = onGate, onPhoneMic = onPhoneMic, onGauntlet = onGauntlet, onPreview = onPreview,
+        onDeepThink = onDeepThink, onBrainOn = onBrainOn,
+        onStorage = { settings = false; data.refresh(); storage = true },
+        onClose = { settings = false },
+    )
+}
+
+private const val ALL = "All"
+private const val RECENT = "Recent"
+
+/** A slim search line in the HUD style: a small lens, the text, a thin underline. */
+@Composable
+private fun SearchField(value: String, onChange: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().drawBehind {
+            drawLine(Line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+        }.padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(16.dp)) {
+            val w = 1.5.dp.toPx()
+            drawCircle(Muted, size.minDimension * 0.32f, Offset(size.width * 0.42f, size.height * 0.42f), style = Stroke(w))
+            drawLine(Muted, Offset(size.width * 0.66f, size.height * 0.66f), Offset(size.width * 0.92f, size.height * 0.92f), w, StrokeCap.Round)
+        }
+        Spacer(Modifier.width(12.dp))
+        Box(Modifier.weight(1f)) {
+            if (value.isEmpty()) Text("Search protocols", color = Dim, fontSize = 15.sp)
+            BasicTextField(
+                value, onChange, singleLine = true,
+                textStyle = TextStyle(color = Pale, fontSize = 15.sp), cursorBrush = SolidColor(Gold),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Search protocols" },
+            )
+        }
+        if (value.isNotEmpty()) Text("CLEAR", color = Muted, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp,
+            modifier = Modifier.clickable { onChange("") }.padding(start = 12.dp))
+    }
+}
+
+/** A filter label; the chosen one is gold with a short underline. */
+@Composable
+private fun FilterTab(label: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        label, color = if (selected) Gold else Muted, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.5.sp,
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .semantics { this.selected = selected; role = Role.Tab }
+            .padding(vertical = 10.dp)
+            .drawBehind {
+                if (selected) drawLine(Gold, Offset(0f, size.height), Offset(size.width.coerceAtMost(24.dp.toPx()), size.height), 1.5.dp.toPx())
+            },
+    )
+}
+
+/** Settings in four groups: Audio, Hardware, Assistant, Data. Every control acts on the real setting. */
+@Composable
+private fun SettingsDialog(
+    state: CaelusState,
+    address: String,
+    onAddressChange: (String) -> Unit,
+    onAddress: (String) -> Unit,
+    onGate: (Int) -> Unit,
+    onPhoneMic: (Boolean) -> Unit,
+    onGauntlet: () -> Unit,
+    onPreview: (String) -> Unit,
+    onDeepThink: (Boolean) -> Unit,
+    onBrainOn: (Boolean) -> Unit,
+    onStorage: () -> Unit,
+    onClose: () -> Unit,
+) {
+    @Composable fun Note(t: String) = Text(t, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    @Composable fun Choice(label: String, on: Boolean, onClick: () -> Unit) =
+        TextButton(onClick = onClick, modifier = Modifier.semantics { selected = on }) { Text(label, color = if (on) Gold else Muted) }
+    @Composable fun Toggle(title: String, on: Boolean, onChange: (Boolean) -> Unit) = Row(
+        Modifier.fillMaxWidth().clickable { onChange(!on) }.semantics { role = Role.Switch }, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        Switch(on, onChange)
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Settings") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Section("AUDIO", first = true)
+                Column {
+                    Text("Microphone", style = MaterialTheme.typography.titleSmall)
+                    Row { Choice("Panel", !state.phoneMic) { onPhoneMic(false) }; Choice("Phone", state.phoneMic) { onPhoneMic(true) } }
+                    Note(
+                        when {
+                            !state.phoneMic -> "Aelina listens through the panel's own microphone."
+                            state.phoneConnected -> "Phone mic connected. Aelina listens through the phone."
+                            else -> "Waiting for the phone mic. Open Stacy on the phone, on the same Wi-Fi as the panel."
+                        },
+                    )
+                }
+                Column {
+                    Text("Noise gate", style = MaterialTheme.typography.titleSmall)
+                    Row { Mic.GATE_NAMES.forEachIndexed { i, name -> Choice(name.lowercase().replaceFirstChar { it.uppercase() }, state.gate == i) { onGate(i) } } }
+                    Note(
+                        if (state.gate == 0) "Aelina hears everything the microphone picks up. To test the mic, tap the core and watch the VOICE and ROOM meters."
+                        else "Ignores speech quieter than %.0f dB. To test it, tap the core and watch the VOICE and ROOM meters.".format(Mic.GATES[state.gate]),
+                    )
+                }
+                Column {
+                    Text("Voice", style = MaterialTheme.typography.titleSmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = address, onValueChange = { address = it.take(30) },
-                            label = { Text("Aelina calls me") }, singleLine = true, modifier = Modifier.weight(1f),
-                        )
-                        if (address.trim() != state.address) TextButton(onClick = { onAddress(address) }) { Text("Save") }
-                    }
-                    Column {
-                        Text("Noise gate", style = MaterialTheme.typography.titleSmall)
-                        Row {
-                            Mic.GATE_NAMES.forEachIndexed { i, name ->
-                                TextButton(onClick = { onGate(i) }) {
-                                    Text(name.lowercase().replaceFirstChar { it.uppercase() }, color = if (state.gate == i) Gold else Muted)
-                                }
-                            }
-                        }
-                        Text(
-                            if (state.gate == 0) "Aelina hears everything the microphone picks up."
-                            else "Ignores speech quieter than %.0f dB. The VOICE and ROOM meters on the Core screen show where you are.".format(Mic.GATES[state.gate]),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Column {
-                        Text("Microphone", style = MaterialTheme.typography.titleSmall)
-                        Row {
-                            TextButton(onClick = { onPhoneMic(false) }) { Text("Panel", color = if (!state.phoneMic) Gold else Muted) }
-                            TextButton(onClick = { onPhoneMic(true) }) { Text("Phone", color = if (state.phoneMic) Gold else Muted) }
-                        }
-                        Text(
-                            when {
-                                !state.phoneMic -> "Aelina listens through the panel's own microphone."
-                                state.phoneConnected -> "Phone mic connected. Aelina listens through the phone."
-                                else -> "Waiting for the phone mic. Open Stacy on the phone, on the same Wi-Fi as the panel."
-                            },
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Column {
-                        Text("Gauntlet", style = MaterialTheme.typography.titleSmall)
-                        TextButton(onClick = onGauntlet) {
-                            Text(if (state.gauntletOn) "On · open accessibility settings" else "Off · switch on in accessibility settings", color = if (state.gauntletOn) Gold else Muted)
-                        }
-                    }
-                    if (state.protocols.isNotEmpty()) {
-                        TextButton(onClick = { settings = false; clearing = true }) {
-                            Text("Clear all protocols…", color = MaterialTheme.colorScheme.error)
-                        }
+                        Note(if (state.voiceReady) "Jenny · offline" else if (state.textOnly) "Device voice (Jenny failed to load)" else "Loading…")
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = { onPreview("This is Aelina, ${state.address}. Voice check complete.") }, enabled = state.voiceReady || state.textOnly) { Text("Test voice") }
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { settings = false }) { Text("Done") } },
+
+                Section("HARDWARE")
+                Column {
+                    Text("Vambrace buttons", style = MaterialTheme.typography.titleSmall)
+                    TextButton(onClick = onGauntlet) {
+                        Text(if (state.gauntletOn) "On · open accessibility settings" else "Off · switch on in accessibility settings", color = if (state.gauntletOn) Gold else Muted)
+                    }
+                    Note("A paired Bluetooth controller's F9 to F12 keys open Aelina, listen, stop, and switch conversation mode, even when Aelina is closed.")
+                }
+
+                Section("ASSISTANT")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(address, onAddressChange, label = { Text("Aelina calls me") }, singleLine = true, modifier = Modifier.weight(1f))
+                    if (address.trim() != state.address) TextButton(onClick = { onAddress(address) }) { Text("Save") }
+                }
+                Column {
+                    Toggle("Knowledge core", state.knowledgeOn, onBrainOn)
+                    Note(if (state.modelName.isNotBlank()) "${state.modelName} · answers questions offline. Manage it on the Ask screen." else "No model installed. Add one on the Ask screen.")
+                }
+                Column {
+                    Toggle("Deep think", state.deepThink, onDeepThink)
+                    Note("The knowledge core reasons before it answers: slower, more careful. Also on the top bar.")
+                }
+
+                Section("DATA")
+                TextButton(onClick = onStorage) { Text("Data & storage", color = Pale) }
+                Note("Memories, conversations, knowledge notes, the voice cache, the AI model and protocols: view, delete one, or clear all.")
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Done") } },
+    )
+}
+
+@Composable
+private fun Section(title: String, first: Boolean = false) {
+    Column {
+        if (!first) Spacer(Modifier.height(10.dp))
+        Text(title, color = Gold, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 2.5.sp)
+        Spacer(Modifier.height(6.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
+    }
+}
+
+/** What the Data & storage screen can do. Every action changes the real data on the panel. */
+data class DataActions(
+    val refresh: () -> Unit = {},
+    val deleteMemory: (String) -> Unit = {},
+    val clearMemories: () -> Unit = {},
+    val deleteExchange: (String) -> Unit = {},
+    val clearConversations: () -> Unit = {},
+    val clearVoice: () -> Unit = {},
+    val removeModel: () -> Unit = {},
+)
+
+private fun mb(bytes: Long) = if (bytes < 1_000_000) "%.0f KB".format(bytes / 1000.0) else "%.1f MB".format(bytes / 1_000_000.0)
+
+/**
+ * Everything Aelina keeps on the panel, in one place: see how much there is, open a list to
+ * delete single items, or clear a whole kind after a confirmation.
+ */
+@Composable
+internal fun DataDialog(state: CaelusState, data: DataActions, onNotes: () -> Unit, onClearProtocols: () -> Unit, onClose: () -> Unit) {
+    var open by rememberSaveable { mutableStateOf("") }
+    var confirm by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+    val st = state.storage
+
+    @Composable fun Head(title: String, detail: String, list: Boolean, onClear: (() -> Unit)?, clearLabel: String = "Clear all") {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f).then(if (list) Modifier.clickable { open = if (open == title) "" else title } else Modifier)) {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text(detail + if (list) (if (open == title) "  ·  hide" else "  ·  show") else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            onClear?.let { c -> TextButton(onClick = { confirm = "$clearLabel: ${title.lowercase()}?" to c }) { Text(clearLabel, color = MaterialTheme.colorScheme.error) } }
+        }
+    }
+    @Composable fun Item(main: String, sub: String, onDelete: () -> Unit) {
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(main, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(sub, fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            IconButton(onClick = onDelete) { Icon(Icons.Filled.Close, "Delete") }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Data & storage") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(
+                    if (st.freeBytes >= 0) "Panel storage free: %.1f GB".format(st.freeBytes / 1e9) else "Panel storage free: not reported",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Section("MEMORY", first = true)
+                Head("Memories", "${state.memories.size} saved  ·  end a line with “dot” to add one", state.memories.isNotEmpty(), data.clearMemories.takeIf { state.memories.isNotEmpty() })
+                if (open == "Memories") state.memories.forEach { m -> Item(m.text, Memory.day(m.time)) { data.deleteMemory(m.id) } }
+                Head("Conversations", if (state.conversations.size == 1) "1 question and answer" else "${state.conversations.size} questions and answers", state.conversations.isNotEmpty(), data.clearConversations.takeIf { state.conversations.isNotEmpty() })
+                if (open == "Conversations") state.conversations.forEach { e -> Item(e.question, Memory.day(e.time) + "  ·  " + e.answer) { data.deleteExchange(e.id) } }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Knowledge notes", style = MaterialTheme.typography.titleSmall)
+                        Text("${state.notes.size} kept from removed protocols", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = onNotes, enabled = state.notes.isNotEmpty()) { Text("Open") }
+                }
+
+                Section("FILES")
+                Head("Voice cache", "${st.voiceFiles} lines  ·  ${mb(st.voiceBytes)}  ·  made again when next spoken", false, data.clearVoice.takeIf { st.voiceFiles > 0 }, "Clear")
+                Head(
+                    "AI model",
+                    if (state.modelMb > 0) "${state.modelName.ifBlank { "Model" }}  ·  ${"%,d".format(state.modelMb)} MB" else "Not installed",
+                    false, data.removeModel.takeIf { state.modelMb > 0 }, "Remove",
+                )
+
+                Section("PROTOCOLS")
+                Head("Protocols", "${state.protocols.size} of ${ProtocolStore.MAX}", false, onClearProtocols.takeIf { state.protocols.isNotEmpty() })
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Done") } },
+    )
+
+    confirm?.let { (question, act) ->
+        AlertDialog(
+            onDismissRequest = { confirm = null },
+            title = { Text(question.replaceFirstChar { it.uppercase() }) },
+            text = { Text("This cannot be undone.") },
+            confirmButton = { TextButton(onClick = { act(); confirm = null }) { Text("Yes", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
         )
     }
 }
@@ -354,6 +604,7 @@ private fun NotesDialog(state: CaelusState, onForget: (Protocol) -> Unit, onRest
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProtocolDialog(
     start: Protocol,
@@ -366,15 +617,19 @@ private fun ProtocolDialog(
     onDismiss: () -> Unit,
     onSave: (Protocol) -> Unit,
     onDelete: (() -> Unit)?,
+    categories: List<String> = emptyList(),
+    onDuplicate: ((Protocol) -> Unit)? = null,
 ) {
-    var phrase by remember { mutableStateOf(start.phrase) }
-    var reply by remember { mutableStateOf(start.reply) }
-    var link by remember { mutableStateOf(start.link) }
-    var sayings by remember { mutableStateOf(start.sayings) }
-    var pronounce by remember { mutableStateOf(start.pronounce) }
+    var category by remember(start.id) { mutableStateOf(start.category) }
+    // Keyed on the id, so opening a duplicate starts from the copy.
+    var phrase by remember(start.id) { mutableStateOf(start.phrase) }
+    var reply by remember(start.id) { mutableStateOf(start.reply) }
+    var link by remember(start.id) { mutableStateOf(start.link) }
+    var sayings by remember(start.id) { mutableStateOf(start.sayings) }
+    var pronounce by remember(start.id) { mutableStateOf(start.pronounce) }
     var typed by remember { mutableStateOf("") }
     var more by remember { mutableStateOf(false) }
-    val current = start.copy(phrase = phrase.trim(), reply = reply.trim(), link = link.trim(), sayings = sayings, pronounce = pronounce.trim())
+    val current = start.copy(phrase = phrase.trim(), reply = reply.trim(), link = link.trim(), sayings = sayings, pronounce = pronounce.trim(), category = category.trim())
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -393,6 +648,15 @@ private fun ProtocolDialog(
                     link, { link = it.trim() }, label = { Text("Then opens link (optional)") },
                     placeholder = { Text("https://adishura.github.io/…") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedTextField(
+                    category, { category = it.take(24) }, label = { Text("Category (optional)") },
+                    placeholder = { Text("Botany  ·  Physics") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+                // Existing categories, one tap to reuse.
+                val picks = categories.filter { !it.equals(category.trim(), ignoreCase = true) }
+                if (picks.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    picks.forEach { c -> InputChip(selected = false, onClick = { category = c }, label = { Text(c) }) }
+                }
                 Text(
                     when {
                         current.hasReply && current.hasLink -> "Aelina will reply, then open the link."
@@ -416,6 +680,7 @@ private fun ProtocolDialog(
                         }) { Text(if (sayings.isEmpty()) "Teach my voice" else "Teach again") }
                         TextButton(onClick = { onPreview(current.reply) }, enabled = current.hasReply) { Text("Hear reply") }
                         TextButton(onClick = { onRun(current) }, enabled = current.hasLink || current.hasReply) { Text("Test") }
+                        onDuplicate?.let { d -> TextButton(onClick = { d(current) }) { Text("Duplicate") } }
                     }
                 }
                 TextButton(onClick = { more = !more }) {

@@ -55,6 +55,14 @@ data class CaelusState(
     val textOnly: Boolean = false,
     /** Lines typed on the Speak screen, newest first. */
     val spoken: List<String> = emptyList(),
+    /** Things the operator asked Aelina to remember ("… dot"), newest first. */
+    val memories: List<MemoryItem> = emptyList(),
+    /** Questions to the knowledge core and their answers, newest first. */
+    val conversations: List<Exchange> = emptyList(),
+    /** Data & storage figures, refreshed when that screen opens. */
+    val storage: StorageInfo = StorageInfo(),
+    /** Protocols run lately, newest first: id and time. */
+    val recent: List<Pair<String, Long>> = emptyList(),
     /** True while a line is being generated (first time it's said). */
     val thinking: Boolean = false,
     /** Knowledge core status, and why it failed if it did. */
@@ -98,6 +106,7 @@ data class CaelusState(
  */
 class Assistant(app: Application) : AndroidViewModel(app) {
     private val store = ProtocolStore(app)
+    private val memory = MemoryStore(app)
     private val speech = Speech(app)
     private val brain = Brain(app)
     private var askJob: Job? = null
@@ -105,13 +114,16 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     private val main = Handler(Looper.getMainLooper())
     private val _state = MutableStateFlow(
         CaelusState(
-            protocols = store.load(), address = store.address, spoken = store.spoken, notes = store.notes,
+            protocols = store.load(), address = store.address, spoken = store.spoken, notes = store.notes, recent = store.recent,
+            memories = memory.memories, conversations = memory.conversations,
             gate = store.gate, deepThink = store.deepThink, phoneMic = store.phoneMic,
         ),
     )
     val state: StateFlow<CaelusState> = _state
 
     private var model: Model? = null
+    /** Free-speech recognizer (Kroko); null until loaded, or if it failed (Vosk then hears everything). */
+    @Volatile private var kroko: com.k2fsa.sherpa.onnx.OnlineRecognizer? = null
     private var listener: Mic? = null
     private var link: PanelLink? = null
     private var linkJob: Job? = null
@@ -137,6 +149,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             { m -> model = m; maybeGreet() },
             { e -> _state.update { it.copy(mode = Mode.Broken, line = "Speech recognition failed to load: ${e.message}") } },
         )
+        viewModelScope.launch(Dispatchers.Default) { kroko = runCatching { KrokoEar.load(app.assets) }.getOrNull() }
         viewModelScope.launch(Dispatchers.Default) {
             val ok = runCatching { speech.load() }.isSuccess
             withContext(Dispatchers.Main) {
@@ -210,7 +223,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         val lines = listOf(greeting(), "Yes, $you?", NOT_RECOGNISED.format(you), NO_INPUT.format(you)) +
             list.filter { it.hasReply }.map { reply(it) } +
             list.filter { it.hasLink }.flatMap { launchLines(it) }
-        for (line in lines) for (part in speech.sentences(spoken(line))) {
+        for (line in lines) for (part in speech.sentences(line).map { spoken(it) }) {
             // Warm-up gives way: a reply or answer being spoken right now always comes first.
             while (sayJob?.isActive == true || askJob?.isActive == true) delay(300)
             runCatching { speech.render(part) }
@@ -228,11 +241,13 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         val token = ++sayToken
         speech.stop()
         fallback?.stop()
-        _state.update { it.copy(mode = Mode.Speaking, line = text) }
+        val pieces = if (speech.ready) speech.sentences(text) else emptyList()
+        // On screen, each piece appears as it is spoken; until the first is ready, show the opening one.
+        _state.update { it.copy(mode = Mode.Speaking, line = pieces.firstOrNull() ?: text) }
         if (speech.ready) {
             _state.update { it.copy(thinking = true) }
-            val parts = Channel<String>(Channel.UNLIMITED)
-            speech.sentences(spoken(text)).forEach { parts.trySend(it) }
+            val parts = Channel<Part>(Channel.UNLIMITED)
+            pieces.forEach { parts.trySend(Part(it, spoken(it))) }
             parts.close()
             speakParts(parts, then)
             return
@@ -251,25 +266,40 @@ class Assistant(app: Application) : AndroidViewModel(app) {
      * Speaks sentences as they arrive on [parts]: each is made while the one before plays, so speech
      * starts as soon as the first sentence is ready (for answers, even before the model has finished).
      */
-    private fun speakParts(parts: ReceiveChannel<String>, then: () -> Unit) {
+    /** One piece of speech: [show] is the caption on screen, [say] is the text sent to the voice. */
+    private data class Part(val show: String, val say: String)
+
+    private fun speakParts(parts: ReceiveChannel<Part>, then: () -> Unit) {
         val token = ++sayToken
         speech.stop()
         sayJob?.cancel()
         sayJob = viewModelScope.launch {
-            val files = Channel<File?>(Channel.UNLIMITED)
+            val files = Channel<Pair<String, File?>>(Channel.UNLIMITED)
             val maker = launch(Dispatchers.Default) {
-                for (p in parts) files.send(runCatching { speech.render(p) }.getOrNull())
+                for (p in parts) files.send(p.show to runCatching { speech.render(p.say) }.getOrNull())
                 files.close()
             }
             var played = false
             try {
-                for (file in files) {
+                for ((show, file) in files) {
                     if (token != sayToken) return@launch
                     if (file == null) continue
-                    _state.update { it.copy(thinking = false, mode = Mode.Speaking) }
+                    // The caption follows the voice: each piece replaces the last as it starts playing.
+                    // A long piece is shown in short parts, paced to how long the audio runs.
+                    val bits = Captions.split(show)
+                    _state.update { it.copy(thinking = false, mode = Mode.Speaking, line = bits.first()) }
+                    val pacer = if (bits.size > 1) launch {
+                        val ms = Captions.wavMillis(file)
+                        val total = bits.sumOf { it.length }.coerceAtLeast(1)
+                        for (i in 0 until bits.lastIndex) {
+                            delay(ms * bits[i].length / total)
+                            _state.update { if (it.mode == Mode.Speaking) it.copy(line = bits[i + 1]) else it }
+                        }
+                    } else null
                     val ok = suspendCancellableCoroutine { cont ->
                         if (!speech.play(file) { if (cont.isActive) cont.resume(true) }) cont.resume(false)
                     }
+                    pacer?.cancel()
                     played = played || ok
                 }
             } finally {
@@ -345,9 +375,13 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             say("The phone mic is not connected, $you.")
             return
         }
-        val rec = runCatching {
-            if (free) Recognizer(m, 16000f)
-            else Recognizer(m, 16000f, JSONArray(Matcher.grammar(_state.value.protocols)).toString())
+        val k = kroko
+        val rec: Ear = runCatching {
+            // Questions and conversation use the far more accurate Kroko model; protocols and
+            // teaching stay on Vosk with the phrase list, which keeps made-up names reliable.
+            if (free && !teach && k != null) KrokoEar(k)
+            else if (free) VoskEar(Recognizer(m, 16000f))
+            else VoskEar(Recognizer(m, 16000f, JSONArray(Matcher.grammar(_state.value.protocols)).toString()))
         }.getOrElse {
             say("Speech recognition is offline, $you.")
             return
@@ -356,10 +390,25 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             it.copy(mode = if (teach) Mode.Teaching else Mode.Listening, line = if (teach) "Say it now…" else prompt, heard = "", micDb = Mic.SILENT, roomDb = Mic.SILENT)
         }
         var done = false
+        // Commands act as soon as a protocol is clearly heard, without waiting for silence:
+        // the same confident match on two partial results in a row (about 0.2 s) is enough.
+        var lastPartial = ""
+        var steady = 0
         fun silence() { if (onSilence != null) onSilence() else say(NO_INPUT.format(you)) }
         // Teaching must hear the operator however quietly they speak, so it skips the noise gate.
         val mic = Mic(rec, if (teach) null else Mic.GATES[_state.value.gate], object : Mic.Listener {
-            override fun partial(text: String) = _state.update { it.copy(heard = text) }
+            override fun partial(text: String) {
+                _state.update { it.copy(heard = text) }
+                if (free || teach || done) return
+                if (text == lastPartial) steady++ else { lastPartial = text; steady = 0 }
+                if (steady < 1) return
+                val early = Matcher.isQuestion(text) ||
+                    (Matcher.match(text, _state.value.protocols) as? Matcher.Result.Match)?.let { it.score >= EARLY_MIN } == true
+                if (!early) return
+                done = true
+                stopListening()
+                onHeard(text)
+            }
             override fun heard(text: String, db: Float) {
                 if (done) return
                 done = true
@@ -398,6 +447,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     }
 
     private fun handle(heard: String) {
+        Memory.command(heard)?.let { return memoryCommand(it) }
         if (Matcher.isQuestion(heard)) return askByVoice()
         when (val r = Matcher.match(heard, _state.value.protocols)) {
             is Matcher.Result.Match -> run(r.protocol)
@@ -410,6 +460,12 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
     /** Carries out a protocol: reply, open its link, or reply then open. */
     fun run(p: Protocol) {
+        // Remember it for the RECENT filter (only saved protocols; a test run from the editor may be unsaved).
+        if (_state.value.protocols.any { it.id == p.id }) {
+            val r = ProtocolTools.ran(_state.value.recent, p.id, System.currentTimeMillis())
+            store.recent = r
+            _state.update { it.copy(recent = r) }
+        }
         // Opening a link puts the browser in front, where the mic can't listen: conversation mode ends.
         if (p.hasLink) _state.update { it.copy(conversation = false) }
         when {
@@ -678,8 +734,13 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         if (q.isEmpty()) return
         stopTalking()
         stopListening()
+        // "… dot" saves a memory and "forget that" removes one; neither needs the knowledge core.
+        Memory.command(q)?.let { return memoryCommand(it) }
         if (!brain.ready) return say(knowledgeOffline())
-        val facts = Notes.relevant(q, _state.value.notes).map { Notes.fact(it, you) }
+        // Questions about Aelina's own screen get a short description of it, so she can answer them.
+        // Then anything the operator asked her to remember that relates to the question.
+        val facts = AppGuide.facts(q) + Memory.relevant(q, _state.value.memories).map(Memory::fact) +
+            Notes.relevant(q, _state.value.notes).map { Notes.fact(it, you) }
         val followUp = _state.value.conversation
         val deep = _state.value.deepThink
         _state.update { it.copy(mode = Mode.Thinking, question = q, answer = "", line = if (deep) "Thinking deeply…" else "Analysing…", heard = q) }
@@ -687,14 +748,14 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             var raw = ""
             // Finished sentences go to the voice while the model is still writing the rest.
             val stream = speech.ready
-            val parts = Channel<String>(Channel.UNLIMITED)
+            val parts = Channel<Part>(Channel.UNLIMITED)
             var sent = 0
             fun feed(final: Boolean) {
                 if (!stream) return
                 val all = speech.sentences(Brain.forSpeech(raw, sentences = MAX_SPOKEN))
                 val done = if (final) all else all.dropLast(1) // the last piece may be unfinished
                 while (sent < done.size) {
-                    parts.trySend(spoken(done[sent]))
+                    parts.trySend(Part(done[sent], spoken(done[sent])))
                     if (sent == 0) speakParts(parts) { idle() }
                     sent++
                 }
@@ -703,7 +764,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
                 brain.ask(q, you, facts, followUp, deep).flowOn(Dispatchers.Default).collect { s ->
                     raw = s
                     val shown = Brain.forSpeech(s, sentences = 99)
-                    _state.update { it.copy(answer = shown, line = if (it.mode == Mode.Speaking) shown else it.line) }
+                    _state.update { it.copy(answer = shown) }
                     feed(final = false)
                 }
             } catch (e: CancellationException) {
@@ -720,11 +781,74 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             }
             val shown = Brain.forSpeech(raw, sentences = 99)
             val spokenAnswer = Brain.forSpeech(raw, sentences = MAX_SPOKEN).ifBlank { "I have no answer to that, $you." }
-            _state.update { it.copy(answer = shown.ifBlank { spokenAnswer }, line = shown.ifBlank { spokenAnswer }) }
+            // While speaking, the caption keeps following the voice; the full answer is on the Ask screen.
+            _state.update { it.copy(answer = shown.ifBlank { spokenAnswer }, line = if (sent > 0) it.line else shown.ifBlank { spokenAnswer }) }
             feed(final = true)
             parts.close()
             askJob = null
+            if (raw.isNotBlank()) logExchange(q, shown.ifBlank { spokenAnswer })
             if (sent == 0) say(spokenAnswer)
+        }
+    }
+
+    // ------------------------------------------------------------------ memory and storage
+
+    private fun memoryCommand(c: Memory.Command) {
+        when (c) {
+            is Memory.Command.Remember -> {
+                setMemories(Memory.add(_state.value.memories, MemoryItem(text = c.text, time = System.currentTimeMillis())))
+                _state.update { it.copy(heard = c.text) }
+                say("Noted, $you.")
+            }
+            Memory.Command.ForgetLast -> {
+                val list = _state.value.memories
+                if (list.isEmpty()) return say("There is nothing in memory to forget, $you.")
+                setMemories(list.drop(1))
+                say("Forgotten, $you.")
+            }
+        }
+    }
+
+    private fun setMemories(list: List<MemoryItem>) {
+        memory.memories = list
+        _state.update { it.copy(memories = list) }
+    }
+
+    fun deleteMemory(id: String) = setMemories(_state.value.memories.filterNot { it.id == id })
+    fun clearMemories() = setMemories(emptyList())
+
+    private fun logExchange(q: String, a: String) {
+        val list = (listOf(Exchange(question = q, answer = a, time = System.currentTimeMillis())) + _state.value.conversations).take(Memory.MAX_LOG)
+        memory.conversations = list
+        _state.update { it.copy(conversations = list) }
+    }
+
+    fun deleteExchange(id: String) {
+        val list = _state.value.conversations.filterNot { it.id == id }
+        memory.conversations = list
+        _state.update { it.copy(conversations = list) }
+    }
+
+    fun clearConversations() {
+        memory.conversations = emptyList()
+        _state.update { it.copy(conversations = emptyList()) }
+    }
+
+    /** Measures the voice cache and free space, for the Data & storage screen. */
+    fun refreshStorage() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val (files, bytes) = speech.cacheStats()
+            val free = runCatching { android.os.StatFs(getApplication<Application>().filesDir.path).availableBytes }.getOrDefault(-1L)
+            _state.update { it.copy(storage = StorageInfo(files, bytes, free)) }
+        }
+    }
+
+    /** Deletes the saved voice lines. They are made again the next time they are spoken. */
+    fun clearVoiceCache() {
+        stopTalking()
+        viewModelScope.launch(Dispatchers.IO) {
+            speech.clearCache()
+            refreshStorage()
         }
     }
 
@@ -790,6 +914,8 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
     companion object {
         const val LISTEN_MS = 7000
+        /** A partial result this sure of a protocol runs it before the speaker falls silent. */
+        const val EARLY_MIN = 0.9
         const val QUESTION_MS = 10000
         /** Conversation mode: each listen lasts this long, then quietly starts again. */
         const val CONVERSE_LISTEN_MS = 15000
@@ -817,3 +943,6 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         const val NO_INPUT = "No input detected, %s."
     }
 }
+
+/** Figures for the Data & storage screen. [freeBytes] is -1 when the panel did not report it. */
+data class StorageInfo(val voiceFiles: Int = 0, val voiceBytes: Long = 0, val freeBytes: Long = -1)

@@ -7,7 +7,6 @@ import android.media.MediaRecorder
 import android.os.Handler
 import android.os.Looper
 import org.json.JSONObject
-import org.vosk.Recognizer
 import java.io.IOException
 import kotlin.math.log10
 import kotlin.math.max
@@ -18,11 +17,11 @@ import kotlin.math.sqrt
  * how loud each utterance was. With a [gateDb], anything quieter (chatter across the room) is
  * reported as ignored instead of heard, and listening simply carries on.
  *
- * The recognizer belongs to this object: it is closed on the audio thread once listening ends,
+ * The recognizer ([Ear]) belongs to this object: it is closed on the audio thread once listening ends,
  * never while Vosk may still be using it.
  */
 class Mic(
-    private val rec: Recognizer,
+    private val ear: Ear,
     private val gateDb: Float?,
     private val listener: Listener,
     private val source: Source = DeviceSource(),
@@ -86,7 +85,7 @@ class Mic(
         try {
             source.open()
         } catch (e: Exception) {
-            rec.close()
+            ear.close()
             throw e
         }
         alive = true
@@ -114,17 +113,17 @@ class Mic(
                     val voice = if (db >= room + VOICE_ABOVE_ROOM) db else SILENT
                     post { listener.level(voice, room) }
                 }
-                if (rec.acceptWaveForm(buf, n)) {
-                    report(text(rec.result, "text"), loudest)
+                if (ear.accept(buf, n)) {
+                    report(ear.result(), loudest)
                     loudest = SILENT
                 } else {
-                    val p = text(rec.partialResult, "partial")
+                    val p = ear.partial()
                     if (p.isNotEmpty() && passes(loudest)) post { listener.partial(p) }
                 }
                 remaining -= n
                 if (remaining <= 0) {
                     // Time's up: whatever was being said counts, then listening ends.
-                    val last = text(rec.finalResult, "text")
+                    val last = ear.finish()
                     if (last.isNotEmpty() && passes(loudest)) post { listener.heard(last, loudest) }
                     else post { listener.timeout() }
                     break
@@ -134,7 +133,7 @@ class Mic(
             post { listener.error(e) }
         } finally {
             runCatching { source.close() }
-            rec.close()
+            ear.close()
         }
     }
 
@@ -175,7 +174,7 @@ class Mic(
         /** Sound counts as voice when it is this much louder than the room. */
         const val VOICE_ABOVE_ROOM = 8f
 
-        private fun text(json: String?, key: String): String {
+        internal fun text(json: String?, key: String): String {
             val t = json?.let { runCatching { JSONObject(it).optString(key) }.getOrNull() }.orEmpty().trim()
             return if (t == "[unk]") "" else t
         }

@@ -32,7 +32,7 @@ object VoiceFx {
     private val GAINS = doubleArrayOf(-6.6, -3.1, 0.1, -3.4, 0.6, 0.0, 0.2, 1.9, 0.4, -0.6, -0.4, -3.6)
 
     // Kokoro is already very human; only a faint digital edge is added on top.
-    const val ROBOT = 0.07f
+    const val ROBOT = 0.045f
     const val LOW = 0.12f
 
     fun process(input: FloatArray, sr: Int): FloatArray {
@@ -42,7 +42,7 @@ object VoiceFx {
         val robot = robotise(x, fftSizeFor(sr))
         val low = pitchShift(x, sr, 0.94)
         val mixed = FloatArray(x.size) { x[it] + ROBOT * robot[it] + LOW * low[it] }
-        val shimmer = flanger(mixed, sr, baseMs = 1.5, depthMs = 1.2, rateHz = 0.25, feedback = 0.1f, mix = 0.22f)
+        val shimmer = flanger(mixed, sr, baseMs = 1.5, depthMs = 1.2, rateHz = 0.25, feedback = 0.1f, mix = 0.14f)
         val roomy = echo(shimmer, sr, inGain = 0.8f, outGain = 0.45f, delaysMs = intArrayOf(28, 52), decays = floatArrayOf(0.16f, 0.09f))
         val squashed = compress(roomy, sr, thresholdDb = -18.0, ratio = 2.0, attackMs = 10.0, releaseMs = 150.0)
         val toned = equalise(squashed, sr)

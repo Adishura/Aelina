@@ -1,11 +1,19 @@
 package com.adishura.caelus
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -52,17 +60,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -125,7 +144,7 @@ val Mono = FontFamily.Monospace
 
 /** Background, header and navigation shared by every screen. */
 @Composable
-fun Shell(state: CaelusState, tab: Tab, onTab: (Tab) -> Unit, content: @Composable (wide: Boolean) -> Unit) {
+fun Shell(state: CaelusState, tab: Tab, onTab: (Tab) -> Unit, onDeepThink: (Boolean) -> Unit = {}, content: @Composable (wide: Boolean) -> Unit) {
     val cool = rememberCool(state.mode)
     Box(
         Modifier
@@ -141,7 +160,7 @@ fun Shell(state: CaelusState, tab: Tab, onTab: (Tab) -> Unit, content: @Composab
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 28.dp, vertical = 28.dp)) {
             val wide = maxWidth > maxHeight * 1.15f
             Column(Modifier.fillMaxSize()) {
-                TopBar(state, tab, compact = !wide, onTab = onTab)
+                TopBar(state, tab, compact = !wide, onTab = onTab, onDeepThink = onDeepThink)
                 Spacer(Modifier.height(36.dp))
                 Box(Modifier.weight(1f).fillMaxWidth()) { content(wide) }
             }
@@ -161,7 +180,22 @@ fun HudScreen(state: CaelusState, wide: Boolean, onListen: () -> Unit, onRun: (P
             }
         } else {
             CoreArea(state, onListen, onConverse, Modifier.weight(1f).fillMaxWidth())
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 16.dp)) {
+            // A soft fade at the right edge shows the row scrolls instead of cutting a chip off sharply.
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(end = 40.dp),
+                // Holds its height while protocols load, so nothing above or below jumps.
+                modifier = Modifier.padding(top = 16.dp).heightIn(min = 42.dp)
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        val f = 48.dp.toPx()
+                        drawRect(
+                            Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - f, endX = size.width),
+                            topLeft = Offset(size.width - f, 0f), size = Size(f, size.height), blendMode = BlendMode.DstIn,
+                        )
+                    },
+            ) {
                 items(state.protocols, key = { it.id }) { c -> Chip(c) { onRun(c) } }
             }
         }
@@ -172,9 +206,9 @@ fun HudScreen(state: CaelusState, wide: Boolean, onListen: () -> Unit, onRun: (P
 
 enum class Tab(val label: String, val short: String) { Core("CORE", "CORE"), Speak("SPEAK", "SPEAK"), Ask("ASK", "ASK"), Protocols("PROTOCOLS", "PROTO") }
 
-/** Header shown on every screen: name, status, and the three sections. */
+/** Header shown on every screen: name, status, the four sections as line icons, and the Deep Think switch. */
 @Composable
-fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit) {
+fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit, onDeepThink: (Boolean) -> Unit = {}) {
     val t = rememberInfiniteTransition(label = "bar")
     val blink by t.animateFloat(0f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "blink")
     Column {
@@ -192,30 +226,94 @@ fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit)
                 maxLines = 1, softWrap = false,
             )
         }
-        Spacer(Modifier.height(24.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 16.dp)) {
+        Spacer(Modifier.height(if (compact) 28.dp else 32.dp))
+        // Phones spread the five icons across the full width; the panel keeps them together with wide gaps.
+        Row(
+            Modifier.then(if (compact) Modifier.fillMaxWidth() else Modifier),
+            horizontalArrangement = if (compact) Arrangement.SpaceBetween else Arrangement.spacedBy(36.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Tab.entries.forEach { t2 ->
-                val on = t2 == tab
-                Box(
-                    Modifier
-                        .clickable { onTab(t2) }
-                        .drawBehind {
-                            // Only the selected tab gets a frame; the rest are plain labels.
-                            if (on) {
-                                drawRect(Gold.copy(alpha = 0.10f))
-                                corners(Gold, 8.dp.toPx(), 1.5.dp.toPx())
-                            }
-                        }
-                        .padding(horizontal = if (compact) 10.dp else 18.dp, vertical = 10.dp),
-                ) {
-                    Text(
-                        if (compact) t2.short else t2.label, color = if (on) Gold else Muted,
-                        fontFamily = Mono, fontSize = if (compact) 11.sp else 12.sp, letterSpacing = if (compact) 1.sp else 2.sp,
-                    )
+                NavIcon(on = t2 == tab, label = t2.label, compact = compact, onClick = { onTab(t2) }) { c, w -> navGlyph(t2, c, w) }
+            }
+            // A hairline sets the Deep Think switch apart from the sections.
+            Box(Modifier.width(1.dp).height(24.dp).background(Line))
+            val deep = state.deepThink
+            val glow by animateFloatAsState(if (deep) 1f else 0f, tween(400), label = "deep")
+            NavIcon(on = false, label = if (deep) "Deep think on" else "Deep think off", compact = compact, toggled = deep, glow = glow, onClick = { onDeepThink(!deep) }) { c, w -> deepGlyph(c, w, glow) }
+        }
+    }
+}
+
+/** One navigation button: a 56 dp touch target holding a 24 dp line icon. Selected sections keep the gold corner frame. */
+@Composable
+private fun NavIcon(on: Boolean, label: String, compact: Boolean, toggled: Boolean? = null, glow: Float = 0f, onClick: () -> Unit, glyph: DrawScope.(Color, Float) -> Unit) {
+    val lit = on || toggled == true
+    val tint by animateFloatAsState(if (lit) 1f else 0f, tween(250), label = "tint")
+    Box(
+        Modifier
+            .size(if (compact) 52.dp else 56.dp)
+            .semantics {
+                contentDescription = label
+                if (toggled == null) selected = on
+            }
+            .clickable(role = if (toggled == null) Role.Tab else Role.Switch, onClick = onClick)
+            .drawBehind {
+                if (on) {
+                    drawRect(Gold.copy(alpha = 0.08f))
+                    corners(Gold, 8.dp.toPx(), 1.5.dp.toPx())
                 }
+                if (glow > 0f) drawCircle(Brush.radialGradient(listOf(Gold.copy(alpha = 0.22f * glow), Color.Transparent)), radius = size.minDimension * 0.55f)
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(24.dp)) { glyph(lerp(Muted, Gold, tint), 1.6.dp.toPx()) }
+    }
+}
+
+/** Minimal line icons, drawn in a 24 dp box. */
+private fun DrawScope.navGlyph(tab: Tab, c: Color, w: Float) {
+    val s = size.minDimension
+    val mid = Offset(s / 2, s / 2)
+    val st = Stroke(w, cap = StrokeCap.Round)
+    when (tab) {
+        // Core: a ring around a still point.
+        Tab.Core -> {
+            drawCircle(c, s * 0.40f, mid, style = st)
+            drawCircle(c, s * 0.10f, mid)
+        }
+        // Speak: a source and two waves.
+        Tab.Speak -> {
+            val cx = s * 0.28f
+            drawCircle(c, s * 0.07f, Offset(cx, s / 2))
+            drawArc(c, -45f, 90f, false, Offset(cx - s * 0.26f, s * 0.24f), Size(s * 0.52f, s * 0.52f), style = st)
+            drawArc(c, -45f, 90f, false, Offset(cx - s * 0.46f, s * 0.04f), Size(s * 0.92f, s * 0.92f), style = st)
+        }
+        // Ask: a single open question curve and its point.
+        Tab.Ask -> {
+            val p = Path().apply {
+                moveTo(s * 0.32f, s * 0.34f)
+                cubicTo(s * 0.32f, s * 0.12f, s * 0.70f, s * 0.10f, s * 0.70f, s * 0.32f)
+                cubicTo(s * 0.70f, s * 0.48f, s * 0.50f, s * 0.48f, s * 0.50f, s * 0.64f)
+            }
+            drawPath(p, c, style = st)
+            drawCircle(c, s * 0.06f, Offset(s * 0.50f, s * 0.86f))
+        }
+        // Protocols: three lines of decreasing length.
+        Tab.Protocols -> {
+            listOf(0.26f to 0.84f, 0.50f to 0.66f, 0.74f to 0.48f).forEach { (y, x2) ->
+                drawLine(c, Offset(s * 0.16f, s * y), Offset(s * x2, s * y), w, StrokeCap.Round)
             }
         }
     }
+}
+
+/** Deep Think: an open ensō circle with a seed of thought inside; the circle closes a little when it is on. */
+private fun DrawScope.deepGlyph(c: Color, w: Float, on: Float) {
+    val s = size.minDimension
+    val gap = 70f - 40f * on
+    drawArc(c, -60f + gap / 2, 360f - gap, false, Offset(s * 0.10f, s * 0.10f), Size(s * 0.80f, s * 0.80f), style = Stroke(w, cap = StrokeCap.Round))
+    drawCircle(c, s * (0.07f + 0.04f * on), Offset(s * 0.56f, s * 0.44f))
 }
 
 @Composable
@@ -261,12 +359,17 @@ private fun ProtocolsPanel(state: CaelusState, onRun: (Protocol) -> Unit, modifi
 @OptIn(ExperimentalFoundationApi::class)
 private fun CoreArea(state: CaelusState, onListen: () -> Unit, onConverse: () -> Unit, modifier: Modifier) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val side: Dp = (min(maxWidth.value, maxHeight.value) * 0.94f).dp
         var taps by remember { mutableIntStateOf(0) }
         // Live clock for the corner readout.
         val clock by produceState(now()) { while (true) { value = now(); kotlinx.coroutines.delay(1000) } }
         // While booting, the boot lines take the space below the core, so the corner readouts wait.
         val booting = state.mode == Mode.Starting || !(state.voiceReady || state.textOnly)
+        // The boot lines get their own strip under the core; the core shrinks to fit above it, then
+        // grows back smoothly once loading is done, so the two never overlap.
+        val bootH by animateDpAsState(if (booting) 64.dp else 0.dp, tween(600, easing = FastOutSlowInEasing), label = "bootH")
+        val side: Dp = min(maxWidth.value * 1.04f, (maxHeight - bootH).value * 0.96f).dp
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
         // No haptic tick on hold: on panels without a vibration motor it plays as a small speaker click.
         CompositionLocalProvider(LocalHapticFeedback provides NoHaptics) { Core(
             mode = state.mode,
@@ -285,7 +388,9 @@ private fun CoreArea(state: CaelusState, onListen: () -> Unit, onConverse: () ->
                     onLongClick = { taps++; onConverse() },
                 ) { taps++; onListen() },
         ) }
-        if (booting) BootReadout(state)
+        }
+        if (bootH > 0.dp) Box(Modifier.fillMaxWidth().height(bootH).clipToBounds()) { BootReadout(state) }
+        }
     }
 }
 
@@ -298,12 +403,23 @@ fun Transcript(state: CaelusState) {
     ) {
         // While listening, what is being heard replaces "Listening…", and two quiet meters replace the hint.
         val listening = listeningNow(state)
-        Text(
-            if (listening && state.heard.isNotBlank()) "“${state.heard}”" else state.line,
-            color = if (listening && state.heard.isNotBlank()) IceGold else cooled(Pale, IcePale, cool),
-            fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Light, textAlign = TextAlign.Center,
-            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 1000.dp),
-        )
+        val text = if (listening && state.heard.isNotBlank()) "“${state.heard}”" else state.line
+        val color = if (listening && state.heard.isNotBlank()) IceGold else cooled(Pale, IcePale, cool)
+        // Live speech (what is heard) updates in place; everything else cross-fades: the old line
+        // fades out slowly while the new one fades in. Up to three lines, smaller type for long ones.
+        AnimatedContent(
+            if (listening) "" else text,
+            transitionSpec = { fadeIn(tween(700, delayMillis = 250)) togetherWith fadeOut(tween(900)) using SizeTransform(clip = false) { _, _ -> tween(500, easing = FastOutSlowInEasing) } },
+            contentAlignment = Alignment.Center, label = "line",
+        ) { shown ->
+            val t = if (listening) text else shown
+            Text(
+                t, color = color,
+                fontSize = if (t.length > 90) 17.sp else 20.sp, lineHeight = if (t.length > 90) 24.sp else 28.sp,
+                fontWeight = FontWeight.Light, textAlign = TextAlign.Center,
+                maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 1000.dp),
+            )
+        }
         Spacer(Modifier.height(4.dp))
         if (listening) {
             VoiceRoomMeter(state.micDb, state.roomDb, Mic.GATES[state.gate], Modifier.height(18.dp))
@@ -440,24 +556,57 @@ fun DrawScope.backdrop(cool: Float = 0f) {
     while (y < size.height) { drawLine(grid, Offset(0f, y), Offset(size.width, y), 1f); y += step }
 }
 
-/** Shown over the core while Aelina loads: boot lines appear one by one. */
+/**
+ * Shown under the core while Aelina loads: a slim Material 3 progress bar with one status line
+ * beneath it. Each step fades in as the last one fades out, so the block never grows or moves.
+ */
 @Composable
 private fun BootReadout(state: CaelusState) {
-    val lines = listOf(
-        "INITIALISING AELINA",
-        "LOADING HEARING MODEL" + if (state.mode != Mode.Starting) "  ·  OK" else "",
-        "LOADING VOICE CORE" + if (state.voiceReady) "  ·  OK" else if (state.textOnly) "  ·  TEXT ONLY" else "",
-        "IMPORTING PREFERENCES  ·  %02d PROTOCOLS".format(state.protocols.size),
+    val hearing = state.mode != Mode.Starting
+    val voice = state.voiceReady || state.textOnly
+    val steps = listOf(
+        "INITIALISING AELINA" to true,
+        "LOADING HEARING MODEL" to hearing,
+        "LOADING VOICE CORE" to voice,
+        "IMPORTING PREFERENCES  ·  %02d PROTOCOLS".format(state.protocols.size) to (hearing && voice),
     )
-    val t = rememberInfiniteTransition(label = "boot")
-    val dots by t.animateFloat(0f, 3.99f, infiniteRepeatable(tween(1200, easing = LinearEasing)), label = "dots")
-    Column(Modifier.fillMaxSize().padding(bottom = 8.dp), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.Start) {
-        lines.forEachIndexed { i, l ->
-            Text(
-                "> " + l + if (i == lines.lastIndex) ".".repeat(dots.toInt()) else "",
-                color = if (l.endsWith("OK")) Gold else Muted, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp,
-                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-            )
+    val done = steps.count { it.second }
+    val current = steps.firstOrNull { !it.second }?.first ?: steps.last().first
+    val step = (steps.indexOfFirst { !it.second }.takeIf { it >= 0 } ?: steps.lastIndex) + 1
+    val progress by animateFloatAsState(done / steps.size.toFloat(), tween(700, easing = FastOutSlowInEasing), label = "boot")
+    // A light sweeps along the filled part so the bar looks alive while a step is still loading.
+    val t = rememberInfiniteTransition(label = "bootSweep")
+    val sweep by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "sweep")
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxWidth(0.82f).widthIn(max = 420.dp)) {
+            Canvas(Modifier.fillMaxWidth().height(4.dp)) {
+                val h = size.height
+                val r = CornerRadius(h / 2, h / 2)
+                val fill = size.width * progress
+                val gap = 4.dp.toPx()
+                // M3 style: filled part, a small gap, the remaining track, and a stop dot at the end.
+                if (fill + gap < size.width - h) drawRoundRect(Line, Offset(fill + gap, 0f), Size(size.width - fill - gap, h), r)
+                drawCircle(Gold.copy(alpha = 0.6f), h / 2, Offset(size.width - h / 2, h / 2))
+                if (fill > 0f) {
+                    drawRoundRect(Gold, Offset.Zero, Size(fill, h), r)
+                    val x = fill * sweep
+                    drawRoundRect(
+                        Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent), startX = x - 40f, endX = x + 40f),
+                        Offset.Zero, Size(fill, h), r,
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AnimatedContent(
+                    current,
+                    transitionSpec = { (fadeIn(tween(450, delayMillis = 150)) togetherWith fadeOut(tween(300))) },
+                    label = "bootLine", modifier = Modifier.weight(1f),
+                ) { line ->
+                    Text(line, color = Pale, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                }
+                Text("%d / %d".format(step, steps.size), color = Muted, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp)
+            }
         }
     }
 }
