@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
             val s by caelus.state.collectAsStateWithLifecycle()
             CaelusTheme {
                 BackHandler(enabled = tab != Tab.Core) { tab = Tab.Core }
-                Shell(s, tab, onTab = { tab = it }) { wide ->
+                Shell(s, tab, onTab = { tab = it }, onDeepThink = caelus::setDeepThink) { wide ->
                     when (tab) {
                         Tab.Core -> HudScreen(s, wide, onListen = ::listen, onRun = caelus::run, onConverse = ::converse)
                         Tab.Speak -> SpeakScreen(s, wide, onSpeak = caelus::speak, onStop = caelus::stopAll, onForget = caelus::forgetSpoken)
@@ -108,6 +108,14 @@ class MainActivity : ComponentActivity() {
                             onGauntlet = { Gauntlet.openSettings(this) },
                             onGate = caelus::setGate,
                             onPhoneMic = caelus::setPhoneMic,
+                            onDeepThink = caelus::setDeepThink,
+                            onBrainOn = caelus::setBrainOn,
+                            data = DataActions(
+                                refresh = caelus::refreshStorage,
+                                deleteMemory = caelus::deleteMemory, clearMemories = caelus::clearMemories,
+                                deleteExchange = caelus::deleteExchange, clearConversations = caelus::clearConversations,
+                                clearVoice = caelus::clearVoiceCache, removeModel = caelus::removeBrain,
+                            ),
                         )
                     }
                 }

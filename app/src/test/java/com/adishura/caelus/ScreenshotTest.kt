@@ -36,10 +36,10 @@ class ScreenshotTest {
 
     private val cmds = listOf(
         Protocol(phrase = "What do you say", reply = "I have indeed been uploaded, {you}. We are online and ready."),
-        Protocol(phrase = "Zeus Cyclonix", link = "https://example.org/zeus"),
-        Protocol(phrase = "Phyto Helios", link = "https://example.org/helios"),
-        Protocol(phrase = "Oekos Matrix"),
-        Protocol(phrase = "Themis Endocris", link = "https://example.org/themis"),
+        Protocol(id = "zeus", phrase = "Zeus Cyclonix", link = "https://example.org/zeus", category = "Physics"),
+        Protocol(id = "helios", phrase = "Phyto Helios", link = "https://example.org/helios", category = "Botany"),
+        Protocol(phrase = "Oekos Matrix", category = "Ecology"),
+        Protocol(phrase = "Themis Endocris", link = "https://example.org/themis", category = "Physiology"),
         Protocol(phrase = "Good morning class", reply = "Good morning, everyone.", link = "https://example.org/plan"),
         Protocol(phrase = "Diverticus Regnatrix"),
         Protocol(phrase = "Galactic Odyssey"),
@@ -66,8 +66,8 @@ class ScreenshotTest {
             compose.mainClock.advanceTimeBy(280)
         }
         if (click != null) {
-            compose.onNodeWithText(click).performClick()
-            compose.mainClock.advanceTimeBy(600)
+            // "A > B > C" clicks each in turn, to reach a dialog opened from another.
+            click.split(" > ").forEach { compose.onNodeWithText(it).performClick(); compose.mainClock.advanceTimeBy(600) }
             captureScreenRoboImage("build/outputs/roborazzi/$name.png")
             return
         }
@@ -158,7 +158,26 @@ class ScreenshotTest {
     )
 
     @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
-    fun phoneProtocols() = shot("phone_protocols", ready, Tab.Protocols)
+    fun phoneProtocols() = shot("phone_protocols", ready.copy(recent = listOf("zeus" to System.currentTimeMillis() - 300_000)), Tab.Protocols)
+
+    @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
+    fun phoneData() {
+        val st = ready.copy(
+            memories = listOf(
+                MemoryItem(text = "Class nine test on insect mouthparts on Friday.", time = 1765700000000),
+                MemoryItem(text = "Insects have six legs and three body parts.", time = 1765600000000),
+            ),
+            conversations = listOf(Exchange(question = "What is metamorphosis", answer = "Metamorphosis is the change in body form…", time = 1765700000000)),
+            storage = StorageInfo(voiceFiles = 42, voiceBytes = 18_400_000, freeBytes = 41_200_000_000),
+            modelMb = 2468, modelName = "GEMMA 4 E2B",
+        )
+        compose.setContent { CaelusTheme { DataDialog(st, DataActions(), {}, {}, {}) } }
+        compose.onNodeWithText("Memories").performClick()
+        captureScreenRoboImage("build/outputs/roborazzi/phone_data.png")
+    }
+
+    @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
+    fun phoneSettings() = shot("phone_settings", ready.copy(gate = 2), Tab.Protocols, click = "SETTINGS")
 
     @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
     fun phoneBooting() = shot("phone_booting", ready.copy(mode = Mode.Starting, voiceReady = false, line = "Aelina is starting up…"), settle = 900)

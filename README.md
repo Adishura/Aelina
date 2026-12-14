@@ -158,7 +158,7 @@ Full-size sheets (3200 × 2120) for printing are in [`docs/gauntlet`](docs/gaunt
 
 ## Technology
 
-Kotlin · Jetpack Compose · Material 3 · Vosk (hearing) · sherpa-onnx with the Piper voice "Jenny (Dioco)" (speaking) · LiteRT-LM with Gemma 4 E2B (knowledge) · R8 · GitHub Actions
+Kotlin · Jetpack Compose · Material 3 · Vosk (commands) · sherpa-onnx with Kroko streaming English (questions) and the Piper voice "Jenny (Dioco)" (speaking) · LiteRT-LM with Gemma 4 E2B (knowledge) · R8 · GitHub Actions
 
 <details>
 <summary><b>Project files</b></summary>
@@ -210,6 +210,7 @@ The speech models (about 120 MB) are downloaded and checked by SHA-256, not stor
 | Component | Licence |
 |:--|:--|
 | Vosk and the small Indian-English model | Apache 2.0 |
+| [Kroko](https://huggingface.co/Banafo/Kroko-ASR) streaming English model, by Banafo | CC BY-SA 4.0 |
 | sherpa-onnx | Apache 2.0 |
 | ONNX Runtime | MIT |
 | espeak-ng (pronunciation, inside sherpa-onnx) | GPL 3.0 |

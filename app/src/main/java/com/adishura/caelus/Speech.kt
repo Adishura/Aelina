@@ -39,10 +39,11 @@ class Speech(private val context: Context) {
                     model = "tts/en_GB-jenny_dioco-medium.onnx",
                     tokens = "tts/tokens.txt",
                     dataDir = data.absolutePath,
-                    // Calm, steady delivery, as in the chosen sample G.
-                    noiseScale = 0.5f,
-                    noiseScaleW = 0.6f,
-                    lengthScale = 1.05f,
+                    // Calm delivery with a little more natural rise and fall and a relaxed,
+                    // even rhythm: slightly more expressive, never faster.
+                    noiseScale = 0.6f,
+                    noiseScaleW = 0.72f,
+                    lengthScale = 1.08f,
                 ),
                 numThreads = 2,
                 debug = false,
@@ -72,6 +73,15 @@ class Speech(private val context: Context) {
         tmp.renameTo(file)
         return file
     }
+
+    /** Number of cached voice lines and their total size in bytes. */
+    fun cacheStats(): Pair<Int, Long> {
+        val files = cacheDir.listFiles { f -> f.name.endsWith(".wav") }.orEmpty()
+        return files.size to files.sumOf { it.length() }
+    }
+
+    /** Deletes every cached voice line. Waits for any line being made, so none is half-written. */
+    fun clearCache() = lock.withLock { cacheDir.listFiles().orEmpty().forEach { it.delete() } }
 
     /** Plays [file], then calls [then]. Must be called on the main thread. */
     fun play(file: File, then: () -> Unit): Boolean {
@@ -165,9 +175,9 @@ class Speech(private val context: Context) {
         const val SPEAKER = 0
         const val SPEED = 1.0f
         /** Bump when the voice or effect changes, so old cached lines are regenerated. */
-        const val FX_VERSION = 5
+        const val FX_VERSION = 6
         private const val DATA_VERSION = 3
-        private const val MIN_PART = 24
+        private const val MIN_PART = 70
         /** Fade length at each end of a clip, in milliseconds. */
         private const val FADE_MS = 15
 
