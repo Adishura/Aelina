@@ -89,10 +89,12 @@ class MainActivity : ComponentActivity() {
                         Tab.Ask -> AskScreen(
                             s, wide,
                             onAsk = caelus::ask, onStop = caelus::stopAll,
-                            onPick = { pickModel.launch(arrayOf("*/*")) },
+                            onPick = { slot -> caelus.pickSlot(slot); pickModel.launch(arrayOf("*/*")) },
                             onToggle = caelus::setBrainOn, onRemove = caelus::removeBrain,
                             onDeepThink = caelus::setDeepThink,
                             onThinkBudget = caelus::setThinkBudget,
+                            onSlot = caelus::setSlot,
+                            onGpu = caelus::setGpu,
                         )
                         Tab.Protocols -> ProtocolsScreen(
                             state = s, wide = wide,

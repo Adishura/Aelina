@@ -51,12 +51,15 @@ fun AskScreen(
     wide: Boolean,
     onAsk: (String) -> Unit,
     onStop: () -> Unit,
-    onPick: () -> Unit,
+    onPick: (Slot) -> Unit,
     onToggle: (Boolean) -> Unit,
-    onRemove: () -> Unit,
+    onRemove: (Slot) -> Unit,
     onDeepThink: (Boolean) -> Unit = {},
     onThinkBudget: (Int) -> Unit = {},
+    onSlot: (Slot) -> Unit = {},
+    onGpu: (Boolean) -> Unit = {},
 ) {
+    val smartSlot = state.slot == Slot.Smart
     var text by rememberSaveable { mutableStateOf("") }
     val online = state.knowledge == Knowledge.Online
     val busy = state.mode == Mode.Thinking || state.mode == Mode.Speaking
@@ -80,11 +83,12 @@ fun AskScreen(
             }
             if (busy) Bracket(onClick = onStop) { Text("STOP", color = Ember, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.5.sp) }
             Bracket(onClick = { text = "" }) { Text("CLEAR", color = Dim, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.5.sp) }
-            Bracket(onClick = { onDeepThink(!state.deepThink) }) {
+            // Deep think belongs to the SMART model only.
+            if (smartSlot) Bracket(onClick = { onDeepThink(!state.deepThink) }) {
                 Text(if (state.deepThink) "DEEP THINK ON" else "DEEP THINK OFF", color = if (state.deepThink) Gold else Muted, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.5.sp)
             }
         }
-        if (state.deepThink) {
+        if (smartSlot && state.deepThink) {
             Spacer(Modifier.height(18.dp))
             DepthWheel(state.thinkBudget, onThinkBudget)
         }
@@ -107,6 +111,14 @@ fun AskScreen(
                     state.answer.ifBlank { "Analysing…" },
                     color = Pale, fontSize = if (fill) 22.sp else 19.sp, fontWeight = FontWeight.Light, lineHeight = if (fill) 32.sp else 28.sp,
                 )
+                // One quiet line: how long the first words took, on which model and processor.
+                if (state.answerSecs > 0f) {
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        "%.1f s  ·  %s  ·  %s".format(state.answerSecs, state.slot.name.uppercase(), state.brainBackend.ifBlank { "--" }),
+                        color = Dim, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp,
+                    )
+                }
             } else {
                 Text(
                     "Answers appear here and Aelina reads them aloud. On the Core screen, tap the core and say “Question”, then ask, or hold the core to talk freely.",
@@ -123,10 +135,10 @@ fun AskScreen(
     val showSettings = settingsOpen || needsAttention
 
     Column(if (wide) Modifier.fillMaxSize() else Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        ModelBar(state, showSettings, canClose = !needsAttention) { settingsOpen = !settingsOpen }
+        ModelBar(state, showSettings, canClose = !needsAttention, onSlot = onSlot) { settingsOpen = !settingsOpen }
         if (showSettings) {
-            Spacer(Modifier.height(24.dp))
-            CorePanel(state, onPick, onToggle, onRemove, if (wide) Modifier.widthIn(max = 520.dp) else Modifier.fillMaxWidth())
+            Spacer(Modifier.height(28.dp))
+            CorePanel(state, onPick, onToggle, onRemove, onGpu, if (wide) Modifier.widthIn(max = 520.dp) else Modifier.fillMaxWidth())
         }
         Spacer(Modifier.height(32.dp))
         if (wide) asker(Modifier.weight(1f).fillMaxWidth().widthIn(max = 1000.dp), fill = true)
@@ -134,38 +146,71 @@ fun AskScreen(
     }
 }
 
-/** One line: which model, whether it's online, and a link to its settings. */
+/**
+ * The model, in two quiet lines: the FAST | SMART switch with a link to Model settings, then
+ * which model is in use, where it runs and whether it's online.
+ */
 @Composable
-private fun ModelBar(state: CaelusState, open: Boolean, canClose: Boolean, onToggle: () -> Unit) {
+private fun ModelBar(state: CaelusState, open: Boolean, canClose: Boolean, onSlot: (Slot) -> Unit, onToggle: () -> Unit) {
     val online = state.knowledge == Knowledge.Online
-    Row(
-        Modifier.fillMaxWidth().clickable(enabled = canClose, onClick = onToggle).padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(6.dp).background(if (online) Gold else Muted, RoundedCornerShape(50)))
-        Spacer(Modifier.width(10.dp))
-        Text(
-            (if (state.modelMb > 0) state.modelName.ifBlank { "MODEL" } else "NO MODEL") + "  ·  " + knowledgeLabel(state.knowledge),
-            color = if (online) Pale else Muted, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-        )
-        if (canClose) Text(if (open) "Close" else "Model settings", color = Muted, fontSize = 13.sp)
+    Column {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            SlotTab("FAST", state.slot == Slot.Fast) { onSlot(Slot.Fast) }
+            Text("|", color = Line, fontFamily = Mono, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 14.dp))
+            SlotTab("SMART", state.slot == Slot.Smart) { onSlot(Slot.Smart) }
+            Spacer(Modifier.weight(1f))
+            if (canClose) {
+                Text(
+                    if (open) "Close" else "Model settings", color = Muted, fontSize = 13.sp,
+                    modifier = Modifier.clickable(onClick = onToggle).padding(vertical = 8.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(6.dp).background(if (online) Gold else Muted, RoundedCornerShape(50)))
+            Spacer(Modifier.width(10.dp))
+            val parts = listOfNotNull(
+                if (state.modelMb > 0) state.modelName.ifBlank { "MODEL" } else "NO MODEL",
+                state.brainBackend.takeIf { online && it.isNotBlank() },
+                knowledgeLabel(state.knowledge),
+            )
+            Text(
+                parts.joinToString("  ·  "), color = if (online) Pale else Muted, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
-/** Status of the knowledge core and the buttons to install, switch off or remove it. */
+/** One side of the FAST | SMART switch: gold when chosen, dim otherwise. */
+@Composable
+private fun SlotTab(label: String, on: Boolean, onClick: () -> Unit) {
+    Text(
+        label, color = if (on) Gold else Dim, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 2.sp,
+        modifier = Modifier.clickable(onClick = onClick).padding(vertical = 8.dp),
+    )
+}
+
+/** Both model slots, where the model runs, and the switches. Opened from Model settings. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CorePanel(state: CaelusState, onPick: () -> Unit, onToggle: (Boolean) -> Unit, onRemove: () -> Unit, modifier: Modifier) {
-    var confirm by remember { mutableStateOf(false) }
+private fun CorePanel(
+    state: CaelusState, onPick: (Slot) -> Unit, onToggle: (Boolean) -> Unit, onRemove: (Slot) -> Unit,
+    onGpu: (Boolean) -> Unit, modifier: Modifier,
+) {
+    var confirm by remember { mutableStateOf<Slot?>(null) }
     val k = state.knowledge
     val working = k == Knowledge.Installing || k == Knowledge.Loading
-    val installed = state.modelMb > 0
+    val anyInstalled = state.fastSlot.mb > 0 || state.smartSlot.mb > 0
     Column(modifier, verticalArrangement = Arrangement.spacedBy(18.dp)) {
         PanelTitle("KNOWLEDGE CORE")
-        Readout("MODEL", if (installed) "${state.modelName.ifBlank { "MODEL" }}  ·  ${state.modelMb} MB" else "NONE", installed)
-        Readout("RUNS ON", "${state.brainBackend.ifBlank { "--" }}  ·  OFFLINE", state.brainBackend.isNotBlank())
-        Readout("DEEP THINK", if (state.deepThink) "ON  ·  ${state.thinkBudget} TOKENS" else "OFF", state.deepThink)
+        SlotRow("FAST", state.fastSlot, working, { onPick(Slot.Fast) }, { confirm = Slot.Fast })
+        SlotRow("SMART", state.smartSlot, working, { onPick(Slot.Smart) }, { confirm = Slot.Smart })
+        Spacer(Modifier.height(2.dp))
+        Readout("RUNS ON", state.brainBackend.ifBlank { "--" }, state.brainBackend.isNotBlank())
+        if (state.gpuNote.isNotBlank()) Text("GPU unavailable: ${state.gpuNote}", color = Ember, fontSize = 13.sp)
+        Readout("DEEP THINK", if (state.slot == Slot.Fast) "SMART ONLY" else if (state.deepThink) "ON  ·  ${state.thinkBudget} TOKENS" else "OFF", state.slot == Slot.Smart && state.deepThink)
         Readout("NOTES", if (state.notes.isEmpty()) "NONE" else "%d FROM PROTOCOLS".format(state.notes.size), state.notes.isNotEmpty())
         if (k == Knowledge.Installing) {
             LinearProgressIndicator(progress = { state.installProgress }, modifier = Modifier.fillMaxWidth(), color = Gold, trackColor = Line)
@@ -177,37 +222,53 @@ private fun CorePanel(state: CaelusState, onPick: () -> Unit, onToggle: (Boolean
         }
         if (state.knowledgeNote.isNotBlank()) Text(state.knowledgeNote, color = Ember, fontSize = 13.sp)
         if (state.crashNote.isNotBlank()) Text(state.crashNote, color = Ember, fontSize = 13.sp)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Bracket(onClick = { if (!working) onPick() }) {
-                Text(if (installed) "REPLACE MODEL" else "LOAD MODEL FILE", color = if (working) Dim else Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp)
-            }
-            if (installed && !working) {
+        if (anyInstalled && !working) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Bracket(onClick = { onGpu(!state.gpuOn) }) {
+                    Text(if (state.gpuOn) "GPU ON" else "GPU OFF", color = if (state.gpuOn) Gold else Muted, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp)
+                }
                 Bracket(onClick = { onToggle(!state.knowledgeOn) }) {
                     Text(if (state.knowledgeOn) "SWITCH OFF" else "SWITCH ON", color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp)
                 }
             }
         }
-        if (installed && !working) {
-            Bracket(onClick = { confirm = true }) { Text("REMOVE MODEL", color = Ember, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp) }
-        }
-        if (!installed) {
+        if (state.modelMb == 0) {
             Text(
-                "Setup, once (no sign-in needed):\n" +
-                    "1. On huggingface.co open litert-community/gemma-4-E2B-it-litert-lm → Files.\n" +
-                    "2. Download gemma-4-E2B-it.litertlm (2.5 GB) and copy it to the panel.\n" +
-                    "3. Tap LOAD MODEL FILE and pick it.",
+                if (state.slot == Slot.Fast)
+                    "FAST slot, once: download a small .litertlm model such as Gemma 3 1B (litert-community on huggingface.co), copy it to the panel, then tap LOAD next to FAST."
+                else
+                    "SMART slot, once: on huggingface.co open litert-community/gemma-4-E2B-it-litert-lm → Files, download gemma-4-E2B-it.litertlm (2.5 GB), copy it to the panel, then tap LOAD next to SMART.",
                 color = Dim, fontSize = 13.sp, lineHeight = 19.sp,
             )
         }
     }
-    if (confirm) {
+    confirm?.let { slot ->
+        val info = if (slot == Slot.Fast) state.fastSlot else state.smartSlot
         AlertDialog(
-            onDismissRequest = { confirm = false },
-            title = { Text("Remove the model?") },
-            text = { Text("Frees ${state.modelMb} MB. You can load it again later.") },
-            confirmButton = { TextButton(onClick = { confirm = false; onRemove() }) { Text("Remove", color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
+            onDismissRequest = { confirm = null },
+            title = { Text("Remove the ${slot.name.uppercase()} model?") },
+            text = { Text("Frees ${info.mb} MB. You can load it again later.") },
+            confirmButton = { TextButton(onClick = { confirm = null; onRemove(slot) }) { Text("Remove", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
         )
+    }
+}
+
+/** One model slot: its name and size, and LOAD (or REPLACE) and REMOVE. */
+@Composable
+private fun SlotRow(label: String, info: SlotInfo, working: Boolean, onLoad: () -> Unit, onRemove: () -> Unit) {
+    val installed = info.mb > 0
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Readout(label, if (installed) "${info.name.ifBlank { "MODEL" }}  ·  ${info.mb} MB" else "EMPTY", installed)
+        Row {
+            Bracket(onClick = { if (!working) onLoad() }) {
+                Text(if (installed) "REPLACE" else "LOAD", color = if (working) Dim else Gold, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp)
+            }
+            if (installed && !working) {
+                Spacer(Modifier.width(28.dp))
+                Bracket(onClick = onRemove) { Text("REMOVE", color = Ember, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp) }
+            }
+        }
     }
 }
 

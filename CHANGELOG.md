@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xxvii--bina">RC XXVII</a> ·
   <a href="#rc-xxvi--celeritas">RC XXVI</a> ·
   <a href="#rc-xxv--memoria">RC XXV</a> ·
   <a href="#rc-xxiv--auris">RC XXIV</a> ·
@@ -33,6 +34,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| [RC XXVII](#rc-xxvii--bina) | Bina | 14 Dec 2026 | FAST and SMART model slots, answer time, GPU switch and reason |
 | [RC XXVI](#rc-xxvi--celeritas) | Celeritas | 14 Dec 2026 | Knowledge core on the GPU, "One moment" during deep think, DEPTH slider |
 | [RC XXV](#rc-xxv--memoria) | Memoria | 14 Dec 2026 | Memory on request, data and storage, faster hearing, live captions, Vambrace Mk I firmware |
 | [RC XXIV](#rc-xxiv--auris) | Auris | 13 Dec 2026 | Phone mic: a phone streams your voice to the panel over Wi-Fi |
@@ -59,6 +61,20 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XXVII · Bina
+
+*14 December 2026*
+
+**Added**
+- Two model slots, FAST and SMART, with a FAST | SMART switch at the top of the Ask screen. FAST holds a small, quick model (such as Gemma 3 1B); SMART holds Gemma 4 E2B. The existing model stays in SMART. Where the panel has the memory (6 GB or more), both stay loaded, so switching is instant; otherwise switching loads the other model (about 10 seconds).
+- Each answer shows, in one dim line, how long the first words took, on which model and processor (e.g. "3.1 s · SMART · GPU").
+- Model settings: each slot with LOAD or REPLACE and REMOVE; a GPU ON / OFF switch (switching it on retries the GPU, even after it failed); and the reason, if the GPU could not run the model.
+
+**Changed**
+- Deep think and DEPTH show only with SMART; FAST always answers directly.
+- RUNS ON shows just GPU or CPU (the "OFFLINE" beside it read as if the GPU were off).
+- The status line under the switch shows the model, where it runs and whether it's online.
 
 ## RC XXVI · Celeritas
 

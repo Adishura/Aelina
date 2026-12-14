@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.vosk.Model
@@ -37,6 +38,12 @@ import java.util.Calendar
 import java.util.Locale
 
 enum class Mode { Starting, Idle, Listening, Thinking, Speaking, Teaching, Broken }
+
+/** Knowledge core model slots: a quick small model, and a slower, better one. */
+enum class Slot { Fast, Smart }
+
+/** One model slot as Model settings shows it. */
+data class SlotInfo(val mb: Int = 0, val name: String = "", val ready: Boolean = false)
 
 /** The knowledge core (offline language model). */
 enum class Knowledge { Missing, Off, Installing, Loading, Online, Fault }
@@ -98,6 +105,15 @@ data class CaelusState(
     val thinkBudget: Int = Brain.MAX_THINK,
     /** Where the knowledge core runs: "GPU", "CPU", or "" before it loads. */
     val brainBackend: String = "",
+    /** Model slot in use. */
+    val slot: Slot = Slot.Smart,
+    val fastSlot: SlotInfo = SlotInfo(),
+    val smartSlot: SlotInfo = SlotInfo(),
+    /** The operator allows the GPU; [gpuNote] says why it last failed, if it did. */
+    val gpuOn: Boolean = true,
+    val gpuNote: String = "",
+    /** Seconds from asking to the first words of the last answer; 0 until one is timed. */
+    val answerSecs: Float = 0f,
     /** Listening through the phone mic instead of the panel's microphone. */
     val phoneMic: Boolean = false,
     /** A phone mic is on the network and has been heard from recently. */
@@ -112,7 +128,20 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     private val store = ProtocolStore(app)
     private val memory = MemoryStore(app)
     private val speech = Speech(app)
-    private val brain = Brain(app)
+    private val smart = Brain(app, "brain")
+    private val fast = Brain(app, "brain-fast")
+    /** The model in use: [fast] or [smart]. */
+    private var brain = if (store.fastModel) fast else smart
+    private fun brainFor(s: Slot) = if (s == Slot.Fast) fast else smart
+    private fun slotOf(b: Brain) = if (b === fast) Slot.Fast else Slot.Smart
+    /** Enough memory to keep both models loaded, so switching is instant. */
+    private val roomForBoth = runCatching {
+        val mi = android.app.ActivityManager.MemoryInfo()
+        app.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(mi)
+        mi.totalMem >= 6L * 1024 * 1024 * 1024
+    }.getOrDefault(false)
+    /** One model loads at a time (the GPU start check relies on it). */
+    private val loadLock = kotlinx.coroutines.sync.Mutex()
     private var askJob: Job? = null
     private var sayJob: Job? = null
     private val main = Handler(Looper.getMainLooper())
@@ -121,6 +150,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             protocols = store.load(), address = store.address, spoken = store.spoken, notes = store.notes, recent = store.recent,
             memories = memory.memories, conversations = memory.conversations,
             gate = store.gate, deepThink = store.deepThink, thinkBudget = store.thinkBudget, phoneMic = store.phoneMic,
+            slot = if (store.fastModel) Slot.Fast else Slot.Smart, gpuOn = store.gpuOn, gpuNote = store.gpuNote,
         ),
     )
     val state: StateFlow<CaelusState> = _state
@@ -163,7 +193,8 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             if (ok) warmUp()
         }
         _state.update { it.copy(knowledgeOn = store.brainOn, modelMb = modelMb(), modelName = brain.modelName(), knowledge = restingKnowledge(), crashNote = lastCrash()) }
-        if (brain.installed && store.brainOn) loadBrain()
+        refreshSlots()
+        if (store.brainOn) loadModels()
         if (store.phoneMic) startLink()
     }
 
@@ -668,43 +699,109 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         else -> Knowledge.Loading
     }
 
-    private fun loadBrain() {
-        _state.update { it.copy(knowledge = Knowledge.Loading, knowledgeNote = "") }
+    /** Model settings' view of both slots. */
+    private fun refreshSlots() {
+        fun info(b: Brain) = SlotInfo(if (b.installed) (b.file.length() / (1024 * 1024)).toInt() else 0, if (b.installed) b.modelName() else "", b.ready)
+        _state.update { it.copy(fastSlot = info(fast), smartSlot = info(smart)) }
+    }
+
+    /** Loads the model in use, then the other one too if there is memory for both. */
+    private fun loadModels() {
+        if (brain.installed && !brain.ready) loadBrain(brain)
+        val other = if (brain === fast) smart else fast
+        if (roomForBoth && other.installed && !other.ready) loadBrain(other)
+    }
+
+    private fun loadBrain(b: Brain = brain) {
+        if (b === brain) _state.update { it.copy(knowledge = Knowledge.Loading, knowledgeNote = "") }
         viewModelScope.launch(Dispatchers.Default) {
-            // A native crash while starting on the GPU can't be caught: the flag survives it, so the
-            // next start goes straight to the CPU instead of crashing again.
-            if (store.gpuTrying) { store.gpuTrying = false; store.gpuBroken = true }
-            val gpu = !store.gpuBroken
-            if (gpu) store.gpuTrying = true
-            val r = runCatching { brain.load(gpu) }
-            if (gpu) store.gpuTrying = false
-            if (gpu && brain.backend == "CPU") store.gpuBroken = true
+            val r = loadLock.withLock {
+                if (b.ready) return@withLock Result.success(Unit)
+                // A native crash while starting on the GPU can't be caught: the flag survives it, so the
+                // next start goes straight to the CPU instead of crashing again.
+                if (store.gpuTrying) {
+                    store.gpuTrying = false
+                    store.gpuBroken = true
+                    store.gpuNote = "The GPU crashed while starting the model."
+                }
+                val gpu = store.gpuOn && !store.gpuBroken
+                if (gpu) store.gpuTrying = true
+                val res = runCatching { b.load(gpu) }
+                if (gpu) store.gpuTrying = false
+                if (gpu && b.backend == "CPU") {
+                    store.gpuBroken = true
+                    store.gpuNote = b.gpuError.ifBlank { "The GPU could not run this model." }
+                }
+                res
+            }
             withContext(Dispatchers.Main) {
-                r.onSuccess { _state.update { it.copy(knowledge = Knowledge.Online, knowledgeNote = "", brainBackend = brain.backend) } }
+                refreshSlots()
+                _state.update { it.copy(gpuNote = store.gpuNote) }
+                if (b !== brain) return@withContext
+                r.onSuccess { _state.update { it.copy(knowledge = Knowledge.Online, knowledgeNote = "", brainBackend = b.backend) } }
                 r.onFailure { e -> _state.update { it.copy(knowledge = Knowledge.Fault, knowledgeNote = e.message ?: e.javaClass.simpleName) } }
             }
         }
     }
 
-    /** Copies a model file picked by the operator into the app, then loads it. */
+    /** FAST or SMART: switches the model in use (instant if it's already loaded). */
+    fun setSlot(s: Slot) {
+        if (s == slotOf(brain)) return
+        stopTalking()
+        val old = brain
+        brain = brainFor(s)
+        store.fastModel = s == Slot.Fast
+        if (!roomForBoth) old.release()
+        _state.update {
+            it.copy(
+                slot = s, modelMb = modelMb(), modelName = brain.modelName().takeIf { brain.installed } ?: "",
+                knowledge = restingKnowledge(), knowledgeNote = "", brainBackend = brain.backend, answerSecs = 0f,
+            )
+        }
+        refreshSlots()
+        if (store.brainOn && brain.installed && !brain.ready) loadBrain(brain)
+    }
+
+    /** Allows or forbids the GPU. Allowing it again retries the GPU, even after it failed. */
+    fun setGpu(on: Boolean) {
+        stopTalking()
+        store.gpuOn = on
+        if (on) { store.gpuBroken = false; store.gpuNote = "" }
+        _state.update { it.copy(gpuOn = on, gpuNote = store.gpuNote) }
+        fast.release()
+        smart.release()
+        _state.update { it.copy(knowledge = restingKnowledge(), brainBackend = "") }
+        refreshSlots()
+        if (store.brainOn) loadModels()
+    }
+
+    /** Which slot the file picker installs into. */
+    private var installSlot = Slot.Smart
+
+    /** Picks the slot that the next [installBrain] fills. */
+    fun pickSlot(s: Slot) { installSlot = s }
+
+    /** Copies a model file picked by the operator into the slot chosen with [pickSlot], then loads it. */
     fun installBrain(uri: Uri) {
+        val target = brainFor(installSlot)
         if (_state.value.knowledge == Knowledge.Installing || _state.value.knowledge == Knowledge.Loading) return
         stopTalking()
         _state.update { it.copy(knowledge = Knowledge.Installing, installProgress = 0f, knowledgeNote = "") }
         viewModelScope.launch(Dispatchers.IO) {
             var last = 0f
             val r = runCatching {
-                brain.install(uri) { p ->
+                target.install(uri) { p ->
                     if (p - last >= 0.01f || p >= 1f) { last = p; _state.update { it.copy(installProgress = p) } }
                 }
             }
             withContext(Dispatchers.Main) {
                 _state.update { it.copy(modelMb = modelMb(), modelName = brain.modelName()) }
+                refreshSlots()
                 r.onFailure { e -> _state.update { it.copy(knowledge = Knowledge.Fault, knowledgeNote = e.message ?: "Copy failed.") } }
                 r.onSuccess {
                     store.brainOn = true
-                    _state.update { it.copy(knowledgeOn = true) }
-                    loadBrain()
+                    _state.update { it.copy(knowledgeOn = true, knowledge = restingKnowledge()) }
+                    if (target === brain || roomForBoth) loadBrain(target)
                 }
             }
         }
@@ -714,18 +811,23 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         store.brainOn = on
         _state.update { it.copy(knowledgeOn = on) }
         if (on) {
-            if (brain.installed && !brain.ready) loadBrain()
+            loadModels()
         } else {
             stopTalking()
-            brain.release()
+            fast.release()
+            smart.release()
+            refreshSlots()
             _state.update { it.copy(knowledge = restingKnowledge(), knowledgeNote = "") }
         }
     }
 
-    fun removeBrain() {
+    fun removeBrain(s: Slot = slotOf(brain)) {
         stopTalking()
-        brain.delete()
-        _state.update { it.copy(knowledge = restingKnowledge(), modelMb = 0, modelName = "", knowledgeNote = "", answer = "", question = "") }
+        val b = brainFor(s)
+        b.delete()
+        refreshSlots()
+        if (b !== brain) return
+        _state.update { it.copy(knowledge = restingKnowledge(), modelMb = 0, modelName = "", knowledgeNote = "", answer = "", question = "", brainBackend = "") }
     }
 
     private fun knowledgeOffline(): String = when (_state.value.knowledge) {
@@ -760,10 +862,13 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         val facts = AppGuide.facts(q) + Memory.relevant(q, _state.value.memories).map(Memory::fact) +
             Notes.relevant(q, _state.value.notes).map { Notes.fact(it, you) }
         val followUp = _state.value.conversation
-        val deep = _state.value.deepThink
-        _state.update { it.copy(mode = Mode.Thinking, question = q, answer = "", line = if (deep) "Thinking deeply…" else "Analysing…", heard = q) }
+        // Deep think only exists on the SMART model.
+        val deep = _state.value.deepThink && brain === smart
+        _state.update { it.copy(mode = Mode.Thinking, question = q, answer = "", answerSecs = 0f, line = if (deep) "Thinking deeply…" else "Analysing…", heard = q) }
+        val asked = android.os.SystemClock.elapsedRealtime()
         askJob = viewModelScope.launch {
             var raw = ""
+            var timed = false
             // Finished sentences go to the voice while the model is still writing the rest.
             val stream = speech.ready
             val parts = Channel<Part>(Channel.UNLIMITED)
@@ -790,7 +895,14 @@ class Assistant(app: Application) : AndroidViewModel(app) {
                 brain.ask(q, you, facts, followUp, deep, _state.value.thinkBudget).flowOn(Dispatchers.Default).collect { s ->
                     raw = s
                     val shown = Brain.forSpeech(s, sentences = 99)
-                    _state.update { it.copy(answer = shown) }
+                    // Time to the first words: what the class actually waits for.
+                    if (!timed && shown.isNotBlank()) {
+                        timed = true
+                        val secs = (android.os.SystemClock.elapsedRealtime() - asked) / 1000f
+                        _state.update { it.copy(answer = shown, answerSecs = secs) }
+                    } else {
+                        _state.update { it.copy(answer = shown) }
+                    }
                     feed(final = false)
                 }
             } catch (e: CancellationException) {
@@ -932,7 +1044,8 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         askJob?.cancel()
-        brain.release()
+        fast.release()
+        smart.release()
         stopListening()
         link?.close()
         speech.release()

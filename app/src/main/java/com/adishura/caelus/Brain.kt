@@ -24,8 +24,8 @@ import java.io.File
  * Google's LiteRT-LM. The model file is too large for the APK, so it is picked once from the
  * panel's storage and copied into the app.
  */
-class Brain(private val context: Context) {
-    private val dir = File(context.filesDir, "brain").apply { mkdirs() }
+class Brain(private val context: Context, dirName: String = "brain") {
+    private val dir = File(context.filesDir, dirName).apply { mkdirs() }
     val file = File(dir, "model.litertlm")
     private val nameFile = File(dir, "model.name")
     private var engine: Engine? = null
@@ -56,6 +56,10 @@ class Brain(private val context: Context) {
 
     /** Where the model runs once loaded: "GPU" or "CPU". */
     @Volatile var backend = ""
+        private set
+
+    /** Why the GPU could not run the model, if it was tried and failed. */
+    @Volatile var gpuError = ""
         private set
 
     val installed get() = file.isFile && file.length() > MIN_BYTES
@@ -96,9 +100,11 @@ class Brain(private val context: Context) {
     fun load(gpu: Boolean = true) {
         if (engine != null) return
         check(installed) { "No model installed." }
+        gpuError = ""
         if (gpu) {
-            val e = runCatching { start(Backend.GPU()) }.getOrNull()
-            if (e != null) { engine = e; backend = "GPU"; return }
+            val r = runCatching { start(Backend.GPU()) }
+            r.getOrNull()?.let { engine = it; backend = "GPU"; return }
+            gpuError = r.exceptionOrNull()?.let { it.message?.lineSequence()?.firstOrNull()?.take(160) ?: it.javaClass.simpleName }.orEmpty()
         }
         engine = start(Backend.CPU())
         backend = "CPU"

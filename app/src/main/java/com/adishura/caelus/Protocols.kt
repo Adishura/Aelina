@@ -114,6 +114,21 @@ class ProtocolStore(context: Context) {
         get() = prefs.getBoolean("gpu_broken", false)
         set(v) { prefs.edit().putBoolean("gpu_broken", v).apply() }
 
+    /** The FAST model slot is in use (else SMART). */
+    var fastModel: Boolean
+        get() = prefs.getBoolean("fast_model", false)
+        set(v) { prefs.edit().putBoolean("fast_model", v).apply() }
+
+    /** The operator allows the GPU (Model settings). */
+    var gpuOn: Boolean
+        get() = prefs.getBoolean("gpu_on", true)
+        set(v) { prefs.edit().putBoolean("gpu_on", v).apply() }
+
+    /** Why the GPU last failed, shown in Model settings. */
+    var gpuNote: String
+        get() = prefs.getString("gpu_note", "") ?: ""
+        set(v) { prefs.edit().putString("gpu_note", v).apply() }
+
     /** Knowledge core switched on (the model still has to be installed). */
     var brainOn: Boolean
         get() = prefs.getBoolean("brain_on", true)
