@@ -824,7 +824,10 @@ internal fun Core(mode: Mode, taps: Int, modifier: Modifier, readouts: List<Pair
         drawCircle(inner.copy(alpha = 0.5f), ring * 0.86f, c, style = Stroke(1.5f * px))
         segments(c, ring * 0.72f, inner, 10, spin * 2.2f, 3.5f * px)
         val core = ring * 0.42f
-        drawCircle(Brush.radialGradient(listOf(Color.White, cooled(Pale, IcePale, cool), inner.copy(alpha = 0.3f)), c, core), core * (0.3f + 0.7f * s4), c)
+        // The light at the centre is always a warm (or, listening, cool) glow, never the text colour:
+        // in light mode that is dark ink and would leave a dark hole in the core.
+        val heart = cooled(Color(0xFFFFE6BF), Color(0xFFE6FAFF), cool)
+        drawCircle(Brush.radialGradient(listOf(Color.White, heart, inner.copy(alpha = 0.3f)), c, core), core * (0.3f + 0.7f * s4), c)
 
         if (energy > 0.01f) {
             // Voice bars around the inner ring while listening or speaking.
