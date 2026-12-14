@@ -132,7 +132,8 @@ class ScreenshotTest {
     fun panelAsk() = shot(
         "panel_ask",
         ready.copy(
-            knowledge = Knowledge.Online, modelMb = 2468, modelName = "GEMMA 4 E2B",
+            knowledge = Knowledge.Online, modelMb = 2468, modelName = "GEMMA 4 E2B", brainBackend = "GPU", answerSecs = 3.1f,
+            smartSlot = SlotInfo(2468, "GEMMA 4 E2B", true), fastSlot = SlotInfo(529, "GEMMA 3 1B", true),
             question = "Why do insects have six legs?",
             answer = "Six legs let an insect always keep three on the ground, a stable tripod, while the other three move. " +
                 "This gait is fast and steady on almost any surface, and it suits a small body with a hard exoskeleton.",
@@ -150,12 +151,29 @@ class ScreenshotTest {
     fun phoneAsk() = shot(
         "phone_ask",
         ready.copy(
-            knowledge = Knowledge.Online, modelMb = 2468, modelName = "GEMMA 4 E2B",
+            knowledge = Knowledge.Online, modelMb = 2468, modelName = "GEMMA 4 E2B", brainBackend = "GPU", answerSecs = 4.6f,
+            deepThink = true, thinkBudget = 160,
+            smartSlot = SlotInfo(2468, "GEMMA 4 E2B", true),
             question = "what are okazaki fragments",
             answer = "Okazaki fragments are short DNA fragments that are synthesized on the lagging strand during DNA replication. They are then joined by DNA ligase into one continuous strand.",
         ),
         Tab.Ask,
     )
+
+    private val models = ready.copy(
+        knowledge = Knowledge.Online, modelMb = 2468, modelName = "GEMMA 4 E2B", brainBackend = "CPU",
+        smartSlot = SlotInfo(2468, "GEMMA 4 E2B", true), gpuNote = "OpenCL library not found.",
+        notes = emptyList(),
+    )
+
+    @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
+    fun panelAskModels() = shot("panel_ask_models", models, Tab.Ask, click = "Model settings")
+
+    @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
+    fun phoneAskModels() = shot("phone_ask_models", models, Tab.Ask, click = "Model settings")
+
+    @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
+    fun phoneSpeak() = shot("phone_speak", ready.copy(spoken = listOf("Good morning, class. Today we study photosynthesis.", "Settle down, everyone.")), Tab.Speak)
 
     @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
     fun phoneProtocols() = shot("phone_protocols", ready.copy(recent = listOf("zeus" to System.currentTimeMillis() - 300_000)), Tab.Protocols)

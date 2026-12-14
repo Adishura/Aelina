@@ -62,6 +62,18 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon testDebugUnitTest lintRelease assembleRelease
 
+      # Screens rendered by the screenshot tests, and the lint report, for design and code review.
+      - name: Keep screenshots and lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: review
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            app/build/outputs/roborazzi/*.png
+            app/build/reports/lint-results-release.*
+
       - name: Prepare APK
         run: |
           mkdir -p out

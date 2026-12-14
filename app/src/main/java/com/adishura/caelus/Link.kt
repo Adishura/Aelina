@@ -28,13 +28,11 @@ object Link {
     const val BEACON_PORT = 47810
     const val AUDIO_PORT = 47811
     const val RATE = 16000
-    /** 20 ms of audio per packet. */
-    const val BLOCK = RATE / 50
 
     val BEACON = "AELB".toByteArray()
     val AUDIO = "AELA".toByteArray()
     val COMMAND = "AELC".toByteArray()
-    val ALIVE = "AELK".toByteArray()
+    // Any other packet from Stacy (her 1 s keep-alive, "AELK") only marks the phone as connected.
 
     enum class Cmd { Listen, Converse, Stop }
 

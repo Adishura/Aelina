@@ -18,6 +18,8 @@ android {
         // 64-bit ARM only: the knowledge core (LiteRT-LM) needs it, and the panel has it.
         // Leaving out 32-bit ARM and x86 keeps the APK small.
         ndk { abiFilters += listOf("arm64-v8a") }
+        // English only: leave out the other languages' text that the AndroidX libraries bring in.
+        resourceConfigurations += listOf("en")
     }
 
     signingConfigs {
@@ -88,7 +90,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("com.alphacephei:vosk-android:0.3.47@aar")
     implementation("net.java.dev.jna:jna:5.13.0@aar")
     // Knowledge core: Google LiteRT-LM runs the offline language model (64-bit ARM only).

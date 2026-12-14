@@ -29,6 +29,12 @@
     public static void checkFieldIsNotNull(...);
 }
 
+# Drop debug and verbose logging from the release build (warnings and errors stay).
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+}
+
 # Keep file and line numbers so the crash note on the Ask screen points at real code.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
