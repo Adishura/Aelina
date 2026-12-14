@@ -43,6 +43,7 @@ class ProtocolStore(context: Context) {
     var notes: List<Protocol>
         get() = prefs.getString(NOTES_KEY, null)?.let { parse(it) }.orEmpty()
         // commit(), not apply(): the notes are on disk before the app can be closed.
+        @android.annotation.SuppressLint("ApplySharedPref")
         set(v) { prefs.edit().putString(NOTES_KEY, toJson(v)).commit() }
 
     private fun parse(raw: String): List<Protocol>? = runCatching {
@@ -62,6 +63,8 @@ class ProtocolStore(context: Context) {
         }
     }.getOrNull()
 
+    // commit(), not apply(): protocols are on disk before the app can be closed.
+    @android.annotation.SuppressLint("ApplySharedPref")
     fun save(list: List<Protocol>) {
         prefs.edit().putString(KEY, toJson(list)).commit()
     }
@@ -107,6 +110,8 @@ class ProtocolStore(context: Context) {
     /** Set while the knowledge core is starting on the GPU; still set at the next start means it crashed there. */
     var gpuTrying: Boolean
         get() = prefs.getBoolean("gpu_trying", false)
+        // commit(), not apply(): it must be on disk before a native crash can happen.
+        @android.annotation.SuppressLint("ApplySharedPref")
         set(v) { prefs.edit().putBoolean("gpu_trying", v).commit() }
 
     /** The GPU failed once: the knowledge core stays on the CPU. */

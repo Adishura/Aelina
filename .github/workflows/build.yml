@@ -60,7 +60,7 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
           chmod +x gradlew
-          ./gradlew --no-daemon testDebugUnitTest lintRelease assembleRelease
+          ./gradlew --no-daemon testDebugUnitTest lintRelease assembleRelease -Proborazzi.test.record=true
 
       # Screens rendered by the screenshot tests, and the lint report, for design and code review.
       - name: Keep screenshots and lint report

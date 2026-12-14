@@ -32,6 +32,7 @@ class MemoryStore(context: Context) {
         }.orEmpty()
 
     // commit(), not apply(): a memory is on disk before the app can be closed.
+    @android.annotation.SuppressLint("ApplySharedPref")
     private fun <T> write(key: String, list: List<T>, f: (T) -> JSONObject) {
         val a = JSONArray()
         list.forEach { a.put(f(it)) }

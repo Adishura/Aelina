@@ -66,6 +66,7 @@ class Brain(private val context: Context, dirName: String = "brain") {
     val ready get() = engine != null
 
     /** Copies a model picked with the file picker into the app. [progress] gets 0..1. Call off the main thread. */
+    @android.annotation.SuppressLint("Recycle") // closed by use {}; lint can't see through !!
     fun install(uri: Uri, progress: (Float) -> Unit) {
         release()
         val resolver = context.contentResolver
@@ -229,6 +230,7 @@ class Brain(private val context: Context, dirName: String = "brain") {
         return if (saved.isNotBlank()) prettyName(saved) else guessFromSize(file.length() / (1024 * 1024))
     }
 
+    @android.annotation.SuppressLint("Recycle") // closed by use {}
     private fun displayName(uri: Uri): String? = runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0) else null
