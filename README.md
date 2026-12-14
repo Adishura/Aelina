@@ -42,12 +42,16 @@ She greets you by the time of day, understands made-up names through sound-alike
     <td width="50%"><img src="assets/screenshots/panel/listening.webp" alt="Listening, with voice and room meters"><br><sub><b>2 · Listening</b> · ice blue, with voice and room meters</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="assets/screenshots/panel/ask.webp" alt="Ask screen with an answer"><br><sub><b>3 · Ask</b> · answered offline, with time and model</sub></td>
-    <td width="50%"><img src="assets/screenshots/panel/ask_models.webp" alt="Model settings window"><br><sub><b>4 · Model settings</b> · FAST and SMART slots, GPU or CPU</sub></td>
+    <td width="50%"><img src="assets/screenshots/panel/core_light.webp" alt="Core screen in light mode"><br><sub><b>3 · Light mode</b> · hold the moon to switch</sub></td>
+    <td width="50%"><img src="assets/screenshots/panel/listening_light.webp" alt="Listening in light mode"><br><sub><b>4 · Listening, light</b></sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="assets/screenshots/panel/speak.webp" alt="Speak screen"><br><sub><b>5 · Speak</b> · type a line, Aelina says it</sub></td>
-    <td width="50%"><img src="assets/screenshots/panel/protocols.webp" alt="Protocols list"><br><sub><b>6 · Protocols</b> · phrases that reply, open a link, or both</sub></td>
+    <td width="50%"><img src="assets/screenshots/panel/ask.webp" alt="Ask screen with an answer"><br><sub><b>5 · Ask</b> · answered offline, with time and model</sub></td>
+    <td width="50%"><img src="assets/screenshots/panel/ask_models.webp" alt="Model settings window"><br><sub><b>6 · Model settings</b> · FAST and SMART slots, GPU or CPU</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/panel/speak.webp" alt="Speak screen"><br><sub><b>7 · Speak</b> · type a line, Aelina says it</sub></td>
+    <td width="50%"><img src="assets/screenshots/panel/protocols.webp" alt="Protocols list"><br><sub><b>8 · Protocols</b> · phrases that reply, open a link, or both</sub></td>
   </tr>
 </table>
 
@@ -60,9 +64,9 @@ She greets you by the time of day, understands made-up names through sound-alike
     <td width="33%"><img src="assets/screenshots/phone/ask_models.webp" alt="Model settings on a phone"><br><sub><b>3 · Model settings</b></sub></td>
   </tr>
   <tr>
-    <td width="33%"><img src="assets/screenshots/phone/protocols.webp" alt="Protocols on a phone"><br><sub><b>4 · Protocols</b> · search and categories</sub></td>
-    <td width="33%"><img src="assets/screenshots/phone/speak.webp" alt="Speak on a phone"><br><sub><b>5 · Speak</b> · recent lines</sub></td>
-    <td width="33%"><img src="assets/screenshots/phone/settings.webp" alt="Settings on a phone"><br><sub><b>6 · Settings</b> · microphone, noise gate, voice</sub></td>
+    <td width="33%"><img src="assets/screenshots/phone/core_light.webp" alt="Core on a phone in light mode"><br><sub><b>4 · Light mode</b></sub></td>
+    <td width="33%"><img src="assets/screenshots/phone/ask_light.webp" alt="Ask on a phone in light mode with FAST"><br><sub><b>5 · Ask, light</b> · FAST model</sub></td>
+    <td width="33%"><img src="assets/screenshots/phone/protocols.webp" alt="Protocols on a phone"><br><sub><b>6 · Protocols</b> · search and categories</sub></td>
   </tr>
 </table>
 
@@ -79,7 +83,8 @@ She greets you by the time of day, understands made-up names through sound-alike
 | Ask | Answers any question offline from the knowledge core, shown on screen and read aloud | Ask → type a question → ASK, or tap the core and say "Question" |
 | Knowledge core | Offline language model (Gemma 4 E2B recommended), loaded from a file once, switchable on and off | Ask → LOAD MODEL FILE (see Knowledge core setup) |
 | Noise gate | Ignores speech quieter than a level you choose, so classroom chatter isn't taken as a command or question. VOICE and ROOM meters under the core show where your voice and the room sit against the gate | Protocols → SETTINGS → Noise gate: Off · Low · Medium · High |
-| FAST · SMART | Two model slots: FAST (a small model such as Gemma 3 1B, quicker) and SMART (Gemma 4 E2B, better answers, deep think). Both stay loaded where the panel has the memory, so switching is instant. Each answer shows its time to first words, e.g. "3.1 s · SMART · GPU" | Ask → FAST or SMART; slots in Model settings |
+| FAST · SMART | Two model slots: FAST (a small model such as Gemma 3 1B, quicker) and SMART (Gemma 4 E2B, better answers, deep think). Both stay loaded when the device has memory to spare after the first, so switching is instant; otherwise switching loads the other. Each answer shows its time to first words, e.g. "3.1 s · SMART · GPU" | Ask → FAST or SMART; slots in Model settings |
+| Light and dark mode | Warm ink on paper for bright classrooms, or the gold-on-black HUD. Remembered across restarts | Hold the moon (or sun) at the top right |
 | Deep think | The knowledge core reasons before answering: more careful, a few seconds slower. Aelina says "One moment" at once; the DEPTH slider sets how long she may reason (128 tokens, quicker, to 256, more careful) | Ask → DEEP THINK ON, then DEPTH |
 | Remove or clear | Remove one protocol or clear them all. Each can be deleted for good or saved to the knowledge core, where Aelina still uses it to answer questions | Tap a protocol → Delete, or Protocols → SETTINGS → Clear all protocols |
 | Phone mic | [Stacy](https://github.com/Leonidas-Adi/Aelina/tree/stacy), a small separate phone app, makes an Android phone with an earphone or clip-on mic Aelina's wireless mic over Wi-Fi. Your voice is close to the mic, the room is far, so chatter drops away; the phone's own noise suppression cleans up the rest. Stacy's LISTEN, CONVERSE and STOP buttons work like the gauntlet | Phone: install and open Stacy. Panel: Protocols → SETTINGS → Microphone → Phone |
@@ -101,6 +106,8 @@ She greets you by the time of day, understands made-up names through sound-alike
 | LISTEN · CONVERSE · STOP (Stacy) | Same as tapping the core · holding the core · the gauntlet's stop key |
 | RUN | Runs a protocol without speaking it |
 | Hear reply · Test | Preview a protocol while editing it |
+| Hold the moon · sun | Switches to light · dark mode (a tap only says so) |
+| Hold the power button | Stops everything and closes Aelina safely (a tap only says so) |
 | Back | Returns to the Core screen |
 
 ## Knowledge core setup
@@ -115,7 +122,7 @@ The language models are too large for the APK, so they are loaded once per devic
 1. Download the model and copy it to the device.
 2. Open Aelina → Ask → Model settings → LOAD next to the slot, and pick the file. Aelina copies it in and loads it (about 20 seconds). The downloaded copy can then be deleted.
 
-The knowledge core runs on the GPU where the device can, and on the CPU otherwise; Model settings shows which, and why if the GPU could not run it. It needs a 64-bit ARM processor and about 2 GB of free memory per model; with 6 GB or more both stay loaded and switching is instant. A small model can state a wrong fact confidently: treat answers as quick explanations, not a reference.
+The knowledge core runs on the GPU where the device can, and on the CPU otherwise; Model settings shows which, and why if the GPU could not run it. It needs a 64-bit ARM processor and about 2 GB of free memory per model; the second model stays loaded only if memory is left over after the first, so switching is instant on devices with room to spare. A small model can state a wrong fact confidently: treat answers as quick explanations, not a reference.
 
 ## Gauntlet Mk II
 
@@ -242,13 +249,14 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 
 ## Releases
 
-Latest: **[RC XXVIII · Purus](CHANGELOG.md#rc-xxviii--purus)**, 14 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
+Latest: **[RC XXIX · Lux](CHANGELOG.md#rc-xxix--lux)**, 14 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
 
 <details>
 <summary><b>All releases</b></summary>
 
 | Release | Title | Date |
 |:--|:--|:--|
+| [RC XXIX](CHANGELOG.md#rc-xxix--lux) | Lux | 14 Dec 2026 |
 | [RC XXVIII](CHANGELOG.md#rc-xxviii--purus) | Purus | 14 Dec 2026 |
 | [RC XXVII](CHANGELOG.md#rc-xxvii--bina) | Bina | 14 Dec 2026 |
 | [RC XXVI](CHANGELOG.md#rc-xxvi--celeritas) | Celeritas | 14 Dec 2026 |

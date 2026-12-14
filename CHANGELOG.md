@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xxix--lux">RC XXIX</a> ·
   <a href="#rc-xxviii--purus">RC XXVIII</a> ·
   <a href="#rc-xxvii--bina">RC XXVII</a> ·
   <a href="#rc-xxvi--celeritas">RC XXVI</a> ·
@@ -35,6 +36,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| [RC XXIX](#rc-xxix--lux) | Lux | 14 Dec 2026 | Light mode, hold-to-power-off, voice starts sooner, out-of-memory fix |
 | [RC XXVIII](#rc-xxviii--purus) | Purus | 14 Dec 2026 | Model settings in its own window, dead code removed, leaner build, framed README screenshots |
 | [RC XXVII](#rc-xxvii--bina) | Bina | 14 Dec 2026 | FAST and SMART model slots, answer time, GPU switch and reason |
 | [RC XXVI](#rc-xxvi--celeritas) | Celeritas | 14 Dec 2026 | Knowledge core on the GPU, "One moment" during deep think, DEPTH slider |
@@ -63,6 +65,24 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XXIX · Lux
+
+*14 December 2026*
+
+**Added**
+- Light mode: warm ink on paper, for bright classrooms. Hold the moon at the top right and it turns into a sun as Aelina switches to light; hold the sun to go back to dark. Remembered across restarts; the status and navigation bars follow.
+- Power button beside it: hold it to stop everything and close Aelina safely, releasing the models and the microphone.
+- Both act only when held. A short tap shows "HOLD FOR LIGHT", "HOLD FOR DARK" or "HOLD TO POWER OFF" in place of the status for a moment, so a stray tap in class changes nothing.
+
+**Changed**
+- The Deep Think icon leaves the header for the two buttons above; deep think stays on the Ask screen (SMART) and in Settings.
+- The voice starts sooner: the opening clause of an answer is spoken as soon as it is written, instead of waiting for at least 70 characters and the next sentence.
+
+**Fixed**
+- Out of memory on phones: RC XXVII kept both models loaded on any device with 6 GB, and phones ran out. The second model now loads only if 1.5 GB stays free after it; switching otherwise loads the other model.
+- A short last sentence of a streamed answer was shown but never spoken (it joined a piece that had already been voiced). It is now spoken.
+- The core's centre stays a warm glow in light mode.
 
 ## RC XXVIII · Purus
 
