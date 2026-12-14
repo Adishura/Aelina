@@ -6,7 +6,7 @@
 
 <p align="center"><b>Adaptive Entity for Learning, Intelligence and Neural Assistance</b><br><i>An offline voice assistant for the classroom smart panel</i></p>
 
-<p align="center"><b><a href="https://github.com/Adishura/Aelina/releases/latest">Download the latest release</a></b></p>
+<p align="center"><b><a href="https://github.com/Leonidas-Adi/Aelina/releases/latest">Download the latest release</a></b></p>
 
 <p align="center">
   <a href="#about">About</a> ·
@@ -34,33 +34,37 @@ She greets you by the time of day, understands made-up names through sound-alike
 
 ## Screenshots
 
-<table>
-  <tr>
-    <td width="50%"><img src="assets/screenshot_core.png" alt="Core"><br><sub><b>1 · Core, standing by</b></sub></td>
-    <td width="50%"><img src="assets/screenshot_listening.png" alt="Listening"><br><sub><b>2 · Listening (ice blue)</b></sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="assets/screenshot_ask.png" alt="Ask"><br><sub><b>3 · Ask, answered offline by Gemma 4 E2B</b></sub></td>
-    <td width="50%"><img src="assets/screenshot_speak.png" alt="Speak"><br><sub><b>4 · Speak, with recent lines</b></sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="assets/screenshot_protocols.png" alt="Protocols"><br><sub><b>5 · Protocols</b></sub></td>
-    <td width="50%"><img src="assets/screenshot_tap.png" alt="Tap"><br><sub><b>6 · Tapping the core</b></sub></td>
-  </tr>
-</table>
-
-<details>
-<summary><b>On a phone</b></summary>
+### Smart panel
 
 <table>
   <tr>
-    <td width="33%"><img src="assets/screenshot_phone_core.png" alt="Phone core"><br><sub><b>Core</b></sub></td>
-    <td width="33%"><img src="assets/screenshot_phone_ask.png" alt="Phone ask"><br><sub><b>Ask</b></sub></td>
-    <td width="33%"><img src="assets/screenshot_phone_protocols.png" alt="Phone protocols"><br><sub><b>Protocols</b></sub></td>
+    <td width="50%"><img src="assets/screenshots/panel/core.webp" alt="Core screen on the smart panel"><br><sub><b>1 · Core</b> · standing by, tap to listen, hold to converse</sub></td>
+    <td width="50%"><img src="assets/screenshots/panel/listening.webp" alt="Listening, with voice and room meters"><br><sub><b>2 · Listening</b> · ice blue, with voice and room meters</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/panel/ask.webp" alt="Ask screen with an answer"><br><sub><b>3 · Ask</b> · answered offline, with time and model</sub></td>
+    <td width="50%"><img src="assets/screenshots/panel/ask_models.webp" alt="Model settings window"><br><sub><b>4 · Model settings</b> · FAST and SMART slots, GPU or CPU</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/panel/speak.webp" alt="Speak screen"><br><sub><b>5 · Speak</b> · type a line, Aelina says it</sub></td>
+    <td width="50%"><img src="assets/screenshots/panel/protocols.webp" alt="Protocols list"><br><sub><b>6 · Protocols</b> · phrases that reply, open a link, or both</sub></td>
   </tr>
 </table>
 
-</details>
+### Phone
+
+<table>
+  <tr>
+    <td width="33%"><img src="assets/screenshots/phone/core.webp" alt="Core screen on a phone"><br><sub><b>1 · Core</b> · responding</sub></td>
+    <td width="33%"><img src="assets/screenshots/phone/ask.webp" alt="Ask on a phone with deep think"><br><sub><b>2 · Ask</b> · deep think and DEPTH</sub></td>
+    <td width="33%"><img src="assets/screenshots/phone/ask_models.webp" alt="Model settings on a phone"><br><sub><b>3 · Model settings</b></sub></td>
+  </tr>
+  <tr>
+    <td width="33%"><img src="assets/screenshots/phone/protocols.webp" alt="Protocols on a phone"><br><sub><b>4 · Protocols</b> · search and categories</sub></td>
+    <td width="33%"><img src="assets/screenshots/phone/speak.webp" alt="Speak on a phone"><br><sub><b>5 · Speak</b> · recent lines</sub></td>
+    <td width="33%"><img src="assets/screenshots/phone/settings.webp" alt="Settings on a phone"><br><sub><b>6 · Settings</b> · microphone, noise gate, voice</sub></td>
+  </tr>
+</table>
 
 ## Features
 
@@ -101,12 +105,17 @@ She greets you by the time of day, understands made-up names through sound-alike
 
 ## Knowledge core setup
 
-The language model is about 2.5 GB, so it is not inside the APK. Set it up once per panel (no sign-in needed):
+The language models are too large for the APK, so they are loaded once per device from a file (no sign-in needed). Aelina has two slots, chosen with FAST | SMART at the top of the Ask screen:
 
-1. Download [`gemma-4-E2B-it.litertlm`](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm) from [litert-community/gemma-4-E2B-it-litert-lm](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm) and copy it to the panel.
-2. Open Aelina → Ask → LOAD MODEL FILE and pick it. Aelina copies it in and loads it (about 20 seconds).
+| Slot | Model | Use |
+|:--|:--|:--|
+| SMART | [`gemma-4-E2B-it.litertlm`](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm) (2.5 GB) | Better answers and deep think; the default |
+| FAST | A small `.litertlm` model from [litert-community](https://huggingface.co/litert-community), such as Gemma 3 1B | Quicker answers for quick facts; weaker on "why" questions |
 
-The downloaded copy can then be deleted. Other `.litertlm` models also work (Gemma 3 1B is smaller and faster, but weaker); the Ask screen shows which one is installed. The knowledge core needs a 64-bit ARM processor and about 2 GB of free memory. A small model can state a wrong fact confidently: treat answers as quick explanations, not a reference.
+1. Download the model and copy it to the device.
+2. Open Aelina → Ask → Model settings → LOAD next to the slot, and pick the file. Aelina copies it in and loads it (about 20 seconds). The downloaded copy can then be deleted.
+
+The knowledge core runs on the GPU where the device can, and on the CPU otherwise; Model settings shows which, and why if the GPU could not run it. It needs a 64-bit ARM processor and about 2 GB of free memory per model; with 6 GB or more both stay loaded and switching is instant. A small model can state a wrong fact confidently: treat answers as quick explanations, not a reference.
 
 ## Gauntlet Mk II
 
@@ -233,13 +242,14 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 
 ## Releases
 
-Latest: **[RC XXVII · Bina](CHANGELOG.md#rc-xxvii--bina)**, 14 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
+Latest: **[RC XXVIII · Purus](CHANGELOG.md#rc-xxviii--purus)**, 14 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
 
 <details>
 <summary><b>All releases</b></summary>
 
 | Release | Title | Date |
 |:--|:--|:--|
+| [RC XXVIII](CHANGELOG.md#rc-xxviii--purus) | Purus | 14 Dec 2026 |
 | [RC XXVII](CHANGELOG.md#rc-xxvii--bina) | Bina | 14 Dec 2026 |
 | [RC XXVI](CHANGELOG.md#rc-xxvi--celeritas) | Celeritas | 14 Dec 2026 |
 | [RC XXV](CHANGELOG.md#rc-xxv--memoria) | Memoria | 14 Dec 2026 |
@@ -275,5 +285,5 @@ Latest: **[RC XXVII · Bina](CHANGELOG.md#rc-xxvii--bina)**, 14 Dec 2026. Full n
 Aelina is free and open source under the **GNU General Public License v3.0** (see [LICENSE](LICENSE)), because it includes espeak-ng.
 
 <p align="center">
-  <sub><a href="https://github.com/Adishura/Aelina">GitHub</a></sub>
+  <sub><a href="https://github.com/Leonidas-Adi/Aelina">GitHub</a> · <a href="https://github.com/Leonidas-Adi/Aelina/tree/stacy">Stacy</a></sub>
 </p>

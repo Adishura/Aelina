@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xxviii--purus">RC XXVIII</a> ·
   <a href="#rc-xxvii--bina">RC XXVII</a> ·
   <a href="#rc-xxvi--celeritas">RC XXVI</a> ·
   <a href="#rc-xxv--memoria">RC XXV</a> ·
@@ -34,6 +35,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| [RC XXVIII](#rc-xxviii--purus) | Purus | 14 Dec 2026 | Model settings in its own window, dead code removed, leaner build, framed README screenshots |
 | [RC XXVII](#rc-xxvii--bina) | Bina | 14 Dec 2026 | FAST and SMART model slots, answer time, GPU switch and reason |
 | [RC XXVI](#rc-xxvi--celeritas) | Celeritas | 14 Dec 2026 | Knowledge core on the GPU, "One moment" during deep think, DEPTH slider |
 | [RC XXV](#rc-xxv--memoria) | Memoria | 14 Dec 2026 | Memory on request, data and storage, faster hearing, live captions, Vambrace Mk I firmware |
@@ -61,6 +63,26 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XXVIII · Purus
+
+*14 December 2026*
+
+**Changed**
+- Model settings opens in its own window instead of inside the Ask screen. On the panel it no longer draws on top of the question box, and on a phone the question stays on screen.
+- Each model slot is one line: name and size on the left, LOAD or REPLACE and REMOVE on the right. The processor is a GPU | CPU switch in the same style as FAST | SMART, with where the model is running and, if the GPU failed, why.
+- Copying and loading progress, and any fault, show as one quiet line under the model status.
+- Protocols that only hold a note no longer show a "--" tag.
+- README: screenshots in a phone frame and a smart panel frame, under separate headings; knowledge core setup covers both slots; links point to Leonidas-Adi/Aelina.
+
+**Removed**
+- Unused code: two Wi-Fi link constants, two imports, and the unused lifecycle-viewmodel-compose library.
+- The knowledge-core on/off switch on the Ask screen (it stays in Settings), and the deep think and notes lines in Model settings (shown on the Ask and Protocols screens).
+
+**Build**
+- Release build keeps only English resources (the resource table shrinks from 91 KB to 10 KB) and strips debug and verbose logging.
+- Lint now reports only library-version and platform notes: deliberate immediate saves and closed streams are marked as intended.
+- Each CI build keeps the rendered screenshots and the lint report for 7 days, for review.
 
 ## RC XXVII · Bina
 
