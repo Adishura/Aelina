@@ -51,7 +51,6 @@ fun AskScreen(
     onAsk: (String) -> Unit,
     onStop: () -> Unit,
     onPick: (Slot) -> Unit,
-    onToggle: (Boolean) -> Unit,
     onRemove: (Slot) -> Unit,
     onDeepThink: (Boolean) -> Unit = {},
     onThinkBudget: (Int) -> Unit = {},
@@ -127,21 +126,40 @@ fun AskScreen(
         }
     }
 
-    // The model is one quiet status line; its settings open only when asked for (or when it needs attention).
+    // The model is two quiet lines; its settings open in their own window, never pushing the question aside.
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    val needsAttention = state.modelMb == 0 || state.knowledge == Knowledge.Fault ||
-        state.knowledge == Knowledge.Installing || state.knowledge == Knowledge.Loading || state.crashNote.isNotBlank()
-    val showSettings = settingsOpen || needsAttention
 
     Column(if (wide) Modifier.fillMaxSize() else Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        ModelBar(state, showSettings, canClose = !needsAttention, onSlot = onSlot) { settingsOpen = !settingsOpen }
-        if (showSettings) {
-            Spacer(Modifier.height(28.dp))
-            CorePanel(state, onPick, onToggle, onRemove, onGpu, if (wide) Modifier.widthIn(max = 520.dp) else Modifier.fillMaxWidth())
-        }
+        ModelBar(state, onSlot = onSlot) { settingsOpen = true }
+        ModelProgress(state)
         Spacer(Modifier.height(32.dp))
         if (wide) asker(Modifier.weight(1f).fillMaxWidth().widthIn(max = 1000.dp), fill = true)
         else asker(Modifier.fillMaxWidth(), fill = false)
+    }
+    if (settingsOpen) ModelsDialog(state, onPick, onRemove, onGpu) { settingsOpen = false }
+}
+
+/** Copying or loading progress, and any fault, under the model line; nothing when all is well. */
+@Composable
+private fun ModelProgress(state: CaelusState) {
+    val k = state.knowledge
+    if (k == Knowledge.Installing || k == Knowledge.Loading) {
+        Spacer(Modifier.height(12.dp))
+        if (k == Knowledge.Installing) {
+            LinearProgressIndicator(progress = { state.installProgress }, modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(), color = Gold, trackColor = Line)
+        } else {
+            LinearProgressIndicator(modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(), color = Gold, trackColor = Line)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            if (k == Knowledge.Installing) "Copying model  ·  %d%%".format((state.installProgress * 100).toInt()) else "Loading into memory, about 10 seconds…",
+            color = Dim, fontFamily = Mono, fontSize = 11.sp,
+        )
+    }
+    val fault = state.knowledgeNote.ifBlank { state.crashNote }
+    if (fault.isNotBlank()) {
+        Spacer(Modifier.height(10.dp))
+        Text(fault, color = Ember, fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -150,7 +168,7 @@ fun AskScreen(
  * which model is in use, where it runs and whether it's online.
  */
 @Composable
-private fun ModelBar(state: CaelusState, open: Boolean, canClose: Boolean, onSlot: (Slot) -> Unit, onToggle: () -> Unit) {
+private fun ModelBar(state: CaelusState, onSlot: (Slot) -> Unit, onSettings: () -> Unit) {
     val online = state.knowledge == Knowledge.Online
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -158,12 +176,10 @@ private fun ModelBar(state: CaelusState, open: Boolean, canClose: Boolean, onSlo
             Text("|", color = Line, fontFamily = Mono, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 14.dp))
             SlotTab("SMART", state.slot == Slot.Smart) { onSlot(Slot.Smart) }
             Spacer(Modifier.weight(1f))
-            if (canClose) {
-                Text(
-                    if (open) "Close" else "Model settings", color = Muted, fontSize = 13.sp,
-                    modifier = Modifier.clickable(onClick = onToggle).padding(vertical = 8.dp),
-                )
-            }
+            Text(
+                "Model settings", color = if (state.modelMb == 0) Gold else Muted, fontSize = 13.sp,
+                modifier = Modifier.clickable(onClick = onSettings).padding(vertical = 8.dp),
+            )
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -191,56 +207,51 @@ private fun SlotTab(label: String, on: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** Both model slots, where the model runs, and the switches. Opened from Model settings. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Model settings: the two slots, and whether the GPU may be used. */
 @Composable
-private fun CorePanel(
-    state: CaelusState, onPick: (Slot) -> Unit, onToggle: (Boolean) -> Unit, onRemove: (Slot) -> Unit,
-    onGpu: (Boolean) -> Unit, modifier: Modifier,
+private fun ModelsDialog(
+    state: CaelusState, onPick: (Slot) -> Unit, onRemove: (Slot) -> Unit, onGpu: (Boolean) -> Unit, onClose: () -> Unit,
 ) {
     var confirm by remember { mutableStateOf<Slot?>(null) }
-    val k = state.knowledge
-    val working = k == Knowledge.Installing || k == Knowledge.Loading
-    val anyInstalled = state.fastSlot.mb > 0 || state.smartSlot.mb > 0
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        PanelTitle("KNOWLEDGE CORE")
-        SlotRow("FAST", state.fastSlot, working, { onPick(Slot.Fast) }, { confirm = Slot.Fast })
-        SlotRow("SMART", state.smartSlot, working, { onPick(Slot.Smart) }, { confirm = Slot.Smart })
-        Spacer(Modifier.height(2.dp))
-        Readout("RUNS ON", state.brainBackend.ifBlank { "--" }, state.brainBackend.isNotBlank())
-        if (state.gpuNote.isNotBlank()) Text("GPU unavailable: ${state.gpuNote}", color = Ember, fontSize = 13.sp)
-        Readout("DEEP THINK", if (state.slot == Slot.Fast) "SMART ONLY" else if (state.deepThink) "ON  ·  ${state.thinkBudget} TOKENS" else "OFF", state.slot == Slot.Smart && state.deepThink)
-        Readout("NOTES", if (state.notes.isEmpty()) "NONE" else "%d FROM PROTOCOLS".format(state.notes.size), state.notes.isNotEmpty())
-        if (k == Knowledge.Installing) {
-            LinearProgressIndicator(progress = { state.installProgress }, modifier = Modifier.fillMaxWidth(), color = Gold, trackColor = Line)
-            Text("Copying model  ·  %d%%".format((state.installProgress * 100).toInt()), color = Dim, fontFamily = Mono, fontSize = 12.sp)
-        }
-        if (k == Knowledge.Loading) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Gold, trackColor = Line)
-            Text("Loading into memory, about 10 seconds…", color = Dim, fontFamily = Mono, fontSize = 12.sp)
-        }
-        if (state.knowledgeNote.isNotBlank()) Text(state.knowledgeNote, color = Ember, fontSize = 13.sp)
-        if (state.crashNote.isNotBlank()) Text(state.crashNote, color = Ember, fontSize = 13.sp)
-        if (anyInstalled && !working) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Bracket(onClick = { onGpu(!state.gpuOn) }) {
-                    Text(if (state.gpuOn) "GPU ON" else "GPU OFF", color = if (state.gpuOn) Gold else Muted, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp)
+    val working = state.knowledge == Knowledge.Installing || state.knowledge == Knowledge.Loading
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Model settings") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Section("MODELS", first = true)
+                SlotRow("FAST", state.fastSlot, working, { onClose(); onPick(Slot.Fast) }, { confirm = Slot.Fast })
+                SlotRow("SMART", state.smartSlot, working, { onClose(); onPick(Slot.Smart) }, { confirm = Slot.Smart })
+                if (state.fastSlot.mb == 0 || state.smartSlot.mb == 0) {
+                    Text(
+                        "Models are .litertlm files from litert-community on huggingface.co. FAST: a small one, such as " +
+                            "Gemma 3 1B. SMART: gemma-4-E2B-it.litertlm (2.5 GB). Copy the file to this device, then tap LOAD.",
+                        color = Dim, fontSize = 13.sp, lineHeight = 19.sp,
+                    )
                 }
-                Bracket(onClick = { onToggle(!state.knowledgeOn) }) {
-                    Text(if (state.knowledgeOn) "SWITCH OFF" else "SWITCH ON", color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp)
+                Section("PROCESSOR")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SlotTab("GPU", state.gpuOn) { if (!state.gpuOn) onGpu(true) }
+                    Text("|", color = Line, fontFamily = Mono, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 14.dp))
+                    SlotTab("CPU", !state.gpuOn) { if (state.gpuOn) onGpu(false) }
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        if (state.brainBackend.isBlank()) "NOT LOADED" else "RUNNING ON ${state.brainBackend}",
+                        color = Muted, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp,
+                    )
                 }
+                Text(
+                    when {
+                        state.gpuNote.isNotBlank() -> "The GPU could not run the model: ${state.gpuNote} Tap GPU to try again."
+                        state.gpuOn -> "Uses the GPU when this device can, and the CPU when it can't."
+                        else -> "Always uses the CPU: slower, but works everywhere."
+                    },
+                    color = if (state.gpuNote.isNotBlank()) Ember else Dim, fontSize = 13.sp, lineHeight = 19.sp,
+                )
             }
-        }
-        if (state.modelMb == 0) {
-            Text(
-                if (state.slot == Slot.Fast)
-                    "FAST slot, once: download a small .litertlm model such as Gemma 3 1B (litert-community on huggingface.co), copy it to the panel, then tap LOAD next to FAST."
-                else
-                    "SMART slot, once: on huggingface.co open litert-community/gemma-4-E2B-it-litert-lm → Files, download gemma-4-E2B-it.litertlm (2.5 GB), copy it to the panel, then tap LOAD next to SMART.",
-                color = Dim, fontSize = 13.sp, lineHeight = 19.sp,
-            )
-        }
-    }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Done") } },
+    )
     confirm?.let { slot ->
         val info = if (slot == Slot.Fast) state.fastSlot else state.smartSlot
         AlertDialog(
@@ -253,20 +264,28 @@ private fun CorePanel(
     }
 }
 
-/** One model slot: its name and size, and LOAD (or REPLACE) and REMOVE. */
+/** One model slot on one line: its name and size on the left, LOAD or REPLACE and REMOVE on the right. */
 @Composable
 private fun SlotRow(label: String, info: SlotInfo, working: Boolean, onLoad: () -> Unit, onRemove: () -> Unit) {
     val installed = info.mb > 0
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Readout(label, if (installed) "${info.name.ifBlank { "MODEL" }}  ·  ${info.mb} MB" else "EMPTY", installed)
-        Row {
-            Bracket(onClick = { if (!working) onLoad() }) {
-                Text(if (installed) "REPLACE" else "LOAD", color = if (working) Dim else Gold, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp)
-            }
-            if (installed && !working) {
-                Spacer(Modifier.width(28.dp))
-                Bracket(onClick = onRemove) { Text("REMOVE", color = Ember, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp) }
-            }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, color = Gold, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 2.sp)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                if (installed) "${info.name.ifBlank { "MODEL" }}  ·  ${info.mb} MB" else "Empty",
+                color = if (installed) Pale else Dim, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            if (installed) "REPLACE" else "LOAD", color = if (working) Dim else Gold, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp,
+            modifier = Modifier.clickable(enabled = !working, onClick = onLoad).padding(start = 12.dp, top = 10.dp, bottom = 10.dp),
+        )
+        if (installed) {
+            Text(
+                "REMOVE", color = if (working) Dim else Ember, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp,
+                modifier = Modifier.clickable(enabled = !working, onClick = onRemove).padding(start = 18.dp, top = 10.dp, bottom = 10.dp),
+            )
         }
     }
 }

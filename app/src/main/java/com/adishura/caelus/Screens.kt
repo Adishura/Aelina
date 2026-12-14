@@ -464,7 +464,7 @@ private fun SettingsDialog(
 }
 
 @Composable
-private fun Section(title: String, first: Boolean = false) {
+internal fun Section(title: String, first: Boolean = false) {
     Column {
         if (!first) Spacer(Modifier.height(10.dp))
         Text(title, color = Gold, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 2.5.sp)

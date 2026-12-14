@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
                             s, wide,
                             onAsk = caelus::ask, onStop = caelus::stopAll,
                             onPick = { slot -> caelus.pickSlot(slot); pickModel.launch(arrayOf("*/*")) },
-                            onToggle = caelus::setBrainOn, onRemove = caelus::removeBrain,
+                            onRemove = caelus::removeBrain,
                             onDeepThink = caelus::setDeepThink,
                             onThinkBudget = caelus::setThinkBudget,
                             onSlot = caelus::setSlot,

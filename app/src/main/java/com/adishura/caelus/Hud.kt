@@ -518,7 +518,7 @@ fun kind(p: Protocol) = when {
     p.hasLink && p.hasReply -> "A+V"
     p.hasLink -> "ACT"
     p.hasReply -> "VOX"
-    else -> "--"
+    else -> "" // a note-only protocol: no tag, rather than a placeholder
 }
 
 /** The HUD's button: a plain label with a thin gold underline. */
