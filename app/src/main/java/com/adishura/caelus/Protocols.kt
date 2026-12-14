@@ -99,6 +99,21 @@ class ProtocolStore(context: Context) {
         get() = prefs.getBoolean("deep_think", false)
         set(v) { prefs.edit().putBoolean("deep_think", v).apply() }
 
+    /** Deep think depth: most tokens of reasoning before an answer, [Brain.MIN_THINK]..[Brain.MAX_THINK]. */
+    var thinkBudget: Int
+        get() = prefs.getInt("think_budget", Brain.MAX_THINK).coerceIn(Brain.MIN_THINK, Brain.MAX_THINK)
+        set(v) { prefs.edit().putInt("think_budget", v).apply() }
+
+    /** Set while the knowledge core is starting on the GPU; still set at the next start means it crashed there. */
+    var gpuTrying: Boolean
+        get() = prefs.getBoolean("gpu_trying", false)
+        set(v) { prefs.edit().putBoolean("gpu_trying", v).commit() }
+
+    /** The GPU failed once: the knowledge core stays on the CPU. */
+    var gpuBroken: Boolean
+        get() = prefs.getBoolean("gpu_broken", false)
+        set(v) { prefs.edit().putBoolean("gpu_broken", v).apply() }
+
     /** Knowledge core switched on (the model still has to be installed). */
     var brainOn: Boolean
         get() = prefs.getBoolean("brain_on", true)

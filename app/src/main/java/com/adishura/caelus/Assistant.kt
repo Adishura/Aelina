@@ -94,6 +94,10 @@ data class CaelusState(
     val roomDb: Float = Mic.SILENT,
     /** Deep think: the knowledge core reasons before it answers (slower, more careful). */
     val deepThink: Boolean = false,
+    /** Deep think depth: most tokens of reasoning before an answer. */
+    val thinkBudget: Int = Brain.MAX_THINK,
+    /** Where the knowledge core runs: "GPU", "CPU", or "" before it loads. */
+    val brainBackend: String = "",
     /** Listening through the phone mic instead of the panel's microphone. */
     val phoneMic: Boolean = false,
     /** A phone mic is on the network and has been heard from recently. */
@@ -116,7 +120,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         CaelusState(
             protocols = store.load(), address = store.address, spoken = store.spoken, notes = store.notes, recent = store.recent,
             memories = memory.memories, conversations = memory.conversations,
-            gate = store.gate, deepThink = store.deepThink, phoneMic = store.phoneMic,
+            gate = store.gate, deepThink = store.deepThink, thinkBudget = store.thinkBudget, phoneMic = store.phoneMic,
         ),
     )
     val state: StateFlow<CaelusState> = _state
@@ -518,6 +522,13 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(gate = store.gate) }
     }
 
+    /** Deep think depth, in tokens of reasoning ([Brain.MIN_THINK]..[Brain.MAX_THINK]). */
+    fun setThinkBudget(tokens: Int) {
+        val t = tokens.coerceIn(Brain.MIN_THINK, Brain.MAX_THINK)
+        store.thinkBudget = t
+        _state.update { it.copy(thinkBudget = t) }
+    }
+
     fun setDeepThink(on: Boolean) {
         store.deepThink = on
         _state.update { it.copy(deepThink = on) }
@@ -660,9 +671,16 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     private fun loadBrain() {
         _state.update { it.copy(knowledge = Knowledge.Loading, knowledgeNote = "") }
         viewModelScope.launch(Dispatchers.Default) {
-            val r = runCatching { brain.load() }
+            // A native crash while starting on the GPU can't be caught: the flag survives it, so the
+            // next start goes straight to the CPU instead of crashing again.
+            if (store.gpuTrying) { store.gpuTrying = false; store.gpuBroken = true }
+            val gpu = !store.gpuBroken
+            if (gpu) store.gpuTrying = true
+            val r = runCatching { brain.load(gpu) }
+            if (gpu) store.gpuTrying = false
+            if (gpu && brain.backend == "CPU") store.gpuBroken = true
             withContext(Dispatchers.Main) {
-                r.onSuccess { _state.update { it.copy(knowledge = Knowledge.Online, knowledgeNote = "") } }
+                r.onSuccess { _state.update { it.copy(knowledge = Knowledge.Online, knowledgeNote = "", brainBackend = brain.backend) } }
                 r.onFailure { e -> _state.update { it.copy(knowledge = Knowledge.Fault, knowledgeNote = e.message ?: e.javaClass.simpleName) } }
             }
         }
@@ -750,18 +768,26 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             val stream = speech.ready
             val parts = Channel<Part>(Channel.UNLIMITED)
             var sent = 0
+            var started = false
+            // Deep think: say something at once, so the reasoning doesn't feel like dead air.
+            if (deep && stream) {
+                val wait = "One moment, $you."
+                parts.trySend(Part(wait, spoken(wait)))
+                speakParts(parts) { idle() }
+                started = true
+            }
             fun feed(final: Boolean) {
                 if (!stream) return
                 val all = speech.sentences(Brain.forSpeech(raw, sentences = MAX_SPOKEN))
                 val done = if (final) all else all.dropLast(1) // the last piece may be unfinished
                 while (sent < done.size) {
                     parts.trySend(Part(done[sent], spoken(done[sent])))
-                    if (sent == 0) speakParts(parts) { idle() }
+                    if (!started) { speakParts(parts) { idle() }; started = true }
                     sent++
                 }
             }
             try {
-                brain.ask(q, you, facts, followUp, deep).flowOn(Dispatchers.Default).collect { s ->
+                brain.ask(q, you, facts, followUp, deep, _state.value.thinkBudget).flowOn(Dispatchers.Default).collect { s ->
                     raw = s
                     val shown = Brain.forSpeech(s, sentences = 99)
                     _state.update { it.copy(answer = shown) }
@@ -784,6 +810,8 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             // While speaking, the caption keeps following the voice; the full answer is on the Ask screen.
             _state.update { it.copy(answer = shown.ifBlank { spokenAnswer }, line = if (sent > 0) it.line else shown.ifBlank { spokenAnswer }) }
             feed(final = true)
+            // The voice already started (deep think) but the answer gave no sentences: say the fallback there.
+            if (sent == 0 && started) { parts.trySend(Part(spokenAnswer, spoken(spokenAnswer))); sent = 1 }
             parts.close()
             askJob = null
             if (raw.isNotBlank()) logExchange(q, shown.ifBlank { spokenAnswer })

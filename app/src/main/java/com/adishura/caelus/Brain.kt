@@ -50,8 +50,13 @@ class Brain(private val context: Context) {
     /** The next question starts a new conversation (used when conversation mode begins). */
     @Volatile private var freshNext = true
 
-    /** Whether [last] was made with deep think on. */
+    /** Whether [last] was made with deep think on, and its thinking budget. */
     private var lastDeep = false
+    private var lastBudget = 0
+
+    /** Where the model runs once loaded: "GPU" or "CPU". */
+    @Volatile var backend = ""
+        private set
 
     val installed get() = file.isFile && file.length() > MIN_BYTES
     val ready get() = engine != null
@@ -84,21 +89,38 @@ class Brain(private val context: Context) {
         nameFile.writeText(displayName(uri) ?: "")
     }
 
-    /** Loads the model into memory (5–15 s). Call off the main thread. */
-    fun load() {
+    /**
+     * Loads the model into memory (5–15 s). Call off the main thread. Tries the GPU first (several
+     * times faster) unless [gpu] is false, and falls back to the CPU if the GPU can't run it.
+     */
+    fun load(gpu: Boolean = true) {
         if (engine != null) return
         check(installed) { "No model installed." }
+        if (gpu) {
+            val e = runCatching { start(Backend.GPU()) }.getOrNull()
+            if (e != null) { engine = e; backend = "GPU"; return }
+        }
+        engine = start(Backend.CPU())
+        backend = "CPU"
+    }
+
+    private fun start(b: Backend): Engine {
         val e = Engine(
             EngineConfig(
                 modelPath = file.absolutePath,
-                backend = Backend.CPU(),
+                backend = b,
                 // Room for a few follow-up questions in conversation mode.
                 maxNumTokens = 2048,
                 cacheDir = context.cacheDir.absolutePath,
             ),
         )
-        e.initialize()
-        engine = e
+        try {
+            e.initialize()
+        } catch (t: Throwable) {
+            runCatching { e.close() }
+            throw t
+        }
+        return e
     }
 
     /** Forgets earlier questions: the next one starts a new conversation. */
@@ -112,9 +134,10 @@ class Brain(private val context: Context) {
      */
     fun ask(
         question: String, address: String, facts: List<String> = emptyList(), followUp: Boolean = false, deep: Boolean = false,
+        budget: Int = MAX_THINK,
     ): Flow<String> = flow {
         val e = checkNotNull(engine) { "Knowledge core offline." }
-        val reuse = followUp && !freshNext && clean && !busy && turns < MAX_TURNS && last != null && deep == lastDeep
+        val reuse = followUp && !freshNext && clean && !busy && turns < MAX_TURNS && last != null && deep == lastDeep && (!deep || budget == lastBudget)
         val c = if (reuse) {
             turns++
             last!!
@@ -124,12 +147,13 @@ class Brain(private val context: Context) {
             // Deep think: Gemma 4 reasons first. Its reasoning arrives in a separate channel, so only
             // the answer is shown and spoken. Off: the library's default config, exactly as before.
             val config = if (deep) {
-                ConversationConfig(systemInstruction = system, samplerConfig = sampler, thinkingConfig = ThinkingConfig(true, THINK_BUDGET))
+                ConversationConfig(systemInstruction = system, samplerConfig = sampler, thinkingConfig = ThinkingConfig(true, budget.coerceIn(MIN_THINK, MAX_THINK)))
             } else {
                 ConversationConfig(systemInstruction = system, samplerConfig = sampler)
             }
             retire()
             lastDeep = deep
+            lastBudget = budget
             turns = 1
             freshNext = false
             e.createConversation(config).also { last = it }
@@ -176,6 +200,7 @@ class Brain(private val context: Context) {
         busy = false
         val e = engine
         engine = null
+        backend = ""
         if (old == null && e == null) return
         // Close off the caller's thread, after any running answer has had time to stop.
         Thread {
@@ -213,8 +238,10 @@ class Brain(private val context: Context) {
         private const val SETTLE_MS = 400L
         /** Questions in one conversation before it starts afresh. */
         const val MAX_TURNS = 4
-        /** Most tokens of reasoning in deep think, about half a minute on a panel's CPU. */
-        const val THINK_BUDGET = 256
+        /** Deep think depth range: most tokens of reasoning before an answer (set on the Ask screen). */
+        const val MIN_THINK = 128
+        const val MAX_THINK = 256
+        const val THINK_STEP = 32
 
         /** Puts the operator's notes before the question, marked as background. */
         fun withFacts(question: String, facts: List<String>): String =

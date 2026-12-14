@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xxvi--celeritas">RC XXVI</a> ·
   <a href="#rc-xxv--memoria">RC XXV</a> ·
   <a href="#rc-xxiv--auris">RC XXIV</a> ·
   <a href="#rc-xxiii--spatium">RC XXIII</a> ·
@@ -32,6 +33,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| [RC XXVI](#rc-xxvi--celeritas) | Celeritas | 14 Dec 2026 | Knowledge core on the GPU, "One moment" during deep think, DEPTH slider |
 | [RC XXV](#rc-xxv--memoria) | Memoria | 14 Dec 2026 | Memory on request, data and storage, faster hearing, live captions, Vambrace Mk I firmware |
 | [RC XXIV](#rc-xxiv--auris) | Auris | 13 Dec 2026 | Phone mic: a phone streams your voice to the panel over Wi-Fi |
 | [RC XXIII](#rc-xxiii--spatium) | Spatium | 13 Dec 2026 | No click on conversation mode; more spacious layout |
@@ -57,6 +59,17 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XXVI · Celeritas
+
+*14 December 2026*
+
+**Changed**
+- The knowledge core runs on the panel's GPU where it can, several times faster than the CPU; if the GPU can't run it, it falls back to the CPU by itself (and stays there if the GPU ever fails). Ask and Core show where it runs: GPU or CPU.
+- Deep think says "One moment" straight away, so the reasoning no longer feels like dead air.
+
+**Added**
+- DEPTH slider on the Ask screen (with deep think on): how long Aelina may reason before answering, from 128 tokens (quicker) to 256 (more careful), in steps of 32. Remembered across restarts.
 
 ## RC XXV · Memoria
 

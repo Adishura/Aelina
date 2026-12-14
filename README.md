@@ -75,7 +75,7 @@ She greets you by the time of day, understands made-up names through sound-alike
 | Ask | Answers any question offline from the knowledge core, shown on screen and read aloud | Ask → type a question → ASK, or tap the core and say "Question" |
 | Knowledge core | Offline language model (Gemma 4 E2B recommended), loaded from a file once, switchable on and off | Ask → LOAD MODEL FILE (see Knowledge core setup) |
 | Noise gate | Ignores speech quieter than a level you choose, so classroom chatter isn't taken as a command or question. VOICE and ROOM meters under the core show where your voice and the room sit against the gate | Protocols → SETTINGS → Noise gate: Off · Low · Medium · High |
-| Deep think | The knowledge core reasons before answering: more careful, about half a minute slower | Ask → DEEP THINK ON |
+| Deep think | The knowledge core reasons before answering: more careful, a few seconds slower. Aelina says "One moment" at once; the DEPTH slider sets how long she may reason (128 tokens, quicker, to 256, more careful) | Ask → DEEP THINK ON, then DEPTH |
 | Remove or clear | Remove one protocol or clear them all. Each can be deleted for good or saved to the knowledge core, where Aelina still uses it to answer questions | Tap a protocol → Delete, or Protocols → SETTINGS → Clear all protocols |
 | Phone mic | [Stacy](https://github.com/Leonidas-Adi/Aelina/tree/stacy), a small separate phone app, makes an Android phone with an earphone or clip-on mic Aelina's wireless mic over Wi-Fi. Your voice is close to the mic, the room is far, so chatter drops away; the phone's own noise suppression cleans up the rest. Stacy's LISTEN, CONVERSE and STOP buttons work like the gauntlet | Phone: install and open Stacy. Panel: Protocols → SETTINGS → Microphone → Phone |
 | Address | Aelina calls you sir, ma'am or any name; `{you}` in a reply becomes that name | Protocols → SETTINGS → Aelina calls me |
@@ -232,13 +232,15 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 
 ## Releases
 
-Latest: **[RC XXIV · Auris](CHANGELOG.md#rc-xxiv--auris)**, 13 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
+Latest: **[RC XXVI · Celeritas](CHANGELOG.md#rc-xxvi--celeritas)**, 14 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
 
 <details>
 <summary><b>All releases</b></summary>
 
 | Release | Title | Date |
 |:--|:--|:--|
+| [RC XXVI](CHANGELOG.md#rc-xxvi--celeritas) | Celeritas | 14 Dec 2026 |
+| [RC XXV](CHANGELOG.md#rc-xxv--memoria) | Memoria | 14 Dec 2026 |
 | [RC XXIV](CHANGELOG.md#rc-xxiv--auris) | Auris | 13 Dec 2026 |
 | [RC XXIII](CHANGELOG.md#rc-xxiii--spatium) | Spatium | 13 Dec 2026 |
 | [RC XXII](CHANGELOG.md#rc-xxii--colloquium) | Colloquium | 13 Dec 2026 |

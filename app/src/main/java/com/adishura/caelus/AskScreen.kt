@@ -24,6 +24,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -51,6 +55,7 @@ fun AskScreen(
     onToggle: (Boolean) -> Unit,
     onRemove: () -> Unit,
     onDeepThink: (Boolean) -> Unit = {},
+    onThinkBudget: (Int) -> Unit = {},
 ) {
     var text by rememberSaveable { mutableStateOf("") }
     val online = state.knowledge == Knowledge.Online
@@ -80,8 +85,8 @@ fun AskScreen(
             }
         }
         if (state.deepThink) {
-            Spacer(Modifier.height(12.dp))
-            Text("Deep think: Aelina reasons before answering. More careful, about half a minute slower.", color = Muted, fontSize = 12.sp)
+            Spacer(Modifier.height(18.dp))
+            DepthWheel(state.thinkBudget, onThinkBudget)
         }
         // Examples help before the first question; after that the answer gets the space.
         if (online && state.question.isBlank()) {
@@ -159,8 +164,8 @@ private fun CorePanel(state: CaelusState, onPick: () -> Unit, onToggle: (Boolean
     Column(modifier, verticalArrangement = Arrangement.spacedBy(18.dp)) {
         PanelTitle("KNOWLEDGE CORE")
         Readout("MODEL", if (installed) "${state.modelName.ifBlank { "MODEL" }}  ·  ${state.modelMb} MB" else "NONE", installed)
-        Readout("RUNS ON", "CPU  ·  OFFLINE", true)
-        Readout("DEEP THINK", if (state.deepThink) "ON" else "OFF", state.deepThink)
+        Readout("RUNS ON", "${state.brainBackend.ifBlank { "--" }}  ·  OFFLINE", state.brainBackend.isNotBlank())
+        Readout("DEEP THINK", if (state.deepThink) "ON  ·  ${state.thinkBudget} TOKENS" else "OFF", state.deepThink)
         Readout("NOTES", if (state.notes.isEmpty()) "NONE" else "%d FROM PROTOCOLS".format(state.notes.size), state.notes.isNotEmpty())
         if (k == Knowledge.Installing) {
             LinearProgressIndicator(progress = { state.installProgress }, modifier = Modifier.fillMaxWidth(), color = Gold, trackColor = Line)
@@ -211,3 +216,37 @@ private val EXAMPLES = listOf(
     "Why do insects have six legs?",
     "How does DNA copy itself?",
 )
+
+/**
+ * Deep think depth: how much Aelina may reason before answering, from [Brain.MIN_THINK] (quicker)
+ * to [Brain.MAX_THINK] tokens (more careful). Snaps to steps of [Brain.THINK_STEP].
+ */
+@Composable
+private fun DepthWheel(tokens: Int, onChange: (Int) -> Unit) {
+    var drag by remember { mutableFloatStateOf(tokens.toFloat()) }
+    LaunchedEffect(tokens) { drag = tokens.toFloat() }
+    val shown = drag.toInt()
+    Column(Modifier.widthIn(max = 520.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("DEPTH", color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp)
+            Spacer(Modifier.weight(1f))
+            Text("$shown TOKENS", color = Pale, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp)
+        }
+        Slider(
+            value = drag,
+            onValueChange = { drag = it },
+            onValueChangeFinished = { onChange(drag.toInt()) },
+            valueRange = Brain.MIN_THINK.toFloat()..Brain.MAX_THINK.toFloat(),
+            steps = (Brain.MAX_THINK - Brain.MIN_THINK) / Brain.THINK_STEP - 1,
+            colors = SliderDefaults.colors(
+                thumbColor = Gold, activeTrackColor = Gold, inactiveTrackColor = Line,
+                activeTickColor = Night, inactiveTickColor = Dim,
+            ),
+        )
+        Row {
+            Text("QUICKER", color = Dim, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp)
+            Spacer(Modifier.weight(1f))
+            Text("MORE CAREFUL", color = Dim, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp)
+        }
+    }
+}

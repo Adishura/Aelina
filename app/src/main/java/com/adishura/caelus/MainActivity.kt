@@ -92,6 +92,7 @@ class MainActivity : ComponentActivity() {
                             onPick = { pickModel.launch(arrayOf("*/*")) },
                             onToggle = caelus::setBrainOn, onRemove = caelus::removeBrain,
                             onDeepThink = caelus::setDeepThink,
+                            onThinkBudget = caelus::setThinkBudget,
                         )
                         Tab.Protocols -> ProtocolsScreen(
                             state = s, wide = wide,
