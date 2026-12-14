@@ -34,6 +34,9 @@ import org.robolectric.annotation.GraphicsMode
 class ScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
+    // Dark mode unless a test asks for light, whatever ran before.
+    @org.junit.Before fun dark() { Palette.light = false }
+
     private val cmds = listOf(
         Protocol(phrase = "What do you say", reply = "I have indeed been uploaded, {you}. We are online and ready."),
         Protocol(id = "zeus", phrase = "Zeus Cyclonix", link = "https://example.org/zeus", category = "Physics"),
@@ -46,7 +49,8 @@ class ScreenshotTest {
     )
 
     @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
-    private fun shot(name: String, state: CaelusState, tab: Tab = Tab.Core, settle: Long = 2600, tap: Boolean = false, click: String? = null) {
+    private fun shot(name: String, state: CaelusState, tab: Tab = Tab.Core, settle: Long = 2600, tap: Boolean = false, click: String? = null, light: Boolean = false) {
+        Palette.light = light
         compose.mainClock.autoAdvance = false
         compose.setContent {
             CaelusTheme {
@@ -171,6 +175,26 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
     fun phoneAskModels() = shot("phone_ask_models", models, Tab.Ask, click = "Model settings")
+
+    @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
+    fun phoneCoreLight() = shot("phone_core_light", ready.copy(knowledge = Knowledge.Online, modelName = "GEMMA 3 1B", modelMb = 529, brainBackend = "CPU"), light = true)
+
+    @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
+    fun phoneAskLight() = shot(
+        "phone_ask_light",
+        ready.copy(
+            knowledge = Knowledge.Online, modelMb = 529, modelName = "GEMMA 3 1B", brainBackend = "CPU", answerSecs = 2.4f, slot = Slot.Fast,
+            question = "Why do insects have six legs?",
+            answer = "Six legs give an insect a stable tripod: three stay on the ground while the other three move.",
+        ),
+        Tab.Ask, light = true,
+    )
+
+    @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
+    fun panelCoreLight() = shot("panel_core_light", ready, light = true)
+
+    @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
+    fun panelListeningLight() = shot("panel_listening_light", ready.copy(mode = Mode.Listening, line = "Listening…", heard = "deploy sunshine", gate = 2, micDb = -27f, roomDb = -55f), light = true)
 
     @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
     fun phoneSpeak() = shot("phone_speak", ready.copy(spoken = listOf("Good morning, class. Today we study photosynthesis.", "Settle down, everyone.")), Tab.Speak)

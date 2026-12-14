@@ -117,15 +117,28 @@ class Speech(private val context: Context) {
      * Splits [text] into sentences so a long answer can start playing while the rest is made.
      * Very short pieces are joined to the next so the voice keeps its flow.
      */
-    fun sentences(text: String): List<String> {
-        val raw = Regex("(?<=[.!?])\\s+").split(text.trim()).filter { it.isNotBlank() }
+    fun sentences(text: String, quickStart: Boolean = false): List<String> {
+        var rest = text.trim()
         val out = mutableListOf<String>()
+        // Quick start: the opening clause (up to the first comma or full stop after a few words) is
+        // its own piece, so it can be voiced while the model is still writing the rest.
+        if (quickStart) {
+            val cut = Regex("[,;:.!?](?=\\s)").findAll(rest).firstOrNull { it.range.first + 1 >= FIRST_PART }
+            if (cut != null && cut.range.first + 1 <= MAX_FIRST) {
+                out += rest.substring(0, cut.range.first + 1).trim()
+                rest = rest.substring(cut.range.first + 1).trim()
+            }
+        }
+        val fixed = out.size // the quick-start piece never changes once made, so later text never joins it
+        val raw = Regex("(?<=[.!?])\\s+").split(rest).filter { it.isNotBlank() }
         var carry = ""
         for (p in raw) {
             val joined = if (carry.isEmpty()) p else "$carry $p"
             if (joined.length < MIN_PART) carry = joined else { out += joined; carry = "" }
         }
-        if (carry.isNotEmpty()) { if (out.isEmpty()) out += carry else out[out.size - 1] = out.last() + " " + carry }
+        // A short tail joins the piece before it, except while streaming: that piece may already be
+        // spoken, so joining would leave the tail unsaid. Then the tail is a piece of its own.
+        if (carry.isNotEmpty()) { if (quickStart || out.size == fixed) out += carry else out[out.size - 1] = out.last() + " " + carry }
         return out
     }
 
@@ -178,6 +191,9 @@ class Speech(private val context: Context) {
         const val FX_VERSION = 6
         private const val DATA_VERSION = 3
         private const val MIN_PART = 70
+        /** Quick start: the first piece is at least this long, and is split only if the clause ends by [MAX_FIRST]. */
+        private const val FIRST_PART = 20
+        private const val MAX_FIRST = 120
         /** Fade length at each end of a clip, in milliseconds. */
         private const val FADE_MS = 15
 

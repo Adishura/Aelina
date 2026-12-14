@@ -119,6 +119,11 @@ class ProtocolStore(context: Context) {
         get() = prefs.getBoolean("gpu_broken", false)
         set(v) { prefs.edit().putBoolean("gpu_broken", v).apply() }
 
+    /** Light mode (else dark). */
+    var lightMode: Boolean
+        get() = prefs.getBoolean("light_mode", false)
+        set(v) { prefs.edit().putBoolean("light_mode", v).apply() }
+
     /** The FAST model slot is in use (else SMART). */
     var fastModel: Boolean
         get() = prefs.getBoolean("fast_model", false)

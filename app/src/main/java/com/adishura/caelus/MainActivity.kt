@@ -11,6 +11,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -61,6 +62,12 @@ class MainActivity : ComponentActivity() {
         if (hasMic()) caelus.teach(onHeard) else { pendingTeach = onHeard; askMic.launch(Manifest.permission.RECORD_AUDIO) }
     }
 
+    /** Held power button: stop everything and close Aelina, releasing the models and the microphone. */
+    private fun powerOff() {
+        caelus.stopAll()
+        finishAndRemoveTask()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Assistant.installCrashLog(applicationContext)
@@ -78,11 +85,24 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (savedInstanceState == null) handleGauntlet(intent)
+        val store = ProtocolStore(this)
+        Palette.light = store.lightMode
         setContent {
+            // Status and navigation bar icons follow the theme: dark icons on the light paper.
+            LaunchedEffect(Palette.light) {
+                androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = Palette.light
+                    isAppearanceLightNavigationBars = Palette.light
+                }
+            }
             val s by caelus.state.collectAsStateWithLifecycle()
             CaelusTheme {
                 BackHandler(enabled = tab != Tab.Core) { tab = Tab.Core }
-                Shell(s, tab, onTab = { tab = it }, onDeepThink = caelus::setDeepThink) { wide ->
+                Shell(
+                    s, tab, onTab = { tab = it },
+                    onTheme = { Palette.light = !Palette.light; store.lightMode = Palette.light },
+                    onPower = ::powerOff,
+                ) { wide ->
                     when (tab) {
                         Tab.Core -> HudScreen(s, wide, onListen = ::listen, onRun = caelus::run, onConverse = ::converse)
                         Tab.Speak -> SpeakScreen(s, wide, onSpeak = caelus::speak, onStop = caelus::stopAll, onForget = caelus::forgetSpoken)

@@ -47,6 +47,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.Path
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -95,24 +101,60 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
+/** Dark (default) or light mode. Every colour below reads it, so the whole app switches at once. */
+object Palette {
+    var light by mutableStateOf(false)
+}
+
+/** One full set of colours. */
+private class Tones(
+    val gold: Color, val orange: Color, val ember: Color, val pale: Color, val dim: Color, val muted: Color,
+    val line: Color, val night: Color, val reactor: Color,
+    val iceGold: Color, val iceOrange: Color, val iceEmber: Color, val icePale: Color,
+    /** Background glow: warm centre and edge, then the same while listening. */
+    val glowA: Color, val glowB: Color, val iceA: Color, val iceB: Color, val iceNight: Color,
+    val surface: Color, val surfaceHigh: Color, val error: Color,
+)
+
 // Holographic palette: gold lines, orange glow, red accents on near-black.
-val Gold = Color(0xFFFFC15E)
-val Orange = Color(0xFFFF7A1A)
-val Ember = Color(0xFFE0412F)
-val Pale = Color(0xFFFFE6BF)
-val Dim = Color(0xFF8A6A48)
+private val DARK = Tones(
+    gold = Color(0xFFFFC15E), orange = Color(0xFFFF7A1A), ember = Color(0xFFE0412F), pale = Color(0xFFFFE6BF),
+    dim = Color(0xFF8A6A48), muted = Color(0xFFB3A391), line = Color(0xFF4A3322), night = Color(0xFF070504),
+    reactor = Color(0xFF8FE9FF),
+    iceGold = Color(0xFF7FD6F5), iceOrange = Color(0xFF2B9BD6), iceEmber = Color(0xFF1F6FA8), icePale = Color(0xFFE6FAFF),
+    glowA = Color(0xFF1E0E06), glowB = Color(0xFF0E0805), iceA = Color(0xFF071624), iceB = Color(0xFF050B13), iceNight = Color(0xFF03060A),
+    surface = Color(0xFF120C08), surfaceHigh = Color(0xFF1C130C), error = Color(0xFFFF6B5A),
+)
+
+// Light mode: the same hues as ink on warm paper, dark enough to read in a bright classroom.
+private val LIGHT = Tones(
+    gold = Color(0xFFA8650C), orange = Color(0xFFC8561A), ember = Color(0xFFC0392B), pale = Color(0xFF2A1F16),
+    dim = Color(0xFF9A8468), muted = Color(0xFF6B5A47), line = Color(0xFFDCCBB2), night = Color(0xFFF7F1E6),
+    reactor = Color(0xFF1A7FAE),
+    iceGold = Color(0xFF1A7FAE), iceOrange = Color(0xFF2B8FC4), iceEmber = Color(0xFF1F6FA8), icePale = Color(0xFF0E3550),
+    glowA = Color(0xFFFFF8EC), glowB = Color(0xFFF7EFE2), iceA = Color(0xFFEEF7FC), iceB = Color(0xFFE6F0F6), iceNight = Color(0xFFE1ECF3),
+    surface = Color(0xFFFBF6EE), surfaceHigh = Color(0xFFF3EBDD), error = Color(0xFFB3261E),
+)
+
+private val tones get() = if (Palette.light) LIGHT else DARK
+
+val Gold: Color get() = tones.gold
+val Orange: Color get() = tones.orange
+val Ember: Color get() = tones.ember
+val Pale: Color get() = tones.pale
+val Dim: Color get() = tones.dim
 /** Soft grey-beige for secondary text and inactive states. */
-val Muted = Color(0xFFB3A391)
-val Line = Color(0xFF4A3322)
-val Night = Color(0xFF070504)
+val Muted: Color get() = tones.muted
+val Line: Color get() = tones.line
+val Night: Color get() = tones.night
 /** Arc-reactor blue for listening. */
-val Reactor = Color(0xFF8FE9FF)
+val Reactor: Color get() = tones.reactor
 
 // Listening palette: while Aelina listens the whole HUD fades from gold to ice blue (and back).
-val IceGold = Color(0xFF7FD6F5)
-val IceOrange = Color(0xFF2B9BD6)
-val IceEmber = Color(0xFF1F6FA8)
-val IcePale = Color(0xFFE6FAFF)
+val IceGold: Color get() = tones.iceGold
+val IceOrange: Color get() = tones.iceOrange
+val IceEmber: Color get() = tones.iceEmber
+val IcePale: Color get() = tones.icePale
 
 /** Gold → ice blue as [cool] goes 0 → 1. */
 private fun cooled(warm: Color, ice: Color, cool: Float) = lerp(warm, ice, cool)
@@ -129,12 +171,21 @@ val HotRod = Color(0xFFE0262E)
 
 @Composable
 fun CaelusTheme(content: @Composable () -> Unit) {
+    val t = tones
     MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = Gold, onPrimary = Night, secondary = Orange, tertiary = Ember,
-            background = Night, surface = Color(0xFF120C08), surfaceContainerHigh = Color(0xFF1C130C),
-            onSurface = Pale, onSurfaceVariant = Dim, outline = Line, error = Color(0xFFFF6B5A),
-        ),
+        colorScheme = if (Palette.light) {
+            lightColorScheme(
+                primary = Gold, onPrimary = Night, secondary = Orange, tertiary = Ember,
+                background = Night, surface = t.surface, surfaceContainerHigh = t.surfaceHigh,
+                onSurface = Pale, onSurfaceVariant = Dim, outline = Line, error = t.error,
+            )
+        } else {
+            darkColorScheme(
+                primary = Gold, onPrimary = Night, secondary = Orange, tertiary = Ember,
+                background = Night, surface = t.surface, surfaceContainerHigh = t.surfaceHigh,
+                onSurface = Pale, onSurfaceVariant = Dim, outline = Line, error = t.error,
+            )
+        },
         content = content,
     )
 }
@@ -143,14 +194,18 @@ val Mono = FontFamily.Monospace
 
 /** Background, header and navigation shared by every screen. */
 @Composable
-fun Shell(state: CaelusState, tab: Tab, onTab: (Tab) -> Unit, onDeepThink: (Boolean) -> Unit = {}, content: @Composable (wide: Boolean) -> Unit) {
+fun Shell(
+    state: CaelusState, tab: Tab, onTab: (Tab) -> Unit,
+    onTheme: () -> Unit = {}, onPower: () -> Unit = {},
+    content: @Composable (wide: Boolean) -> Unit,
+) {
     val cool = rememberCool(state.mode)
     Box(
         Modifier
             .fillMaxSize()
             .background(
                 Brush.radialGradient(
-                    listOf(lerp(Color(0xFF1E0E06), Color(0xFF071624), cool), lerp(Color(0xFF0E0805), Color(0xFF050B13), cool), lerp(Night, Color(0xFF03060A), cool)),
+                    listOf(lerp(tones.glowA, tones.iceA, cool), lerp(tones.glowB, tones.iceB, cool), lerp(Night, tones.iceNight, cool)),
                     radius = 1600f,
                 ),
             )
@@ -159,7 +214,7 @@ fun Shell(state: CaelusState, tab: Tab, onTab: (Tab) -> Unit, onDeepThink: (Bool
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 28.dp, vertical = 28.dp)) {
             val wide = maxWidth > maxHeight * 1.15f
             Column(Modifier.fillMaxSize()) {
-                TopBar(state, tab, compact = !wide, onTab = onTab, onDeepThink = onDeepThink)
+                TopBar(state, tab, compact = !wide, onTab = onTab, onTheme = onTheme, onPower = onPower)
                 Spacer(Modifier.height(36.dp))
                 Box(Modifier.weight(1f).fillMaxWidth()) { content(wide) }
             }
@@ -207,9 +262,12 @@ enum class Tab(val label: String, val short: String) { Core("CORE", "CORE"), Spe
 
 /** Header shown on every screen: name, status, the four sections as line icons, and the Deep Think switch. */
 @Composable
-fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit, onDeepThink: (Boolean) -> Unit = {}) {
+fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit, onTheme: () -> Unit = {}, onPower: () -> Unit = {}) {
     val t = rememberInfiniteTransition(label = "bar")
     val blink by t.animateFloat(0f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "blink")
+    // A short tap on the theme or power button only says what holding it does, in place of the status.
+    var hint by remember { mutableStateOf("") }
+    LaunchedEffect(hint) { if (hint.isNotEmpty()) { kotlinx.coroutines.delay(1800); hint = "" } }
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(10.dp).background(Ember))
@@ -219,8 +277,8 @@ fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit,
             Spacer(Modifier.weight(1f))
             val live = state.mode == Mode.Listening || state.mode == Mode.Teaching || state.mode == Mode.Thinking
             Text(
-                "● " + if (state.thinking) "COMPOSING" else stateLabel(state),
-                color = statusColor(state.mode).copy(alpha = if (live || state.thinking) 0.4f + 0.6f * blink else 1f),
+                if (hint.isNotEmpty()) hint else "● " + if (state.thinking) "COMPOSING" else stateLabel(state),
+                color = if (hint.isNotEmpty()) Muted else statusColor(state.mode).copy(alpha = if (live || state.thinking) 0.4f + 0.6f * blink else 1f),
                 fontFamily = Mono, fontSize = if (compact) 11.sp else 12.sp, letterSpacing = if (compact) 1.sp else 2.sp,
                 maxLines = 1, softWrap = false,
             )
@@ -235,11 +293,18 @@ fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit,
             Tab.entries.forEach { t2 ->
                 NavIcon(on = t2 == tab, label = t2.label, compact = compact, onClick = { onTab(t2) }) { c, w -> navGlyph(t2, c, w) }
             }
-            // A hairline sets the Deep Think switch apart from the sections.
+            // A hairline sets the two system buttons apart from the sections. Both act only when held,
+            // so a stray tap in class never switches the theme or closes Aelina.
             Box(Modifier.width(1.dp).height(24.dp).background(Line))
-            val deep = state.deepThink
-            val glow by animateFloatAsState(if (deep) 1f else 0f, tween(400), label = "deep")
-            NavIcon(on = false, label = if (deep) "Deep think on" else "Deep think off", compact = compact, toggled = deep, glow = glow, onClick = { onDeepThink(!deep) }) { c, w -> deepGlyph(c, w, glow) }
+            val moon by animateFloatAsState(if (Palette.light) 0f else 1f, tween(450, easing = FastOutSlowInEasing), label = "moon")
+            HoldIcon(
+                label = if (Palette.light) "Light mode. Hold for dark mode" else "Dark mode. Hold for light mode", compact = compact,
+                onTap = { hint = if (Palette.light) "HOLD FOR DARK" else "HOLD FOR LIGHT" }, onHold = onTheme,
+            ) { c, w -> themeGlyph(c, w, moon) }
+            HoldIcon(
+                label = "Power. Hold to close Aelina", compact = compact,
+                onTap = { hint = "HOLD TO POWER OFF" }, onHold = onPower,
+            ) { c, w -> powerGlyph(c, w) }
         }
     }
 }
@@ -268,6 +333,55 @@ private fun NavIcon(on: Boolean, label: String, compact: Boolean, toggled: Boole
     ) {
         Canvas(Modifier.size(24.dp)) { glyph(lerp(Muted, Gold, tint), 1.6.dp.toPx()) }
     }
+}
+
+/** A system button that acts only when held: the theme switch and power. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HoldIcon(label: String, compact: Boolean, onTap: () -> Unit, onHold: () -> Unit, glyph: DrawScope.(Color, Float) -> Unit) {
+    // No haptic tick on hold: panels without a vibration motor play it as a speaker click.
+    CompositionLocalProvider(LocalHapticFeedback provides NoHaptics) {
+        Box(
+            Modifier
+                .size(if (compact) 44.dp else 48.dp)
+                .semantics { contentDescription = label }
+                .combinedClickable(role = Role.Button, onClick = onTap, onLongClick = onHold),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(20.dp)) { glyph(Muted, 1.5.dp.toPx()) }
+        }
+    }
+}
+
+/** Sun (0) turning into a crescent moon (1): the rays draw in as the disc is bitten away. */
+private fun DrawScope.themeGlyph(c: Color, w: Float, moon: Float) {
+    val s = size.minDimension
+    val mid = Offset(s / 2, s / 2)
+    val r = s * (0.22f + 0.12f * moon)
+    val disc = Path().apply { addOval(androidx.compose.ui.geometry.Rect(mid, r)) }
+    val bite = Path().apply {
+        val bc = Offset(mid.x + r * (1.6f - 0.95f * moon), mid.y - r * (1.2f - 0.65f * moon))
+        addOval(androidx.compose.ui.geometry.Rect(bc, r * 0.92f))
+    }
+    val shape = if (moon > 0.02f) Path().apply { op(disc, bite, PathOperation.Difference) } else disc
+    drawPath(shape, c, style = Stroke(w, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    val rays = 1f - moon
+    if (rays > 0.02f) {
+        for (i in 0 until 8) {
+            val a = Math.toRadians(i * 45.0)
+            val d = Offset(cos(a).toFloat(), sin(a).toFloat())
+            val r0 = r + s * 0.09f
+            drawLine(c.copy(alpha = c.alpha * rays), mid + d * r0, mid + d * (r0 + s * 0.11f * rays), w, StrokeCap.Round)
+        }
+    }
+}
+
+/** The standard power symbol: a broken ring with a stroke through the gap. */
+private fun DrawScope.powerGlyph(c: Color, w: Float) {
+    val s = size.minDimension
+    val st = Stroke(w, cap = StrokeCap.Round)
+    drawArc(c, -50f, 280f, false, Offset(s * 0.16f, s * 0.20f), Size(s * 0.68f, s * 0.68f), style = st)
+    drawLine(c, Offset(s / 2, s * 0.08f), Offset(s / 2, s * 0.48f), w, StrokeCap.Round)
 }
 
 /** Minimal line icons, drawn in a 24 dp box. */
@@ -308,13 +422,6 @@ private fun DrawScope.navGlyph(tab: Tab, c: Color, w: Float) {
 }
 
 /** Deep Think: an open ensō circle with a seed of thought inside; the circle closes a little when it is on. */
-private fun DrawScope.deepGlyph(c: Color, w: Float, on: Float) {
-    val s = size.minDimension
-    val gap = 70f - 40f * on
-    drawArc(c, -60f + gap / 2, 360f - gap, false, Offset(s * 0.10f, s * 0.10f), Size(s * 0.80f, s * 0.80f), style = Stroke(w, cap = StrokeCap.Round))
-    drawCircle(c, s * (0.07f + 0.04f * on), Offset(s * 0.56f, s * 0.44f))
-}
-
 @Composable
 private fun SystemsPanel(state: CaelusState, modifier: Modifier) {
     Column(modifier.padding(end = 32.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {

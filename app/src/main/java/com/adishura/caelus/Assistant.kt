@@ -134,11 +134,15 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     private var brain = if (store.fastModel) fast else smart
     private fun brainFor(s: Slot) = if (s == Slot.Fast) fast else smart
     private fun slotOf(b: Brain) = if (b === fast) Slot.Fast else Slot.Smart
-    /** Enough memory to keep both models loaded, so switching is instant. */
-    private val roomForBoth = runCatching {
+    /**
+     * Whether [b] can be loaded now and still leave the device comfortable room: measured at that
+     * moment, since a phone with plenty of total memory may have little left (RC XXVII kept both
+     * models whenever the device had 6 GB, and phones ran out of memory).
+     */
+    private fun roomFor(b: Brain): Boolean = runCatching {
         val mi = android.app.ActivityManager.MemoryInfo()
-        app.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(mi)
-        mi.totalMem >= 6L * 1024 * 1024 * 1024
+        getApplication<Application>().getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(mi)
+        !mi.lowMemory && mi.availMem - b.file.length() > SPARE_MEMORY
     }.getOrDefault(false)
     /** One model loads at a time (the GPU start check relies on it). */
     private val loadLock = kotlinx.coroutines.sync.Mutex()
@@ -709,14 +713,16 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     private fun loadModels() {
         if (brain.installed && !brain.ready) loadBrain(brain)
         val other = if (brain === fast) smart else fast
-        if (roomForBoth && other.installed && !other.ready) loadBrain(other)
+        // Loads after the model in use (the lock keeps them in turn), and only if memory allows then.
+        if (other.installed && !other.ready) loadBrain(other, onlyIfRoom = true)
     }
 
-    private fun loadBrain(b: Brain = brain) {
+    private fun loadBrain(b: Brain = brain, onlyIfRoom: Boolean = false) {
         if (b === brain) _state.update { it.copy(knowledge = Knowledge.Loading, knowledgeNote = "") }
         viewModelScope.launch(Dispatchers.Default) {
             val r = loadLock.withLock {
                 if (b.ready) return@withLock Result.success(Unit)
+                if (onlyIfRoom && !roomFor(b)) return@withLock Result.success(Unit)
                 // A native crash while starting on the GPU can't be caught: the flag survives it, so the
                 // next start goes straight to the CPU instead of crashing again.
                 if (store.gpuTrying) {
@@ -751,7 +757,9 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         val old = brain
         brain = brainFor(s)
         store.fastModel = s == Slot.Fast
-        if (!roomForBoth) old.release()
+        // Keep the old model only if the new one fits beside it.
+        val target = brain
+        if (!target.ready && old.ready && !roomFor(target)) old.release()
         _state.update {
             it.copy(
                 slot = s, modelMb = modelMb(), modelName = brain.modelName().takeIf { brain.installed } ?: "",
@@ -801,7 +809,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
                 r.onSuccess {
                     store.brainOn = true
                     _state.update { it.copy(knowledgeOn = true, knowledge = restingKnowledge()) }
-                    if (target === brain || roomForBoth) loadBrain(target)
+                    if (target === brain) loadBrain(target) else loadBrain(target, onlyIfRoom = true)
                 }
             }
         }
@@ -883,7 +891,8 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             }
             fun feed(final: Boolean) {
                 if (!stream) return
-                val all = speech.sentences(Brain.forSpeech(raw, sentences = MAX_SPOKEN))
+                // The first piece may be a short clause, so the voice starts as soon as possible.
+                val all = speech.sentences(Brain.forSpeech(raw, sentences = MAX_SPOKEN), quickStart = true)
                 val done = if (final) all else all.dropLast(1) // the last piece may be unfinished
                 while (sent < done.size) {
                     parts.trySend(Part(done[sent], spoken(done[sent])))
@@ -1081,6 +1090,8 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
         // Aelina speaks as a system reporting to its operator: calm, brief, slightly formal.
         const val NOT_RECOGNISED = "Command not recognised, %s."
+        /** Memory left free after loading a second model: room for hearing, voice and Android. */
+        const val SPARE_MEMORY = 1536L * 1024 * 1024
         const val NO_INPUT = "No input detected, %s."
     }
 }
