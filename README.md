@@ -15,6 +15,7 @@
   <a href="#controls">Controls</a> ·
   <a href="#knowledge-core-setup">Knowledge core</a> ·
   <a href="#gauntlet-mk-ii">Gauntlet</a> ·
+  <a href="#vambrace-mk-i">Vambrace</a> ·
   <a href="#technology">Technology</a> ·
   <a href="#credits">Credits</a> ·
   <a href="#releases">Releases</a> ·
@@ -155,6 +156,12 @@ Full-size sheets (3200 × 2120) for printing are in [`docs/gauntlet`](docs/gaunt
 - The link is one-way (gauntlet to panel). Lighting the gauntlet while Aelina listens would need a return link; not built yet.
 
 </details>
+
+## Vambrace Mk I
+
+<p align="center"><img src="docs/vambrace/layout.svg" alt="Vambrace Mk I layout" width="60%"></p>
+
+A lighter wrist remote and mic: an ESP32-C3 SuperMini, a 0.96" OLED showing whether Aelina is online, three buttons (Listen, Talk, Stop) and an INMP441 mic in a 45 mm pod on a velcro strap. It talks to the panel over Wi-Fi like [Stacy](https://github.com/Leonidas-Adi/Aelina/tree/stacy), so it needs no Bluetooth pairing; parts come to about ₹850–900. Design only, no firmware yet. Layout, parts, wiring and an image prompt: [`docs/vambrace`](docs/vambrace/README.md).
 
 ## Technology
 
