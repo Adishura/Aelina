@@ -263,6 +263,19 @@ fun HudScreen(state: CaelusState, wide: Boolean, onListen: () -> Unit, onRun: (P
     }
 }
 
+/** Aelina's logo: an open gold ring around a thin orange ring and a glowing core. */
+@Composable
+fun CoreMark(size: androidx.compose.ui.unit.Dp) {
+    Canvas(Modifier.size(size)) {
+        val s = this.size.minDimension
+        val mid = Offset(s / 2, s / 2)
+        val r = s * 0.38f
+        drawArc(Gold, -44f, 314f, false, Offset(mid.x - r, mid.y - r), Size(r * 2, r * 2), style = Stroke(s * 0.075f, cap = StrokeCap.Round))
+        drawCircle(Orange.copy(alpha = 0.9f), s * 0.22f, mid, style = Stroke(s * 0.04f))
+        drawCircle(Pale, s * 0.09f, mid)
+    }
+}
+
 enum class Tab(val label: String, val short: String) { Core("CORE", "CORE"), Speak("SPEAK", "SPEAK"), Ask("ASK", "ASK"), Protocols("PROTOCOLS", "PROTO") }
 
 /** Header shown on every screen: name, status, the four sections as line icons, and the Deep Think switch. */
@@ -275,8 +288,8 @@ fun TopBar(state: CaelusState, tab: Tab, compact: Boolean, onTab: (Tab) -> Unit,
     LaunchedEffect(hint) { if (hint.isNotEmpty()) { kotlinx.coroutines.delay(1800); hint = "" } }
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(10.dp).background(Ember))
-            Spacer(Modifier.width(10.dp))
+            CoreMark(if (compact) 18.dp else 22.dp)
+            Spacer(Modifier.width(if (compact) 10.dp else 12.dp))
             Text("AELINA", color = Pale, fontFamily = Mono, fontSize = if (compact) 15.sp else 18.sp, letterSpacing = if (compact) 3.sp else 6.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             if (!compact) Text("   Voice interface", color = Muted, fontSize = 14.sp, maxLines = 1)
             Spacer(Modifier.weight(1f))
