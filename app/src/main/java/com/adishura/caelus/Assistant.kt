@@ -114,6 +114,8 @@ data class CaelusState(
     val gpuNote: String = "",
     /** Seconds from asking to the first words of the last answer; 0 until one is timed. */
     val answerSecs: Float = 0f,
+    /** Start-up is complete: Aelina has said "Systems are now fully operational" (or was busy, so skipped it). */
+    val operational: Boolean = true,
     /** Listening through the phone mic instead of the panel's microphone. */
     val phoneMic: Boolean = false,
     /** A phone mic is on the network and has been heard from recently. */
@@ -152,6 +154,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(
         CaelusState(
             protocols = store.load(), address = store.address, spoken = store.spoken, notes = store.notes, recent = store.recent,
+            operational = false,
             memories = memory.memories, conversations = memory.conversations,
             gate = store.gate, deepThink = store.deepThink, thinkBudget = store.thinkBudget, phoneMic = store.phoneMic,
             slot = if (store.fastModel) Slot.Fast else Slot.Smart, gpuOn = store.gpuOn, gpuNote = store.gpuNote,
@@ -185,7 +188,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     init {
         StorageService.unpack(app, "model-en-in", "model",
             { m -> model = m; maybeGreet() },
-            { e -> _state.update { it.copy(mode = Mode.Broken, line = "Speech recognition failed to load: ${e.message}") } },
+            { e -> _state.update { it.copy(mode = Mode.Broken, operational = true, line = "Speech recognition failed to load: ${e.message}") } },
         )
         viewModelScope.launch(Dispatchers.Default) { kroko = runCatching { KrokoEar.load(app.assets) }.getOrNull() }
         viewModelScope.launch(Dispatchers.Default) {
@@ -259,7 +262,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     /** Generates the most common lines in the background, so they play instantly later. */
     private suspend fun warmUp() {
         val list = _state.value.protocols
-        val lines = listOf(greeting(), "Yes, $you?", NOT_RECOGNISED.format(you), NO_INPUT.format(you)) +
+        val lines = listOf(greeting(), OPERATIONAL.format(you), "Yes, $you?", NOT_RECOGNISED.format(you), NO_INPUT.format(you)) +
             list.filter { it.hasReply }.map { reply(it) } +
             list.filter { it.hasLink }.flatMap { launchLines(it) }
         for (line in lines) for (part in speech.sentences(line).map { spoken(it) }) {
@@ -360,7 +363,18 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         val voiceSettled = speech.ready || voiceFailed
         if (greeted || model == null || !voiceSettled) return
         greeted = true
-        say(greeting())
+        val began = android.os.SystemClock.elapsedRealtime()
+        say(greeting()) {
+            idle()
+            // The fifth and last start-up step: about five seconds after the greeting began, unless
+            // the operator is already using Aelina, in which case it is skipped rather than interrupting.
+            viewModelScope.launch {
+                delay((OPERATIONAL_AFTER_MS - (android.os.SystemClock.elapsedRealtime() - began)).coerceAtLeast(800))
+                val free = _state.value.mode == Mode.Idle && !_state.value.conversation
+                _state.update { it.copy(operational = true) }
+                if (free) say(OPERATIONAL.format(you))
+            }
+        }
     }
 
     private fun startFallback() {
@@ -1090,6 +1104,10 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
         // Aelina speaks as a system reporting to its operator: calm, brief, slightly formal.
         const val NOT_RECOGNISED = "Command not recognised, %s."
+        /** Said once, after the greeting, when start-up is complete. */
+        const val OPERATIONAL = "Systems are now fully operational, %s."
+        /** "Fully operational" comes this long after the greeting begins. */
+        const val OPERATIONAL_AFTER_MS = 5000L
         /** Memory left free after loading a second model: room for hearing, voice and Android. */
         const val SPARE_MEMORY = 1536L * 1024 * 1024
         const val NO_INPUT = "No input detected, %s."

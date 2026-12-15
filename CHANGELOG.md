@@ -37,7 +37,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
-| [RC XXX](#rc-xxx--velum) | Velum | 15 Dec 2026 | Hidden protocols: kept and still answer, not shown on the Core screen |
+| [RC XXX](#rc-xxx--velum) | Velum | 15 Dec 2026 | "Systems are now fully operational" at start-up; hidden protocols |
 | [RC XXIX](#rc-xxix--lux) | Lux | 14 Dec 2026 | Light mode, hold-to-power-off, voice starts sooner, out-of-memory fix |
 | [RC XXVIII](#rc-xxviii--purus) | Purus | 14 Dec 2026 | Model settings in its own window, dead code removed, leaner build, framed README screenshots |
 | [RC XXVII](#rc-xxvii--bina) | Bina | 14 Dec 2026 | FAST and SMART model slots, answer time, GPU switch and reason |
@@ -73,6 +73,7 @@
 *15 December 2026*
 
 **Added**
+- Start-up has a fifth step: about five seconds after the greeting ("Importing all preferences to home interface"), Aelina says "Systems are now fully operational, sir." and the start-up bar completes with SYSTEMS FULLY OPERATIONAL. If you are already using her by then, she skips the line rather than interrupt.
 - Hidden protocols: in the protocol editor, switch off "Show on Core screen". The protocol leaves the Core screen (the protocol chips and the side list) but is kept, and still answers when you say it. On the Protocols screen it stays listed, dimmed and tagged HIDE, so it can be shown again.
 
 ## RC XXIX · Lux

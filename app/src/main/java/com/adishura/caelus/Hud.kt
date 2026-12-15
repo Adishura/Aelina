@@ -467,7 +467,7 @@ private fun CoreArea(state: CaelusState, onListen: () -> Unit, onConverse: () ->
         // Live clock for the corner readout.
         val clock by produceState(now()) { while (true) { value = now(); kotlinx.coroutines.delay(1000) } }
         // While booting, the boot lines take the space below the core, so the corner readouts wait.
-        val booting = state.mode == Mode.Starting || !(state.voiceReady || state.textOnly)
+        val booting = state.mode == Mode.Starting || !(state.voiceReady || state.textOnly) || (!state.operational && state.mode != Mode.Broken)
         // The boot lines get their own strip under the core; the core shrinks to fit above it, then
         // grows back smoothly once loading is done, so the two never overlap.
         val bootH by animateDpAsState(if (booting) 64.dp else 0.dp, tween(600, easing = FastOutSlowInEasing), label = "bootH")
@@ -673,6 +673,7 @@ private fun BootReadout(state: CaelusState) {
         "LOADING HEARING MODEL" to hearing,
         "LOADING VOICE CORE" to voice,
         "IMPORTING PREFERENCES  ·  %02d PROTOCOLS".format(state.protocols.size) to (hearing && voice),
+        "SYSTEMS FULLY OPERATIONAL" to state.operational,
     )
     val done = steps.count { it.second }
     val current = steps.firstOrNull { !it.second }?.first ?: steps.last().first
