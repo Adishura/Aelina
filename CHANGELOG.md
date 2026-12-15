@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xxxiii--nucleus">RC XXXIII</a> ·
   <a href="#rc-xxxii--claritas">RC XXXII</a> ·
   <a href="#rc-xxxi--phineus">RC XXXI</a> ·
   <a href="#rc-xxx--velum">RC XXX</a> ·
@@ -39,6 +40,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| [RC XXXIII](#rc-xxxiii--nucleus) | Nucleus | 15 Dec 2026 | New Core logo in the header and as the app icon |
 | [RC XXXII](#rc-xxxii--claritas) | Claritas | 15 Dec 2026 | Higher-contrast light mode |
 | [RC XXXI](#rc-xxxi--phineus) | Phineus | 15 Dec 2026 | Backup export and import; start-up always completes; no double model in memory |
 | [RC XXX](#rc-xxx--velum) | Velum | 15 Dec 2026 | "Systems are now fully operational" at start-up; hidden protocols |
@@ -71,6 +73,15 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XXXIII · Nucleus
+
+*15 December 2026*
+
+**Changed**
+- New logo: the Core mark (an open gold ring, a thin orange ring and a glowing centre) now sits before AELINA in the header, in place of the red square. It follows the theme, bright in dark mode and deep amber in light mode.
+- The launcher icon is the same Core mark, including the one-colour version for Android 13 themed icons.
+- README screenshots show the new header.
 
 ## RC XXXII · Claritas
 
