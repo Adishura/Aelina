@@ -116,6 +116,8 @@ data class CaelusState(
     val answerSecs: Float = 0f,
     /** Start-up is complete: Aelina has said "Systems are now fully operational" (or was busy, so skipped it). */
     val operational: Boolean = true,
+    /** Result of the last export or import, shown in Data settings. */
+    val dataNote: String = "",
     /** Listening through the phone mic instead of the panel's microphone. */
     val phoneMic: Boolean = false,
     /** A phone mic is on the network and has been heard from recently. */
@@ -674,6 +676,55 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         store.save(list)
         _state.update { it.copy(protocols = list) }
     }
+
+    // ------------------------------------------------------------------ backup
+
+    /** Protocols, knowledge notes and address as one file, for Data settings → Export. */
+    fun backup(): String = store.backupJson(_state.value.protocols, _state.value.notes, _state.value.address)
+
+    /** Says how an export went, in Data settings. */
+    fun exported(ok: Boolean) {
+        val n = _state.value.protocols.size
+        _state.update { it.copy(dataNote = if (ok) "Exported $n protocol${if (n == 1) "" else "s"}." else "Export failed. Try another folder.") }
+    }
+
+    /**
+     * Adds a backup's protocols to the list without losing any: one with the same phrase is
+     * updated, new ones are added while there is room. Notes are merged the same way.
+     */
+    fun restore(text: String) {
+        val b = store.readBackup(text)
+        if (b == null) {
+            _state.update { it.copy(dataNote = "That file isn't an Aelina backup.") }
+            return
+        }
+        var list = _state.value.protocols
+        var updated = 0
+        var added = 0
+        var full = 0
+        for (p in b.protocols) {
+            val i = list.indexOfFirst { Matcher.clean(it.phrase) == Matcher.clean(p.phrase) }
+            when {
+                i >= 0 -> { list = list.toMutableList().also { it[i] = p.copy(id = list[i].id) }; updated++ }
+                list.size < ProtocolStore.MAX -> { list = list + p; added++ }
+                else -> full++
+            }
+        }
+        setProtocols(list)
+        if (b.notes.isNotEmpty()) addNotes(b.notes)
+        if (b.address.isNotBlank() && b.address != _state.value.address) setAddress(b.address)
+        _state.update {
+            it.copy(
+                dataNote = buildString {
+                    append("Imported: $added new, $updated updated")
+                    if (full > 0) append(", $full skipped (the list holds ${ProtocolStore.MAX})")
+                    append(".")
+                },
+            )
+        }
+    }
+
+    fun clearDataNote() = _state.update { it.copy(dataNote = "") }
 
     fun setAddress(a: String) {
         store.address = a

@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val caelus: Assistant by viewModels()
@@ -40,6 +41,29 @@ class MainActivity : ComponentActivity() {
     }
 
     // The knowledge-core model is picked with the system file picker and copied into the app.
+    // Data settings → Export: the system's "save as" screen, then the backup is written there.
+    private val exportFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val text = caelus.backup()
+        lifecycleScope.launch {
+            val ok = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) } }.isSuccess
+            }
+            caelus.exported(ok)
+        }
+    }
+
+    // Data settings → Import: pick a backup file; its protocols are added to the list.
+    private val importFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val text = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull()
+            }
+            caelus.restore(text ?: "")
+        }
+    }
+
     private val pickModel = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) caelus.installBrain(uri)
     }
@@ -134,10 +158,12 @@ class MainActivity : ComponentActivity() {
                             onDeepThink = caelus::setDeepThink,
                             onBrainOn = caelus::setBrainOn,
                             data = DataActions(
-                                refresh = caelus::refreshStorage,
+                                refresh = { caelus.refreshStorage(); caelus.clearDataNote() },
                                 deleteMemory = caelus::deleteMemory, clearMemories = caelus::clearMemories,
                                 deleteExchange = caelus::deleteExchange, clearConversations = caelus::clearConversations,
                                 clearVoice = caelus::clearVoiceCache, removeModel = caelus::removeBrain,
+                                exportAll = { exportFile.launch("Aelina protocols ${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())}.json") },
+                                importAll = { importFile.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
                             ),
                         )
                     }

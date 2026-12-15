@@ -1,7 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
-  <a href="#rc-xxxi--integritas">RC XXXI</a> ·
+  <a href="#rc-xxxi--phineus">RC XXXI</a> ·
   <a href="#rc-xxx--velum">RC XXX</a> ·
   <a href="#rc-xxix--lux">RC XXIX</a> ·
   <a href="#rc-xxviii--purus">RC XXVIII</a> ·
@@ -38,7 +38,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
-| [RC XXXI](#rc-xxxi--integritas) | Integritas | 15 Dec 2026 | Start-up always completes, no double model in memory, review fixes |
+| [RC XXXI](#rc-xxxi--phineus) | Phineus | 15 Dec 2026 | Backup export and import; start-up always completes; no double model in memory |
 | [RC XXX](#rc-xxx--velum) | Velum | 15 Dec 2026 | "Systems are now fully operational" at start-up; hidden protocols |
 | [RC XXIX](#rc-xxix--lux) | Lux | 14 Dec 2026 | Light mode, hold-to-power-off, voice starts sooner, out-of-memory fix |
 | [RC XXVIII](#rc-xxviii--purus) | Purus | 14 Dec 2026 | Model settings in its own window, dead code removed, leaner build, framed README screenshots |
@@ -70,9 +70,12 @@
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
 
-## RC XXXI · Integritas
+## RC XXXI · Phineus
 
 *15 December 2026*
+
+**Added**
+- Backup: Protocols → SETTINGS → Data → Export saves all protocols (with their sound-alikes, categories and hidden setting), the knowledge notes and how Aelina addresses you to one file. Import loads a backup back: protocols with the same phrase are updated, new ones added while there is room, and nothing already on the device is lost. For a reinstall, a new panel, or sharing protocols with a colleague.
 
 **Fixed**
 - Start-up could stay unfinished for good: tapping the core during the greeting cut it short, and the "fully operational" step waited for a greeting that never ended. The step is now timed on its own, so the start-up bar always completes and the corner readouts appear.

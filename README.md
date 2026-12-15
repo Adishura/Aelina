@@ -84,6 +84,7 @@ She greets you by the time of day, understands made-up names through sound-alike
 | Knowledge core | Offline language model (Gemma 4 E2B recommended), loaded from a file once, switchable on and off | Ask → LOAD MODEL FILE (see Knowledge core setup) |
 | Noise gate | Ignores speech quieter than a level you choose, so classroom chatter isn't taken as a command or question. VOICE and ROOM meters under the core show where your voice and the room sit against the gate | Protocols → SETTINGS → Noise gate: Off · Low · Medium · High |
 | FAST · SMART | Two model slots: FAST (a small model such as Gemma 3 1B, quicker) and SMART (Gemma 4 E2B, better answers, deep think). Both stay loaded when the device has memory to spare after the first, so switching is instant; otherwise switching loads the other. Each answer shows its time to first words, e.g. "3.1 s · SMART · GPU" | Ask → FAST or SMART; slots in Model settings |
+| Backup | Export protocols, knowledge notes and address to one file; Import adds them back (same phrase updated, nothing lost). For a reinstall, a new panel or a colleague | Protocols → SETTINGS → Data → Export · Import |
 | Light and dark mode | Warm ink on paper for bright classrooms, or the gold-on-black HUD. Remembered across restarts | Hold the moon (or sun) at the top right |
 | Deep think | The knowledge core reasons before answering: more careful, a few seconds slower. Aelina says "One moment" at once; the DEPTH slider sets how long she may reason (128 tokens, quicker, to 256, more careful) | Ask → DEEP THINK ON, then DEPTH |
 | Remove or clear | Remove one protocol or clear them all. Each can be deleted for good or saved to the knowledge core, where Aelina still uses it to answer questions | Tap a protocol → Delete, or Protocols → SETTINGS → Clear all protocols |
@@ -250,14 +251,14 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 
 ## Releases
 
-Latest: **[RC XXXI · Integritas](CHANGELOG.md#rc-xxxi--integritas)**, 15 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
+Latest: **[RC XXXI · Phineus](CHANGELOG.md#rc-xxxi--phineus)**, 15 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
 
 <details>
 <summary><b>All releases</b></summary>
 
 | Release | Title | Date |
 |:--|:--|:--|
-| [RC XXXI](CHANGELOG.md#rc-xxxi--integritas) | Integritas | 15 Dec 2026 |
+| [RC XXXI](CHANGELOG.md#rc-xxxi--phineus) | Phineus | 15 Dec 2026 |
 | [RC XXX](CHANGELOG.md#rc-xxx--velum) | Velum | 15 Dec 2026 |
 | [RC XXIX](CHANGELOG.md#rc-xxix--lux) | Lux | 14 Dec 2026 |
 | [RC XXVIII](CHANGELOG.md#rc-xxviii--purus) | Purus | 14 Dec 2026 |

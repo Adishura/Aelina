@@ -482,6 +482,9 @@ data class DataActions(
     val clearConversations: () -> Unit = {},
     val clearVoice: () -> Unit = {},
     val removeModel: () -> Unit = {},
+    /** Save protocols, notes and address to a file; load them back (merged, nothing lost). */
+    val exportAll: () -> Unit = {},
+    val importAll: () -> Unit = {},
 )
 
 private fun mb(bytes: Long) = if (bytes < 1_000_000) "%.0f KB".format(bytes / 1000.0) else "%.1f MB".format(bytes / 1_000_000.0)
@@ -548,6 +551,20 @@ internal fun DataDialog(state: CaelusState, data: DataActions, onNotes: () -> Un
 
                 Section("PROTOCOLS")
                 Head("Protocols", "${state.protocols.size} of ${ProtocolStore.MAX}", false, onClearProtocols.takeIf { state.protocols.isNotEmpty() })
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Backup", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Protocols, knowledge notes and how Aelina addresses you, in one file. Import adds to your list; nothing is lost.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Row {
+                    TextButton(onClick = data.exportAll, enabled = state.protocols.isNotEmpty() || state.notes.isNotEmpty()) { Text("Export") }
+                    TextButton(onClick = data.importAll) { Text("Import") }
+                }
+                if (state.dataNote.isNotBlank()) Text(state.dataNote, style = MaterialTheme.typography.bodySmall, color = Gold)
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Done") } },

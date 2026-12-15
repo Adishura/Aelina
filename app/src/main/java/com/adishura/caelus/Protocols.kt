@@ -48,6 +48,29 @@ class ProtocolStore(context: Context) {
         @android.annotation.SuppressLint("ApplySharedPref")
         set(v) { prefs.edit().putString(NOTES_KEY, toJson(v)).commit() }
 
+    /** A backup file: protocols, knowledge notes and how Aelina addresses you. */
+    data class Backup(val protocols: List<Protocol>, val notes: List<Protocol>, val address: String)
+
+    /** Everything worth keeping, as one JSON file (Data settings → Export). */
+    fun backupJson(protocols: List<Protocol>, notes: List<Protocol>, address: String): String =
+        JSONObject()
+            .put("app", "Aelina").put("format", BACKUP_FORMAT).put("exported", System.currentTimeMillis())
+            .put("address", address)
+            .put("protocols", JSONArray(toJson(protocols)))
+            .put("notes", JSONArray(toJson(notes)))
+            .toString(2)
+
+    /** Reads a file made by [backupJson]; null if it isn't one. */
+    fun readBackup(text: String): Backup? = runCatching {
+        val o = JSONObject(text)
+        if (o.optString("app") != "Aelina") return null
+        Backup(
+            protocols = parse(o.getJSONArray("protocols").toString()).orEmpty(),
+            notes = o.optJSONArray("notes")?.let { parse(it.toString()) }.orEmpty(),
+            address = o.optString("address"),
+        )
+    }.getOrNull()
+
     private fun parse(raw: String): List<Protocol>? = runCatching {
         val arr = JSONArray(raw)
         (0 until arr.length()).map { i ->
@@ -173,6 +196,8 @@ class ProtocolStore(context: Context) {
         }
 
     companion object {
+        /** Backup file format version, for future changes. */
+        const val BACKUP_FORMAT = 1
         const val MAX = 50
         const val MAX_SPOKEN = 6
         // A fresh list: nothing from earlier versions is carried over.
