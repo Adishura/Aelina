@@ -101,6 +101,10 @@ class Brain(private val context: Context, dirName: String = "brain") {
     fun load(gpu: Boolean = true) {
         if (engine != null) return
         check(installed) { "No model installed." }
+        // Any model still being closed (this one or the other slot's) is gone first, so two never
+        // sit in memory together: on a phone that is enough to run out.
+        val pending = synchronized(closing) { closing.toList().also { closing.clear() } }
+        pending.forEach { runCatching { it.join(CLOSE_WAIT_MS) } }
         gpuError = ""
         if (gpu) {
             val r = runCatching { start(Backend.GPU()) }
@@ -210,12 +214,14 @@ class Brain(private val context: Context, dirName: String = "brain") {
         backend = ""
         if (old == null && e == null) return
         // Close off the caller's thread, after any running answer has had time to stop.
-        Thread {
+        val closer = Thread {
             if (wasBusy) runCatching { old?.cancelProcess() }
             Thread.sleep(SETTLE_MS)
             runCatching { old?.close() }
             runCatching { e?.close() }
-        }.start()
+        }
+        synchronized(closing) { closing += closer }
+        closer.start()
     }
 
     fun delete() {
@@ -247,6 +253,11 @@ class Brain(private val context: Context, dirName: String = "brain") {
         /** Questions in one conversation before it starts afresh. */
         const val MAX_TURNS = 4
         /** Deep think depth range: most tokens of reasoning before an answer (set on the Ask screen). */
+        /** Models being closed in the background, shared by both slots. */
+        private val closing = mutableListOf<Thread>()
+        /** Longest wait for a closing model before loading the next anyway. */
+        private const val CLOSE_WAIT_MS = 10_000L
+
         const val MIN_THINK = 128
         const val MAX_THINK = 256
         const val THINK_STEP = 32

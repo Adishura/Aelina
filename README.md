@@ -250,13 +250,14 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 
 ## Releases
 
-Latest: **[RC XXX · Velum](CHANGELOG.md#rc-xxx--velum)**, 15 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
+Latest: **[RC XXXI · Integritas](CHANGELOG.md#rc-xxxi--integritas)**, 15 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
 
 <details>
 <summary><b>All releases</b></summary>
 
 | Release | Title | Date |
 |:--|:--|:--|
+| [RC XXXI](CHANGELOG.md#rc-xxxi--integritas) | Integritas | 15 Dec 2026 |
 | [RC XXX](CHANGELOG.md#rc-xxx--velum) | Velum | 15 Dec 2026 |
 | [RC XXIX](CHANGELOG.md#rc-xxix--lux) | Lux | 14 Dec 2026 |
 | [RC XXVIII](CHANGELOG.md#rc-xxviii--purus) | Purus | 14 Dec 2026 |

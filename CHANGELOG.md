@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xxxi--integritas">RC XXXI</a> ·
   <a href="#rc-xxx--velum">RC XXX</a> ·
   <a href="#rc-xxix--lux">RC XXIX</a> ·
   <a href="#rc-xxviii--purus">RC XXVIII</a> ·
@@ -37,6 +38,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| [RC XXXI](#rc-xxxi--integritas) | Integritas | 15 Dec 2026 | Start-up always completes, no double model in memory, review fixes |
 | [RC XXX](#rc-xxx--velum) | Velum | 15 Dec 2026 | "Systems are now fully operational" at start-up; hidden protocols |
 | [RC XXIX](#rc-xxix--lux) | Lux | 14 Dec 2026 | Light mode, hold-to-power-off, voice starts sooner, out-of-memory fix |
 | [RC XXVIII](#rc-xxviii--purus) | Purus | 14 Dec 2026 | Model settings in its own window, dead code removed, leaner build, framed README screenshots |
@@ -67,6 +69,19 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XXXI · Integritas
+
+*15 December 2026*
+
+**Fixed**
+- Start-up could stay unfinished for good: tapping the core during the greeting cut it short, and the "fully operational" step waited for a greeting that never ended. The step is now timed on its own, so the start-up bar always completes and the corner readouts appear.
+- Switching models, or the GPU on or off, could start the new model before the old one had finished closing, briefly holding both in memory (enough to run a phone out of memory with SMART). A model now loads only after any closing one is gone.
+- A model loaded in the background but skipped for lack of memory could briefly show as ONLINE. Only a loaded model shows ONLINE now.
+- Aelina's own description of the screen said "five icons"; there are six (four screens, then the theme and power buttons), and Ask now mentions FAST, SMART and Model settings.
+
+**Build**
+- The Kotlin compiler no longer writes run-time null checks that R8 had to strip again, and R8 full mode is set explicitly.
 
 ## RC XXX · Velum
 

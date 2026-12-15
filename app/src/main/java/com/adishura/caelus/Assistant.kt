@@ -363,17 +363,17 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         val voiceSettled = speech.ready || voiceFailed
         if (greeted || model == null || !voiceSettled) return
         greeted = true
-        val began = android.os.SystemClock.elapsedRealtime()
-        say(greeting()) {
-            idle()
-            // The fifth and last start-up step: about five seconds after the greeting began, unless
-            // the operator is already using Aelina, in which case it is skipped rather than interrupting.
-            viewModelScope.launch {
-                delay((OPERATIONAL_AFTER_MS - (android.os.SystemClock.elapsedRealtime() - began)).coerceAtLeast(800))
-                val free = _state.value.mode == Mode.Idle && !_state.value.conversation
-                _state.update { it.copy(operational = true) }
-                if (free) say(OPERATIONAL.format(you))
-            }
+        say(greeting())
+        // The fifth and last start-up step, about five seconds after the greeting began. Timed on its
+        // own rather than after the greeting, because a greeting cut short by a tap never "finishes":
+        // start-up must still complete. If the operator is already using Aelina, the line is skipped.
+        viewModelScope.launch {
+            delay(OPERATIONAL_AFTER_MS)
+            var waited = 0L
+            while (_state.value.mode == Mode.Speaking && waited < GREETING_MAX_MS) { delay(200); waited += 200 }
+            val free = _state.value.mode == Mode.Idle && !_state.value.conversation
+            _state.update { it.copy(operational = true) }
+            if (free) say(OPERATIONAL.format(you))
         }
     }
 
@@ -758,7 +758,8 @@ class Assistant(app: Application) : AndroidViewModel(app) {
                 refreshSlots()
                 _state.update { it.copy(gpuNote = store.gpuNote) }
                 if (b !== brain) return@withContext
-                r.onSuccess { _state.update { it.copy(knowledge = Knowledge.Online, knowledgeNote = "", brainBackend = b.backend) } }
+                // A background load skipped for lack of memory also "succeeds": only a loaded model is online.
+                r.onSuccess { _state.update { it.copy(knowledge = if (b.ready) Knowledge.Online else restingKnowledge(), knowledgeNote = "", brainBackend = b.backend) } }
                 r.onFailure { e -> _state.update { it.copy(knowledge = Knowledge.Fault, knowledgeNote = e.message ?: e.javaClass.simpleName) } }
             }
         }
@@ -1108,6 +1109,8 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         const val OPERATIONAL = "Systems are now fully operational, %s."
         /** "Fully operational" comes this long after the greeting begins. */
         const val OPERATIONAL_AFTER_MS = 5000L
+        /** Longest wait for a slow greeting to end before start-up completes anyway. */
+        const val GREETING_MAX_MS = 8000L
         /** Memory left free after loading a second model: room for hearing, voice and Android. */
         const val SPARE_MEMORY = 1536L * 1024 * 1024
         const val NO_INPUT = "No input detected, %s."

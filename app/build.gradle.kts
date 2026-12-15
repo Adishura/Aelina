@@ -13,8 +13,8 @@ android {
         applicationId = "com.adishura.caelus"
         minSdk = 26
         targetSdk = 35
-        versionCode = 31
-        versionName = "RC XXX"
+        versionCode = 32
+        versionName = "RC XXXI"
         // 64-bit ARM only: the knowledge core (LiteRT-LM) needs it, and the panel has it.
         // Leaving out 32-bit ARM and x86 keeps the APK small.
         ndk { abiFilters += listOf("arm64-v8a") }
@@ -79,7 +79,14 @@ android {
     }
 }
 
-kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        // No run-time null checks on parameters, calls and receivers: Kotlin already guarantees them
+        // inside the app, and R8 would only have to strip them again (see proguard-rules.pro).
+        freeCompilerArgs.addAll("-Xno-param-assertions", "-Xno-call-assertions", "-Xno-receiver-assertions")
+    }
+}
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")

@@ -52,8 +52,8 @@ object AppGuide {
     private val CUES = Regex("""\b(options?|buttons?|icons?|tabs?|screens?|menus?|symbols?|settings?|deep think|interface|this app|your app)\b""")
 
     val FACTS = listOf(
-        "Your screen has five icons along the top, left to right. First, Core (a ring with a dot): the main screen with your reactor rings; tap the core to listen once, hold it to switch conversation mode on or off.",
-        "Second, Speak (a dot with sound waves): type any text and you say it aloud. Third, Ask (a question mark): ask the knowledge core questions and install or manage its offline model.",
+        "Your screen has six icons along the top, left to right: four screens, then two buttons. First, Core (a ring with a dot): the main screen with your reactor rings; tap the core to listen once, hold it to switch conversation mode on or off.",
+        "Second, Speak (a dot with sound waves): type any text and you say it aloud. Third, Ask (a question mark): ask the knowledge core questions, switch between the FAST and SMART models, and manage them in Model settings.",
         "Fourth, Protocols (three lines): the operator's voice commands, each with a reply, a link to open, or both, with search, categories and the Settings button.",
         "After a thin divider come two small buttons that work only when held: a moon or sun (hold it to switch between dark and light mode) and a power button (hold it to close Aelina safely).",
         "Deep think is on the Ask screen, with the SMART model: you think a question through before answering, slower but more careful. It is also in Settings.",
