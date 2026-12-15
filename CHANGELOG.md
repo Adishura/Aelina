@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xxxii--claritas">RC XXXII</a> ·
   <a href="#rc-xxxi--phineus">RC XXXI</a> ·
   <a href="#rc-xxx--velum">RC XXX</a> ·
   <a href="#rc-xxix--lux">RC XXIX</a> ·
@@ -38,6 +39,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| [RC XXXII](#rc-xxxii--claritas) | Claritas | 15 Dec 2026 | Higher-contrast light mode |
 | [RC XXXI](#rc-xxxi--phineus) | Phineus | 15 Dec 2026 | Backup export and import; start-up always completes; no double model in memory |
 | [RC XXX](#rc-xxx--velum) | Velum | 15 Dec 2026 | "Systems are now fully operational" at start-up; hidden protocols |
 | [RC XXIX](#rc-xxix--lux) | Lux | 14 Dec 2026 | Light mode, hold-to-power-off, voice starts sooner, out-of-memory fix |
@@ -69,6 +71,14 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XXXII · Claritas
+
+*15 December 2026*
+
+**Changed**
+- Light mode is easier to read: secondary text (labels, hints, the start-up steps, status lines) is darker, the gold and red accents are deeper, and the thin lines are a little stronger.
+- In light mode the large text (the caption under the core, answers on the Ask screen, the compose and question boxes) is set in regular weight instead of light, so it stays crisp on the paper background. Dark mode is unchanged.
 
 ## RC XXXI · Phineus
 

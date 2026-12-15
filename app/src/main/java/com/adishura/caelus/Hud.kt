@@ -125,8 +125,10 @@ private val DARK = Tones(
 
 // Light mode: the same hues as ink on warm paper, dark enough to read in a bright classroom.
 private val LIGHT = Tones(
-    gold = Color(0xFFA8650C), orange = Color(0xFFC8561A), ember = Color(0xFFC0392B), pale = Color(0xFF2A1F16),
-    dim = Color(0xFF9A8468), muted = Color(0xFF6B5A47), line = Color(0xFFDCCBB2), night = Color(0xFFF7F1E6),
+    // Secondary text is darker than a straight inversion of the dark palette: on paper, faint brown
+    // reads poorly in a bright room (dim is about 5:1 against the paper, muted about 8:1).
+    gold = Color(0xFF9A5A06), orange = Color(0xFFB84C14), ember = Color(0xFFB3301F), pale = Color(0xFF21170F),
+    dim = Color(0xFF75634F), muted = Color(0xFF4E4033), line = Color(0xFFCDBA9A), night = Color(0xFFF7F1E6),
     reactor = Color(0xFF1A7FAE),
     iceGold = Color(0xFF1A7FAE), iceOrange = Color(0xFF2B8FC4), iceEmber = Color(0xFF1F6FA8), icePale = Color(0xFF0E3550),
     glowA = Color(0xFFFFF8EC), glowB = Color(0xFFF7EFE2), iceA = Color(0xFFEEF7FC), iceB = Color(0xFFE6F0F6), iceNight = Color(0xFFE1ECF3),
@@ -140,6 +142,11 @@ val Orange: Color get() = tones.orange
 val Ember: Color get() = tones.ember
 val Pale: Color get() = tones.pale
 val Dim: Color get() = tones.dim
+/**
+ * Large reading text: thin on the dark HUD, regular on paper, where thin strokes wash out.
+ */
+val Reading: FontWeight get() = if (Palette.light) FontWeight.Normal else FontWeight.Light
+
 /** Soft grey-beige for secondary text and inactive states. */
 val Muted: Color get() = tones.muted
 val Line: Color get() = tones.line
@@ -520,7 +527,7 @@ fun Transcript(state: CaelusState) {
             Text(
                 t, color = color,
                 fontSize = if (t.length > 90) 17.sp else 20.sp, lineHeight = if (t.length > 90) 24.sp else 28.sp,
-                fontWeight = FontWeight.Light, textAlign = TextAlign.Center,
+                fontWeight = Reading, textAlign = TextAlign.Center,
                 maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 1000.dp),
             )
         }

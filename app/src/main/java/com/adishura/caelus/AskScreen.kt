@@ -70,7 +70,7 @@ fun AskScreen(
             value = text,
             onValueChange = { text = it.take(400) },
             placeholder = { Text(if (online) "Why do insects have six legs?" else "Install the knowledge core to ask questions →", color = Dim) },
-            textStyle = MaterialTheme.typography.titleLarge.copy(color = Pale, fontWeight = FontWeight.Light),
+            textStyle = MaterialTheme.typography.titleLarge.copy(color = Pale, fontWeight = Reading),
             minLines = 2, maxLines = 4,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -107,7 +107,7 @@ fun AskScreen(
                 Spacer(Modifier.height(14.dp))
                 Text(
                     state.answer.ifBlank { "Analysing…" },
-                    color = Pale, fontSize = if (fill) 22.sp else 19.sp, fontWeight = FontWeight.Light, lineHeight = if (fill) 32.sp else 28.sp,
+                    color = Pale, fontSize = if (fill) 22.sp else 19.sp, fontWeight = Reading, lineHeight = if (fill) 32.sp else 28.sp,
                 )
                 // One quiet line: how long the first words took, on which model and processor.
                 if (state.answerSecs > 0f) {

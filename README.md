@@ -251,13 +251,14 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 
 ## Releases
 
-Latest: **[RC XXXI · Phineus](CHANGELOG.md#rc-xxxi--phineus)**, 15 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
+Latest: **[RC XXXII · Claritas](CHANGELOG.md#rc-xxxii--claritas)**, 15 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
 
 <details>
 <summary><b>All releases</b></summary>
 
 | Release | Title | Date |
 |:--|:--|:--|
+| [RC XXXII](CHANGELOG.md#rc-xxxii--claritas) | Claritas | 15 Dec 2026 |
 | [RC XXXI](CHANGELOG.md#rc-xxxi--phineus) | Phineus | 15 Dec 2026 |
 | [RC XXX](CHANGELOG.md#rc-xxx--velum) | Velum | 15 Dec 2026 |
 | [RC XXIX](CHANGELOG.md#rc-xxix--lux) | Lux | 14 Dec 2026 |

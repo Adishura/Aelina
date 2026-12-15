@@ -76,7 +76,7 @@ fun SpeakScreen(state: CaelusState, wide: Boolean, onSpeak: (String) -> Unit, on
             value = text,
             onValueChange = { text = it.take(600) },
             placeholder = { Text("Type what Aelina should say…", color = Dim) },
-            textStyle = MaterialTheme.typography.titleLarge.copy(color = Pale, fontWeight = FontWeight.Light),
+            textStyle = MaterialTheme.typography.titleLarge.copy(color = Pale, fontWeight = Reading),
             minLines = 4, maxLines = 8,
             modifier = Modifier.fillMaxWidth(),
         )
