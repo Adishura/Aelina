@@ -1,0 +1,14 @@
+[
+  {
+    "say": "Engage Sunshine",
+    "open": "https://leonidas-adi.github.io/Phyto-Helios/",
+    "reply": "Engaging Sunshine, {you}."
+  },
+  {
+    "say": "Engage Photosynthesis",
+    "open": "https://example.org/photosynthesis",
+    "reply": "Opening photosynthesis.",
+    "category": "Botany",
+    "hidden": true
+  }
+]

@@ -27,6 +27,15 @@ object Matcher {
         return words.isNotEmpty() && words.joinToString(" ") in QUESTION
     }
 
+    /** Saying one of these fetches the cloud protocols again from GitHub. */
+    val SYNC = listOf("sync protocols", "update protocols", "refresh protocols")
+
+    /** True when [heard] is just a sync command, e.g. "Aelina, update protocols". */
+    fun isSync(heard: String): Boolean {
+        val words = clean(heard).split(' ').filter { it.isNotBlank() && it !in SKIP && it != "unk" }
+        return words.isNotEmpty() && words.joinToString(" ") in SYNC
+    }
+
     /** How the speech model hears "Aelina" (tested with synthesised voices): mostly "elena". */
     val NAME_HEARD = listOf("elena", "alien", "ariana", "irina")
 
@@ -140,7 +149,7 @@ object Matcher {
 
     /** Everything the recognizer may hear: each phrase on its own and after each verb. */
     fun grammar(protocols: List<Protocol>): List<String> {
-        val phrases = (protocols.flatMap { it.allPhrases() } + QUESTION).map(::clean).filter { it.isNotBlank() }.distinct()
+        val phrases = (protocols.flatMap { it.allPhrases() } + QUESTION + SYNC).map(::clean).filter { it.isNotBlank() }.distinct()
         val withVerb = VERBS.flatMap { v -> phrases.map { "$v $it" } }
         val withName = NAME_HEARD.flatMap { n -> (phrases + withVerb).map { "$n $it" } }
         return phrases + withVerb + withName + "[unk]"

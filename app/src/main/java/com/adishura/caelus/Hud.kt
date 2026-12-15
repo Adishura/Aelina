@@ -693,6 +693,7 @@ private fun BootReadout(state: CaelusState) {
         "LOADING HEARING MODEL" to hearing,
         "LOADING VOICE CORE" to voice,
         "IMPORTING PREFERENCES  ·  %02d PROTOCOLS".format(state.protocols.size) to (hearing && voice),
+        "SYNCING CLOUD PROTOCOLS" to (hearing && voice && state.cloudDone),
         "SYSTEMS FULLY OPERATIONAL" to state.operational,
     )
     val done = steps.count { it.second }

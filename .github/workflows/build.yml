@@ -4,7 +4,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, experimental]
     tags: ["RC-*"]
   # Actions → Build → Run workflow. Type a release such as RC-XXII to sign and publish it;
   # leave it empty for an ordinary build.
@@ -87,9 +87,11 @@ jobs:
       - name: Update "Latest build" draft
         if: ${{ !startsWith(github.ref, 'refs/tags/') && inputs.release == '' }}
         run: |
-          gh release delete latest-build --yes -R "$GITHUB_REPOSITORY" 2>/dev/null || true
-          gh release create latest-build out/* -R "$GITHUB_REPOSITORY" --draft \
-            --target "$GITHUB_SHA" --title "Latest build" \
+          # The experimental branch keeps its own draft, so main's "Latest build" is untouched.
+          if [ "$GITHUB_REF_NAME" = "main" ]; then TAG=latest-build; NAME="Latest build"; else TAG="$GITHUB_REF_NAME-build"; NAME="Latest build ($GITHUB_REF_NAME)"; fi
+          gh release delete "$TAG" --yes -R "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh release create "$TAG" out/* -R "$GITHUB_REPOSITORY" --draft \
+            --target "$GITHUB_SHA" --title "$NAME" \
             --notes "Built from ${GITHUB_SHA::7}. Private draft, replaced on every push."
 
       # RC-* tag: attach the APK and checksums to that release (created if missing).
