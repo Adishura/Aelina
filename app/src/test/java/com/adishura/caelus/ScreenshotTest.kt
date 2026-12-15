@@ -38,7 +38,7 @@ class ScreenshotTest {
     @org.junit.Before fun dark() { Palette.light = false }
 
     private val cmds = listOf(
-        Protocol(phrase = "What do you say", reply = "I have indeed been uploaded, {you}. We are online and ready."),
+        Protocol(phrase = "What do you say", reply = "I have indeed been uploaded, {you}. We are online and ready.", hidden = true),
         Protocol(id = "zeus", phrase = "Zeus Cyclonix", link = "https://example.org/zeus", category = "Physics"),
         Protocol(id = "helios", phrase = "Phyto Helios", link = "https://example.org/helios", category = "Botany"),
         Protocol(phrase = "Oekos Matrix", category = "Ecology"),
