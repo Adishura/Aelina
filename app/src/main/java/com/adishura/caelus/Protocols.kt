@@ -23,6 +23,8 @@ data class Protocol(
     val pronounce: String = "",
     /** Group shown as a filter on the Protocols screen, e.g. "Botany". Blank: General. */
     val category: String = "",
+    /** Kept and still answers when said, but not shown on the Core screen. */
+    val hidden: Boolean = false,
 ) {
     fun allPhrases(): List<String> = (listOf(phrase) + sayings).filter { it.isNotBlank() }
     val hasReply get() = reply.isNotBlank()
@@ -59,6 +61,7 @@ class ProtocolStore(context: Context) {
                 sayings = (0 until s.length()).map { s.getString(it) },
                 pronounce = o.optString("pronounce"),
                 category = o.optString("category"),
+                hidden = o.optBoolean("hidden", false),
             )
         }
     }.getOrNull()
@@ -76,7 +79,7 @@ class ProtocolStore(context: Context) {
                 JSONObject()
                     .put("id", p.id).put("phrase", p.phrase).put("reply", p.reply).put("link", p.link)
                     .put("sayings", JSONArray(p.sayings)).put("pronounce", p.pronounce)
-                    .put("category", p.category),
+                    .put("category", p.category).put("hidden", p.hidden),
             )
         }
         return arr.toString()

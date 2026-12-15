@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xxx--velum">RC XXX</a> ·
   <a href="#rc-xxix--lux">RC XXIX</a> ·
   <a href="#rc-xxviii--purus">RC XXVIII</a> ·
   <a href="#rc-xxvii--bina">RC XXVII</a> ·
@@ -36,6 +37,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| [RC XXX](#rc-xxx--velum) | Velum | 15 Dec 2026 | Hidden protocols: kept and still answer, not shown on the Core screen |
 | [RC XXIX](#rc-xxix--lux) | Lux | 14 Dec 2026 | Light mode, hold-to-power-off, voice starts sooner, out-of-memory fix |
 | [RC XXVIII](#rc-xxviii--purus) | Purus | 14 Dec 2026 | Model settings in its own window, dead code removed, leaner build, framed README screenshots |
 | [RC XXVII](#rc-xxvii--bina) | Bina | 14 Dec 2026 | FAST and SMART model slots, answer time, GPU switch and reason |
@@ -65,6 +67,13 @@
 | RC III | Timbre | 12 Dec 2026 | Film-style AI voice, "KAY-lus" |
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
+
+## RC XXX · Velum
+
+*15 December 2026*
+
+**Added**
+- Hidden protocols: in the protocol editor, switch off "Show on Core screen". The protocol leaves the Core screen (the protocol chips and the side list) but is kept, and still answers when you say it. On the Protocols screen it stays listed, dimmed and tagged HIDE, so it can be shown again.
 
 ## RC XXIX · Lux
 

@@ -247,7 +247,8 @@ fun HudScreen(state: CaelusState, wide: Boolean, onListen: () -> Unit, onRun: (P
                         )
                     },
             ) {
-                items(state.protocols, key = { it.id }) { c -> Chip(c) { onRun(c) } }
+                // Hidden protocols still answer when said; they just aren't offered here.
+                items(state.protocols.filterNot { it.hidden }, key = { it.id }) { c -> Chip(c) { onRun(c) } }
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -439,7 +440,7 @@ private fun ProtocolsPanel(state: CaelusState, onRun: (Protocol) -> Unit, modifi
         PanelTitle("PROTOCOLS  %02d/%02d".format(state.protocols.size, ProtocolStore.MAX))
         Spacer(Modifier.height(14.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(state.protocols, key = { it.id }) { c ->
+            items(state.protocols.filterNot { it.hidden }, key = { it.id }) { c ->
                 val live = c.hasLink || c.hasReply
                 Row(
                     Modifier.fillMaxWidth().clickable { onRun(c) }.padding(vertical = 10.dp),

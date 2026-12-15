@@ -106,6 +106,7 @@ She greets you by the time of day, understands made-up names through sound-alike
 | LISTEN · CONVERSE · STOP (Stacy) | Same as tapping the core · holding the core · the gauntlet's stop key |
 | RUN | Runs a protocol without speaking it |
 | Hear reply · Test | Preview a protocol while editing it |
+| Show on Core screen (protocol editor) | Off: the protocol is hidden from the Core screen but still answers when said |
 | Hold the moon · sun | Switches to light · dark mode (a tap only says so) |
 | Hold the power button | Stops everything and closes Aelina safely (a tap only says so) |
 | Back | Returns to the Core screen |
@@ -249,13 +250,14 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 
 ## Releases
 
-Latest: **[RC XXIX · Lux](CHANGELOG.md#rc-xxix--lux)**, 14 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
+Latest: **[RC XXX · Velum](CHANGELOG.md#rc-xxx--velum)**, 15 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
 
 <details>
 <summary><b>All releases</b></summary>
 
 | Release | Title | Date |
 |:--|:--|:--|
+| [RC XXX](CHANGELOG.md#rc-xxx--velum) | Velum | 15 Dec 2026 |
 | [RC XXIX](CHANGELOG.md#rc-xxix--lux) | Lux | 14 Dec 2026 |
 | [RC XXVIII](CHANGELOG.md#rc-xxviii--purus) | Purus | 14 Dec 2026 |
 | [RC XXVII](CHANGELOG.md#rc-xxvii--bina) | Bina | 14 Dec 2026 |
