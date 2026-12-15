@@ -10,9 +10,9 @@ Experimental branch. Protocols kept in a `protocols.json` file on GitHub, edited
 
 ## Setup
 
-1. Create a public repo, `Leonidas-Adi/Aelina-Protocols`.
-2. Add `protocols.json` to its `main` branch. Start from [protocols.json](protocols.json).
-3. On the panel: Protocols, Settings, Cloud protocols. The repo is filled in already; change it to use another.
+The file lives on the `protocols` branch of this repo: [protocols.json](https://github.com/Leonidas-Adi/Aelina/blob/protocols/protocols.json). Edit it there from a phone; that branch never starts an app build.
+
+Aelina uses it by default. To use another file, enter it in Protocols, Settings, Cloud protocols: `owner/repo` (its `protocols.json` on `main`), a GitHub repo link, or a direct link to any JSON file. The repo must be public.
 
 ## File format
 

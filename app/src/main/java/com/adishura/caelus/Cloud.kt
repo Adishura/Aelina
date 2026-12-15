@@ -18,7 +18,7 @@ import java.net.URL
  * ways the phrase is heard), "pronounce". "phrase" and "link" work as names for "say" and "open".
  */
 object Cloud {
-    const val DEFAULT_REPO = "Leonidas-Adi/Aelina-Protocols"
+    const val DEFAULT_REPO = "https://raw.githubusercontent.com/Leonidas-Adi/Aelina/protocols/protocols.json"
     const val FILE = "protocols.json"
     /** More than this many entries are ignored. */
     const val MAX = 100
