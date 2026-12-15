@@ -71,7 +71,7 @@ object Cloud {
 
     /** Reads the file's text: a list of entries, or an object holding one under "protocols". Null if invalid. */
     fun parse(text: String): List<Protocol>? = runCatching {
-        val t = text.trim().removePrefix("﻿")
+        val t = text.trim().trimStart(Char(0xFEFF))
         val arr = if (t.startsWith("{")) JSONObject(t).getJSONArray("protocols") else JSONArray(t)
         val seen = HashSet<String>()
         (0 until arr.length()).mapNotNull { i ->
