@@ -521,38 +521,6 @@ internal fun Core(mode: Mode, taps: Int, modifier: Modifier, readouts: List<Pair
 
 private fun now(): String = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.UK).format(java.util.Date())
 
-private fun DrawScope.arcs(c: Offset, radius: Float, color: Color, width: Float, angle: Float, segs: List<Pair<Float, Float>>) {
-    rotate(angle, c) {
-        segs.forEach { (start, sweep) ->
-            drawArc(color, start, sweep, false, Offset(c.x - radius, c.y - radius), Size(radius * 2, radius * 2), style = Stroke(width, cap = StrokeCap.Butt))
-        }
-    }
-}
-
-private fun DrawScope.ticks(c: Offset, radius: Float, count: Int, color: Color, angle: Float, every: Int) {
-    for (i in 0 until count) {
-        val a = Math.toRadians(i * 360.0 / count + angle)
-        val long = i % every == 0
-        val inner = radius * if (long) 0.94f else 0.975f
-        drawLine(
-            color,
-            Offset(c.x + inner * cos(a).toFloat(), c.y + inner * sin(a).toFloat()),
-            Offset(c.x + radius * cos(a).toFloat(), c.y + radius * sin(a).toFloat()),
-            if (long) 2f else 1f,
-        )
-    }
-}
-
-/** Evenly spaced short blocks around a circle, like the segments of a lit ring. */
-private fun DrawScope.segments(c: Offset, radius: Float, color: Color, count: Int, angle: Float, width: Float) {
-    val sweep = 360f / count
-    rotate(angle, c) {
-        for (i in 0 until count) {
-            drawArc(color.copy(alpha = 0.85f), i * sweep + 4f, sweep - 8f, false, Offset(c.x - radius, c.y - radius), Size(radius * 2, radius * 2), style = Stroke(width))
-        }
-    }
-}
-
 fun knowledgeLabel(k: Knowledge) = when (k) {
     Knowledge.Missing -> "NOT INSTALLED"
     Knowledge.Off -> "OFF"
