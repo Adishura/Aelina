@@ -1,6 +1,5 @@
-package com.adishura.caelus
+package com.adishura.voice
 
-import com.adishura.design.*
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer

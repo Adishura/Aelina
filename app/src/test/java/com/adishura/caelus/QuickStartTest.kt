@@ -1,6 +1,7 @@
 package com.adishura.caelus
 
 import com.adishura.design.*
+import com.adishura.voice.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

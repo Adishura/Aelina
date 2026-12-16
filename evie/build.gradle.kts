@@ -17,6 +17,8 @@ android {
         versionCode = 34
         versionName = "RC XXXIII"
         resourceConfigurations += listOf("en")
+        // The voice engine ships for 64-bit ARM only, like Aelina.
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     signingConfigs {
@@ -42,6 +44,7 @@ android {
     }
 
     packaging {
+        jniLibs { useLegacyPackaging = true }
         // Build metadata that nothing reads at run time.
         resources.excludes += listOf(
             "/META-INF/{AL2.0,LGPL2.1}", "/META-INF/*.version", "/META-INF/*.kotlin_module",
@@ -62,6 +65,9 @@ android {
     buildFeatures { compose = true }
     // Shared with Aelina: the design and the Wi-Fi link to the panel.
     sourceSets["main"].java.srcDir("../shared/src")
+    // Jenny's voice model and the sherpa-onnx engine (downloaded by tools/fetch_models.sh).
+    sourceSets["main"].assets.srcDir("../shared/assets")
+    sourceSets["main"].jniLibs.srcDir("../shared/jniLibs")
 
     testOptions {
         unitTests.isIncludeAndroidResources = true

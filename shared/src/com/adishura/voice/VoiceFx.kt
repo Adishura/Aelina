@@ -1,6 +1,5 @@
-package com.adishura.caelus
+package com.adishura.voice
 
-import com.adishura.design.*
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos

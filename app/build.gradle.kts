@@ -67,6 +67,9 @@ android {
     buildFeatures { compose = true }
     // Shared with Evie (the phone app in evie/): the design and the Wi-Fi link to the phone.
     sourceSets["main"].java.srcDir("../shared/src")
+    // Jenny's voice model and the sherpa-onnx engine (downloaded by tools/fetch_models.sh).
+    sourceSets["main"].assets.srcDir("../shared/assets")
+    sourceSets["main"].jniLibs.srcDir("../shared/jniLibs")
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
