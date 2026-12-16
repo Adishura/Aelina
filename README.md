@@ -138,7 +138,7 @@ The knowledge core runs on the GPU where the device can, and on the CPU otherwis
 
 ## Evie
 
-**E.V.I.E. · External Voice Input Endpoint.** Aelina's phone app: the phone becomes her wireless mic and remote. It is built and released with Aelina, carries the same version and the same design (dark and light mode, the Core logo, the holographic core) in purple, and is small, since the phone only sends your voice.
+**E.V.I.E. · External Voice Input Endpoint.** Aelina's phone app: the phone becomes her wireless mic and remote. It is built and released with Aelina, carries the same version and the same design (dark and light mode, the Core logo, the holographic core) in purple. She speaks with Aelina's own voice, Jenny, fully offline.
 
 | Step | Where | What to do |
 |:--|:--|:--|
@@ -146,6 +146,15 @@ The knowledge core runs on the GPU where the device can, and on the CPU otherwis
 | 2 | Panel | Protocols → SETTINGS → Microphone → Phone |
 | 3 | Both | Same Wi-Fi, or the panel on the phone's hotspot. Evie shows LINKED, the panel's MIC readout PHONE · LINKED |
 | 4 | Phone | Tap the core to listen, hold it to converse, STOP to end. The purple core turns white while Aelina listens |
+
+| Evie says | When |
+|:--|:--|
+| "Good morning, sir. Power level is 82 percent. Initiating and establishing connection, sir." | On start (afternoon, evening, or "Working late" after 9 pm) |
+| "Connection established, sir. Aelina is online." | The panel is found |
+| "Connection lost, sir." | No word from the panel for 5 seconds |
+| "Power at 20 percent, sir." · "Power at 10 percent, sir. Please charge me soon." | Once each, until the phone charges |
+
+Evie never speaks while the panel listens, so her voice is never sent to it. The POWER readout in the core shows the battery live. The sliders button opens Voice settings: how Evie addresses you (sir, ma'am or a name), Quiet mode (no voice, for exams) and Only through earphones.
 
 The phone's screen can be off; Evie keeps working until you stop her (a notification has a Stop button). Hold the moon for light mode and the power button to stop Evie and close her. Nothing leaves the local network.
 
@@ -218,15 +227,15 @@ Kotlin · Jetpack Compose · Material 3 · Vosk (commands) · sherpa-onnx with K
 | `Brain.kt` | Knowledge core: installs, loads and asks the offline language model |
 | `AskScreen.kt` | Ask screen and knowledge core panel |
 | `Matcher.kt` | Sound-alike matching of what was heard to a protocol |
-| `Speech.kt` | On-device voice: sentence-by-sentence generation, caching and playback |
-| `VoiceFx.kt` | The light AI voice effect: faint robotic layer, deeper double, shimmer, echo, compression, tone |
+| `shared/src/com/adishura/voice/Speech.kt` | On-device voice: sentence-by-sentence generation, caching and playback |
+| `shared/src/com/adishura/voice/VoiceFx.kt` | The light AI voice effect: faint robotic layer, deeper double, shimmer, echo, compression, tone |
 | `Protocols.kt` | Protocols and settings, saved on the device |
 | `Hud.kt` | Core screen, header, holographic core and boot sequence |
 | `Screens.kt` | Speak and Protocols screens |
 | `tools/fetch_models.sh` | Downloads and checks the speech models (kept out of git) |
 | `app/src/test/` | Matching, knowledge core, voice effect and screenshot tests |
 | `evie/` | Evie, the phone app: microphone service, Wi-Fi link to the panel, screen |
-| `shared/src/` | Shared by both apps: the design (`Design.kt`) and the phone link (`Link.kt`) |
+| `shared/src/` | Shared by both apps: the design (`Design.kt`), the phone link (`Link.kt`) and the voice (`Speech.kt`, `VoiceFx.kt`) |
 
 </details>
 

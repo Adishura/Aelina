@@ -78,6 +78,11 @@
 
 **Added**
 - Evie (E.V.I.E., External Voice Input Endpoint), the phone app that was Stacy: the phone becomes Aelina's wireless mic and remote over Wi-Fi. Now built and released with Aelina from the same code, with the same version, as `Evie.apk` next to `Aelina.apk`.
+- Evie speaks with Aelina's voice, Jenny, fully offline. On start: a greeting by time of day (a "Working late" line after 9 pm), the phone's power level, then "Initiating and establishing connection". She says when the connection is established or lost, and warns at 20 and 10 percent battery.
+- Evie never speaks while the panel listens: a line playing then is cut, and the rest wait, so her voice never reaches the panel.
+- POWER readout in Evie's core: the battery live, with CHARGING. Noise suppression moves to the caption.
+- Evie's Voice settings (the sliders button): how she addresses you (sir, ma'am or a name), Quiet mode (screen only, for exams) and Only through earphones.
+- The voice (Jenny model, sherpa-onnx engine, Speech and VoiceFx) is shared by both apps. Evie is about 70 MB with it.
 - Evie's colour is purple: its core rings, logo and icon are purple and turn white while the panel listens, where Aelina's gold turns ice blue. In light mode the white is a pale silver, so the rings stay visible on paper.
 - Evie has Aelina's design: the Core logo header, light and dark mode on the held moon, a held power button that stops Evie and closes her, and the holographic core. Tap the core to listen, hold it to converse, STOP to end. The core turns ice blue while the panel listens; the corner readouts show the panel, state, mic and noise suppression.
 
