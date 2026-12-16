@@ -204,6 +204,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         caelus.setGauntlet(Gauntlet.enabled(this))
+        // Back on Aelina (say, after a simulation): pick up protocols added on GitHub meanwhile.
+        caelus.syncIfStale()
     }
 
     /** Aelina was opened by the gauntlet: show the core, and listen or converse if that key was pressed. */

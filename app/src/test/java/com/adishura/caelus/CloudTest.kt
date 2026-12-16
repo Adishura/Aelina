@@ -34,6 +34,13 @@ class CloudTest {
         assertEquals(Cloud.parse(sample)!!.map { it.id }, list.map { it.id })
     }
 
+    @Test fun nameMakesTheReply() {
+        val list = Cloud.parse("""[ { "say": "Groot", "name": "Phyto Morphix", "open": "https://phyto-morphix.adishura-05.workers.dev/" } ]""")!!
+        assertEquals("Opening Phyto Morphix, {you}.", list[0].reply)
+        val own = Cloud.parse("""[ { "say": "Groot", "name": "Phyto Morphix", "reply": "Here it is" } ]""")!!
+        assertEquals("Here it is", own[0].reply)
+    }
+
     @Test fun acceptsAnObjectWrapper() {
         assertEquals(1, Cloud.parse("""{ "protocols": [ { "say": "Engage Sunshine" } ] }""")!!.size)
     }

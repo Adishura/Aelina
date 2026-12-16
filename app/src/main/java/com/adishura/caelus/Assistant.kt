@@ -205,6 +205,13 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
     init {
         syncCloud()
+        // Keep the cloud protocols fresh while Aelina runs: a quiet check every few minutes.
+        viewModelScope.launch {
+            while (true) {
+                delay(Cloud.EVERY_MS)
+                syncIfStale(Cloud.EVERY_MS)
+            }
+        }
         StorageService.unpack(app, "model-en-in", "model",
             { m -> model = m; maybeGreet() },
             { e -> _state.update { it.copy(mode = Mode.Broken, operational = true, line = "Speech recognition failed to load: ${e.message}") } },
@@ -742,6 +749,13 @@ class Assistant(app: Application) : AndroidViewModel(app) {
      * Fetches the cloud protocols from GitHub. At start-up it is quiet; asked by voice ("update
      * protocols"), Aelina says how it went. A failed sync keeps the last good copy.
      */
+    /** Syncs quietly if the last sync is older than [maxAgeMs] and Aelina is free (not talking or listening). */
+    fun syncIfStale(maxAgeMs: Long = Cloud.STALE_MS) {
+        if (_state.value.mode != Mode.Idle) return
+        if (System.currentTimeMillis() - store.cloudSynced < maxAgeMs) return
+        syncCloud()
+    }
+
     fun syncCloud(byVoice: Boolean = false) {
         val url = Cloud.url(store.cloudRepo)
         if (url == null) {

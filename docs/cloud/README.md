@@ -6,7 +6,7 @@
   <a href="#how-it-behaves">How it behaves</a>
 </p>
 
-Experimental branch. Protocols kept in a `protocols.json` file on GitHub, edited from a phone, synced by Aelina on the panel.
+Protocols kept in a `protocols.json` file on GitHub, edited from a phone, synced by Aelina on the panel.
 
 ## Setup
 
@@ -20,6 +20,7 @@ Aelina uses it by default. To use another file, enter it in Protocols, Settings,
 |:--|:--|:--|
 | `say` | Yes | What you say, e.g. `Engage Sunshine` |
 | `open` | No | Link to open |
+| `name` | No | The simulation's full name. With no `reply`, Aelina says "Opening <name>, sir." |
 | `reply` | No | What Aelina says. `{you}` becomes how it addresses you |
 | `category` | No | Filter on the Protocols screen |
 | `sayings` | No | Other ways the phrase is heard, e.g. `["engage sun shine"]` |
@@ -30,6 +31,7 @@ Aelina uses it by default. To use another file, enter it in Protocols, Settings,
 | Situation | Result |
 |:--|:--|
 | Start-up | Syncs quietly, start-up step six |
+| While Aelina runs | Checks quietly every 10 minutes, and when you return to her from a simulation |
 | "Update protocols" or "Sync protocols" | Syncs and says the result |
 | No internet, file missing or broken | Keeps the last saved copy, notes why in Settings |
 | Same phrase on GitHub and on the panel | GitHub wins; the panel's copy is kept and returns if the GitHub one is removed |

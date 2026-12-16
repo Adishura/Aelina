@@ -14,7 +14,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 36
-        versionName = "RC XXXIV Experimental"
+        versionName = "RC XXXIV"
         // 64-bit ARM only: the knowledge core (LiteRT-LM) needs it, and the panel has it.
         // Leaving out 32-bit ARM and x86 keeps the APK small.
         ndk { abiFilters += listOf("arm64-v8a") }

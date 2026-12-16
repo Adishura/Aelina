@@ -14,8 +14,9 @@ import java.net.URL
  * ```
  * [ { "say": "Engage Sunshine", "open": "https://…", "reply": "Engaging Sunshine" } ]
  * ```
- * Optional per entry: "hidden" (true: not shown on the Core screen), "category", "sayings" (other
- * ways the phrase is heard), "pronounce". "phrase" and "link" work as names for "say" and "open".
+ * Optional per entry: "name" (the simulation's full name: with no "reply", Aelina says
+ * "Opening <name>, sir."), "category", "sayings" (other ways the phrase is heard), "pronounce".
+ * "phrase" and "link" work as names for "say" and "open".
  */
 object Cloud {
     const val DEFAULT_REPO = "https://raw.githubusercontent.com/Leonidas-Adi/Aelina/protocols/protocols.json"
@@ -23,6 +24,10 @@ object Cloud {
     /** More than this many entries are ignored. */
     const val MAX = 100
     private const val TIMEOUT_MS = 8000
+    /** How often Aelina checks GitHub for new protocols while she runs. */
+    const val EVERY_MS = 10 * 60 * 1000L
+    /** Coming back to Aelina syncs again if the last sync is older than this. */
+    const val STALE_MS = 2 * 60 * 1000L
 
     sealed interface Result {
         data class Ok(val protocols: List<Protocol>) : Result
@@ -84,7 +89,10 @@ object Cloud {
                 // Stable across syncs, so RECENT keeps working.
                 id = "cloud:$key",
                 phrase = phrase.take(60),
-                reply = o.optString("reply").trim(),
+                // No reply but a name: "Opening Phyto Morphix, sir."
+                reply = o.optString("reply").trim().ifBlank {
+                    o.optString("name").trim().takeIf { it.isNotBlank() }?.let { "Opening $it, {you}." }.orEmpty()
+                },
                 link = o.optString("open").ifBlank { o.optString("link") }.trim(),
                 sayings = (0 until s.length()).map { s.optString(it).trim() }.filter { it.isNotBlank() },
                 pronounce = o.optString("pronounce").trim(),
