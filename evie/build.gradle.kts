@@ -14,8 +14,8 @@ android {
         minSdk = 26
         targetSdk = 35
         // Evie is released with Aelina and carries the same version (app/build.gradle.kts).
-        versionCode = 34
-        versionName = "RC XXXIII"
+        versionCode = 35
+        versionName = "RC XXXIII Experimental"
         resourceConfigurations += listOf("en")
     }
 
