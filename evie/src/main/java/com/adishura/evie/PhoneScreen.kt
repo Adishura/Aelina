@@ -37,17 +37,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.adishura.design.Gold
 import com.adishura.design.HoldIcon
 import com.adishura.design.HoloCore
-import com.adishura.design.IceGold
-import com.adishura.design.IcePale
 import com.adishura.design.Line
 import com.adishura.design.Ember
 import com.adishura.design.Mono
@@ -58,12 +56,31 @@ import com.adishura.design.Pale
 import com.adishura.design.Palette
 import com.adishura.design.Reading
 import com.adishura.design.CoreMark
+import com.adishura.design.CoreTint
 import com.adishura.design.backdrop
 import com.adishura.design.corners
 import com.adishura.design.powerGlyph
 import com.adishura.design.themeGlyph
 import com.adishura.link.Link
 import kotlin.math.min
+
+/**
+ * Evie's colours: Aelina's design with purple in place of gold, turning white while the panel
+ * listens (where Aelina turns ice blue). On paper, light mode, "white" is a pale silver so the
+ * rings stay visible.
+ */
+private val Purple: Color get() = if (Palette.light) Color(0xFF6A3FC8) else Color(0xFFB47CFF)
+private val Violet: Color get() = if (Palette.light) Color(0xFF5A2DB0) else Color(0xFF7C4DFF)
+private val Listen: Color get() = if (Palette.light) Color(0xFF8E88A6) else Color(0xFFFFFFFF)
+private val ListenPale: Color get() = if (Palette.light) Color(0xFF3B3550) else Color(0xFFFFFFFF)
+
+private fun evieTint() = CoreTint(
+    ring = Purple, glow = Violet,
+    flare = if (Palette.light) Color(0xFFA0249B) else Color(0xFFE040FB),
+    heart = if (Palette.light) Color(0xFFE6DAFF) else Color(0xFFEBDDFF),
+    iceRing = Listen, iceGlow = if (Palette.light) Color(0xFFB4AFC6) else Color(0xFFDCD6EE),
+    iceCore = Listen, iceHeart = Color(0xFFFFFFFF),
+)
 
 /** What Evie is doing, in the words the header and caption use. */
 private enum class Phase(val label: String, val line: String) {
@@ -97,7 +114,7 @@ fun PhoneMicScreen(
 ) {
     val p = phase(state)
     val cool by animateFloatAsState(if (p == Phase.Listening) 1f else 0f, tween(650, easing = FastOutSlowInEasing), label = "cool")
-    Box(Modifier.fillMaxSize().background(Night).drawBehind { backdrop(cool) }) {
+    Box(Modifier.fillMaxSize().background(Night).drawBehind { backdrop(cool, Listen) }) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 20.dp)) {
             Header(p, onTheme, onPower)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -107,6 +124,7 @@ fun PhoneMicScreen(
                 CompositionLocalProvider(LocalHapticFeedback provides NoHaptics) {
                     HoloCore(
                         listening = p == Phase.Listening,
+                        tint = evieTint(),
                         active = p == Phase.Listening,
                         taps = taps,
                         readouts = listOf(
@@ -138,11 +156,11 @@ private fun Header(p: Phase, onTheme: () -> Unit, onPower: () -> Unit) {
     LaunchedEffect(hint) { if (hint.isNotEmpty()) { kotlinx.coroutines.delay(1800); hint = "" } }
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CoreMark(18.dp)
+            CoreMark(18.dp, ring = Purple, inner = Violet, dot = Pale)
             Spacer(Modifier.width(10.dp))
             Text("EVIE", color = Pale, fontFamily = Mono, fontSize = 15.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Spacer(Modifier.weight(1f))
-            val color = when (p) { Phase.Listening -> IceGold; Phase.Linked -> Gold; else -> Muted }
+            val color = when (p) { Phase.Listening -> Listen; Phase.Linked -> Purple; else -> Muted }
             Text(
                 if (hint.isNotEmpty()) hint else "● " + p.label,
                 color = if (hint.isNotEmpty()) Muted else color.copy(alpha = if (p == Phase.Listening || p == Phase.Searching) 0.4f + 0.6f * blink else 1f),
@@ -172,14 +190,14 @@ private fun Header(p: Phase, onTheme: () -> Unit, onPower: () -> Unit) {
 private fun Caption(state: PhoneMicState, p: Phase, cool: Float, onStop: () -> Unit) {
     Column(
         Modifier.fillMaxWidth()
-            .drawBehind { corners(lerp(Gold, IceGold, cool).copy(alpha = 0.5f), 12.dp.toPx(), 1.dp.toPx()) }
+            .drawBehind { corners(lerp(Purple, Listen, cool).copy(alpha = 0.5f), 12.dp.toPx(), 1.dp.toPx()) }
             .padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
             if (state.error.isNotBlank()) state.error else p.line,
-            color = if (state.error.isNotBlank()) Ember else lerp(Pale, IcePale, cool),
+            color = if (state.error.isNotBlank()) Ember else lerp(Pale, ListenPale, cool),
             fontSize = 18.sp, fontWeight = Reading, textAlign = TextAlign.Center, lineHeight = 26.sp,
         )
         Meter(if (state.running) state.level else Level.SILENT, p == Phase.Listening)
@@ -201,12 +219,12 @@ private fun Caption(state: PhoneMicState, p: Phase, cool: Float, onStop: () -> U
     }
 }
 
-/** A slim level bar: gold while idle, ice blue while the panel is listening. */
+/** A slim level bar: purple while idle, white while the panel is listening. */
 @Composable
 private fun Meter(db: Float, live: Boolean) {
     // -70 dB (quiet) to -10 dB (loud) fills the bar.
     val fill = ((db + 70f) / 60f).coerceIn(0f, 1f)
     Box(Modifier.fillMaxWidth().height(4.dp).background(Line)) {
-        Box(Modifier.fillMaxWidth(fill).height(4.dp).background(if (live) IceGold else Gold))
+        Box(Modifier.fillMaxWidth(fill).height(4.dp).background(if (live) Listen else Purple))
     }
 }

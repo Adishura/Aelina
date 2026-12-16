@@ -188,14 +188,14 @@ val Mono = FontFamily.Monospace
 
 /** Aelina's logo: an open gold ring around a thin orange ring and a glowing core. */
 @Composable
-fun CoreMark(size: androidx.compose.ui.unit.Dp) {
+fun CoreMark(size: androidx.compose.ui.unit.Dp, ring: Color = Gold, inner: Color = Orange, dot: Color = Pale) {
     Canvas(Modifier.size(size)) {
         val s = this.size.minDimension
         val mid = Offset(s / 2, s / 2)
         val r = s * 0.38f
-        drawArc(Gold, -44f, 314f, false, Offset(mid.x - r, mid.y - r), Size(r * 2, r * 2), style = Stroke(s * 0.075f, cap = StrokeCap.Round))
-        drawCircle(Orange.copy(alpha = 0.9f), s * 0.22f, mid, style = Stroke(s * 0.04f))
-        drawCircle(Pale, s * 0.09f, mid)
+        drawArc(ring, -44f, 314f, false, Offset(mid.x - r, mid.y - r), Size(r * 2, r * 2), style = Stroke(s * 0.075f, cap = StrokeCap.Round))
+        drawCircle(inner.copy(alpha = 0.9f), s * 0.22f, mid, style = Stroke(s * 0.04f))
+        drawCircle(dot, s * 0.09f, mid)
     }
 }
 
@@ -293,9 +293,9 @@ fun DrawScope.corners(color: Color, len: Float, w: Float) {
 }
 
 /** A faint grid behind everything. */
-fun DrawScope.backdrop(cool: Float = 0f) {
+fun DrawScope.backdrop(cool: Float = 0f, ice: Color = IceEmber) {
     val step = 48.dp.toPx()
-    val grid = cooled(Line, IceEmber, cool).copy(alpha = 0.10f)
+    val grid = cooled(Line, ice, cool).copy(alpha = 0.10f)
     var x = 0f
     while (x < size.width) { drawLine(grid, Offset(x, 0f), Offset(x, size.height), 1f); x += step }
     var y = 0f
@@ -304,15 +304,31 @@ fun DrawScope.backdrop(cool: Float = 0f) {
 
 
 /**
+ * The core's colours: [ring] and [glow] normally, [iceRing] and [iceGlow] while listening, [flare]
+ * for the tap ripple, [heart] for the centre. Aelina is gold turning ice blue; Evie is purple
+ * turning white.
+ */
+class CoreTint(
+    val ring: Color, val glow: Color, val flare: Color, val heart: Color,
+    val iceRing: Color, val iceGlow: Color, val iceCore: Color, val iceHeart: Color,
+)
+
+/** Aelina's core: gold and orange, ice blue while listening. Reads the current mode, light or dark. */
+fun aelinaTint() = CoreTint(
+    ring = Gold, glow = Orange, flare = HotRod, heart = Color(0xFFFFE6BF),
+    iceRing = IceGold, iceGlow = IceOrange, iceCore = Reactor, iceHeart = Color(0xFFE6FAFF),
+)
+
+/**
  * The holographic core: layered gold rings, segmented arcs and tick scales that turn at different
  * speeds. Listening turns the inner ring cyan and spins everything up; speaking makes it pulse.
  */
 @Composable
-fun HoloCore(listening: Boolean, active: Boolean, taps: Int, modifier: Modifier, readouts: List<Pair<String, String>> = emptyList()) {
+fun HoloCore(listening: Boolean, active: Boolean, taps: Int, modifier: Modifier, readouts: List<Pair<String, String>> = emptyList(), tint: CoreTint = aelinaTint()) {
     val energy by animateFloatAsState(if (active) 1f else 0f, tween(500), label = "energy")
     val cool by animateFloatAsState(if (listening) 1f else 0f, tween(650, easing = FastOutSlowInEasing), label = "cool")
-    val gold = cooled(Gold, IceGold, cool)
-    val orange = cooled(Orange, IceOrange, cool)
+    val gold = cooled(tint.ring, tint.iceRing, cool)
+    val orange = cooled(tint.glow, tint.iceGlow, cool)
     val measurer = rememberTextMeasurer()
     val t = rememberInfiniteTransition(label = "core")
     val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(48000, easing = LinearEasing)), label = "spin")
@@ -333,7 +349,7 @@ fun HoloCore(listening: Boolean, active: Boolean, taps: Int, modifier: Modifier,
     val flaring = taps > 0 && f < 1f
     val heat = if (flaring) (1f - f) else 0f
     // Listening: cool reactor blue. Otherwise gold, warmed toward red by the flare.
-    val inner = lerp(lerp(Gold, HotRod, heat * 0.85f), Reactor, cool)
+    val inner = lerp(lerp(tint.ring, tint.flare, heat * 0.85f), tint.iceCore, cool)
 
     Canvas(modifier) {
         val c = center
@@ -356,7 +372,7 @@ fun HoloCore(listening: Boolean, active: Boolean, taps: Int, modifier: Modifier,
         ticks(c, r * 0.97f, (120 * s1).toInt(), gold.copy(alpha = 0.35f * s1), spin * 0.2f, every = 10)
         arcs(c, r * 0.90f, orange.copy(alpha = 0.75f * s1), 1.6f * px, spin - 90f * (1 - s1), listOf(10f to 60f * s1, 95f to 18f * s1, 130f to 85f * s1, 240f to 30f * s1, 290f to 50f * s1))
         arcs(c, r * 0.83f, gold.copy(alpha = 0.35f * s2), 1f * px, -spin * 0.6f, listOf(0f to 170f * s2, 190f to 150f * s2))
-        arcs(c, r * 0.70f, lerp(gold, HotRod, heat * 0.7f).copy(alpha = 0.9f * s3), 3.5f * px, spin * (1.2f + 3f * energy + 10f * heat), listOf(0f to 40f * s3, 60f to 12f * s3, 120f to 40f * s3, 180f to 12f * s3, 240f to 40f * s3, 300f to 12f * s3))
+        arcs(c, r * 0.70f, lerp(gold, tint.flare, heat * 0.7f).copy(alpha = 0.9f * s3), 3.5f * px, spin * (1.2f + 3f * energy + 10f * heat), listOf(0f to 40f * s3, 60f to 12f * s3, 120f to 40f * s3, 180f to 12f * s3, 240f to 40f * s3, 300f to 12f * s3))
         drawCircle(gold.copy(alpha = 0.25f * s3), r * 0.62f, c, style = Stroke(px))
 
         // Tap flare: hot-rod red and gold rings racing outward.
@@ -365,10 +381,10 @@ fun HoloCore(listening: Boolean, active: Boolean, taps: Int, modifier: Modifier,
                 val p = (f * 1.25f - k * 0.12f).coerceIn(0f, 1f)
                 if (p <= 0f) continue
                 val rr = r * (0.42f + 0.6f * p)
-                val col = if (k == 1) Gold else HotRod
+                val col = if (k == 1) tint.ring else tint.flare
                 drawCircle(col.copy(alpha = (1f - p) * 0.8f), rr, c, style = Stroke((6f - 4f * p) * px))
             }
-            drawCircle(Brush.radialGradient(listOf(HotRod.copy(alpha = 0.45f * heat), Gold.copy(alpha = 0.15f * heat), Color.Transparent), c, r), r, c)
+            drawCircle(Brush.radialGradient(listOf(tint.flare.copy(alpha = 0.45f * heat), tint.ring.copy(alpha = 0.15f * heat), Color.Transparent), c, r), r, c)
         }
 
         // Inner ring and lit centre.
@@ -380,7 +396,7 @@ fun HoloCore(listening: Boolean, active: Boolean, taps: Int, modifier: Modifier,
         val core = ring * 0.42f
         // The light at the centre is always a warm (or, listening, cool) glow, never the text colour:
         // in light mode that is dark ink and would leave a dark hole in the core.
-        val heart = cooled(Color(0xFFFFE6BF), Color(0xFFE6FAFF), cool)
+        val heart = cooled(tint.heart, tint.iceHeart, cool)
         drawCircle(Brush.radialGradient(listOf(Color.White, heart, inner.copy(alpha = 0.3f)), c, core), core * (0.3f + 0.7f * s4), c)
 
         if (energy > 0.01f) {

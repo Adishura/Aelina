@@ -138,14 +138,14 @@ The knowledge core runs on the GPU where the device can, and on the CPU otherwis
 
 ## Evie
 
-**E.V.I.E. · External Voice Input Endpoint.** Aelina's phone app: the phone becomes her wireless mic and remote. It is built and released with Aelina, carries the same version and the same design (dark and light mode, the Core logo, the holographic core), and is small, since the phone only sends your voice.
+**E.V.I.E. · External Voice Input Endpoint.** Aelina's phone app: the phone becomes her wireless mic and remote. It is built and released with Aelina, carries the same version and the same design (dark and light mode, the Core logo, the holographic core) in purple, and is small, since the phone only sends your voice.
 
 | Step | Where | What to do |
 |:--|:--|:--|
 | 1 | Phone | Install `Evie.apk` from the release, open Evie and allow the microphone |
 | 2 | Panel | Protocols → SETTINGS → Microphone → Phone |
 | 3 | Both | Same Wi-Fi, or the panel on the phone's hotspot. Evie shows LINKED, the panel's MIC readout PHONE · LINKED |
-| 4 | Phone | Tap the core to listen, hold it to converse, STOP to end. The core turns ice blue while Aelina listens |
+| 4 | Phone | Tap the core to listen, hold it to converse, STOP to end. The purple core turns white while Aelina listens |
 
 The phone's screen can be off; Evie keeps working until you stop her (a notification has a Stop button). Hold the moon for light mode and the power button to stop Evie and close her. Nothing leaves the local network.
 

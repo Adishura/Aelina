@@ -78,6 +78,7 @@
 
 **Added**
 - Evie (E.V.I.E., External Voice Input Endpoint), the phone app that was Stacy: the phone becomes Aelina's wireless mic and remote over Wi-Fi. Now built and released with Aelina from the same code, with the same version, as `Evie.apk` next to `Aelina.apk`.
+- Evie's colour is purple: its core rings, logo and icon are purple and turn white while the panel listens, where Aelina's gold turns ice blue. In light mode the white is a pale silver, so the rings stay visible on paper.
 - Evie has Aelina's design: the Core logo header, light and dark mode on the held moon, a held power button that stops Evie and closes her, and the holographic core. Tap the core to listen, hold it to converse, STOP to end. The core turns ice blue while the panel listens; the corner readouts show the panel, state, mic and noise suppression.
 
 **Changed**
