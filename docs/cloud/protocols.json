@@ -8,7 +8,6 @@
     "say": "Engage Photosynthesis",
     "open": "https://example.org/photosynthesis",
     "reply": "Opening photosynthesis.",
-    "category": "Botany",
-    "hidden": true
+    "category": "Botany"
   }
 ]

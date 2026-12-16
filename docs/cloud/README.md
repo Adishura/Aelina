@@ -22,7 +22,6 @@ Aelina uses it by default. To use another file, enter it in Protocols, Settings,
 | `open` | No | Link to open |
 | `reply` | No | What Aelina says. `{you}` becomes how it addresses you |
 | `category` | No | Filter on the Protocols screen |
-| `hidden` | No | `true`: works when said, not shown on the Core screen |
 | `sayings` | No | Other ways the phrase is heard, e.g. `["engage sun shine"]` |
 | `pronounce` | No | How Aelina pronounces the name |
 

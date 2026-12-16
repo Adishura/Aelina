@@ -223,9 +223,9 @@ fun ProtocolsScreen(
                     Modifier.fillMaxWidth().clickable { editing = p }.padding(vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(if (p.hidden) "HIDE" else if (p.cloud) "CLOUD" else kind(p), color = if (p.hidden) Dim else if (p.cloud) Gold else Muted, fontFamily = Mono, fontSize = 11.sp, modifier = Modifier.width(56.dp))
+                    Text(if (p.cloud) "CLOUD" else kind(p), color = if (p.cloud) Gold else Muted, fontFamily = Mono, fontSize = 11.sp, modifier = Modifier.width(56.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(p.phrase, color = if (p.hidden) Muted else Pale, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(p.phrase, color = Pale, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             listOfNotNull(
                                 if (filter == RECENT) ranAt[p.id]?.let { "Ran ${ProtocolTools.ago(it, now)}" }
@@ -675,10 +675,9 @@ private fun ProtocolDialog(
     var link by remember(start.id) { mutableStateOf(start.link) }
     var sayings by remember(start.id) { mutableStateOf(start.sayings) }
     var pronounce by remember(start.id) { mutableStateOf(start.pronounce) }
-    var hidden by remember(start.id) { mutableStateOf(start.hidden) }
     var typed by remember { mutableStateOf("") }
     var more by remember { mutableStateOf(false) }
-    val current = start.copy(phrase = phrase.trim(), reply = reply.trim(), link = link.trim(), sayings = sayings, pronounce = pronounce.trim(), category = category.trim(), hidden = hidden)
+    val current = start.copy(phrase = phrase.trim(), reply = reply.trim(), link = link.trim(), sayings = sayings, pronounce = pronounce.trim(), category = category.trim())
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -705,17 +704,6 @@ private fun ProtocolDialog(
                 val picks = categories.filter { !it.equals(category.trim(), ignoreCase = true) }
                 if (picks.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     picks.forEach { c -> InputChip(selected = false, onClick = { category = c }, label = { Text(c) }) }
-                }
-                // Hidden: still answers when said, but not offered on the Core screen.
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Show on Core screen", style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            if (hidden) "Hidden. Still answers when you say it." else "Shown with the other protocols.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(checked = !hidden, onCheckedChange = { hidden = !it })
                 }
                 Text(
                     when {
@@ -796,7 +784,6 @@ private fun CloudDialog(p: Protocol, repo: String, onRun: (Protocol) -> Unit, on
                 Text("CLOUD", color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp)
                 if (p.reply.isNotBlank()) Text("Says  “${p.reply}”", style = MaterialTheme.typography.bodyMedium)
                 if (p.link.isNotBlank()) Text("Opens  ${p.link}", style = MaterialTheme.typography.bodyMedium)
-                if (p.hidden) Text("Hidden from the Core screen", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     "From ${Cloud.FILE} in $repo. To change or remove it, edit that file on GitHub, then sync.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
