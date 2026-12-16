@@ -327,7 +327,7 @@ private fun SettingsDialog(prefs: VoicePrefs, onPrefs: (VoicePrefs) -> Unit, onC
                         placeholder = { Text("Your name") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
                 Label("SOUND")
                 SwitchRow("Quiet mode", "Screen only, no voice. For exams.", prefs.quiet) { onPrefs(prefs.copy(quiet = it)) }
                 SwitchRow("Only through earphones", "Silent on the speaker until earphones are in.", prefs.earOnly) { onPrefs(prefs.copy(earOnly = it)) }
