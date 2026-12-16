@@ -1,7 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
-  <a href="#rc-xxxiv--comes">RC XXXIV</a> ·
+  <a href="#rc-xxxiv--vanessa">RC XXXIV</a> ·
   <a href="#rc-xxxiii--nucleus">RC XXXIII</a> ·
   <a href="#rc-xxxii--claritas">RC XXXII</a> ·
   <a href="#rc-xxxi--phineus">RC XXXI</a> ·
@@ -41,7 +41,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
-| [RC XXXIV](#rc-xxxiv--comes) | Comes | 16 Dec 2026 | Evie, the phone app, released with Aelina; automatic microphone |
+| [RC XXXIV](#rc-xxxiv--vanessa) | Vanessa | 16 Dec 2026 | Evie, the phone app, released with Aelina; automatic microphone |
 | [RC XXXIII](#rc-xxxiii--nucleus) | Nucleus | 15 Dec 2026 | New Core logo in the header and as the app icon |
 | [RC XXXII](#rc-xxxii--claritas) | Claritas | 15 Dec 2026 | Higher-contrast light mode |
 | [RC XXXI](#rc-xxxi--phineus) | Phineus | 15 Dec 2026 | Backup export and import; start-up always completes; no double model in memory |
@@ -76,7 +76,7 @@
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
 
-## RC XXXIV · Comes
+## RC XXXIV · Vanessa
 
 *16 December 2026*
 

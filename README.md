@@ -17,7 +17,6 @@
   <a href="#knowledge-core-setup">Knowledge core</a> ·
   <a href="#evie">Evie</a> ·
   <a href="#gauntlet-mk-ii">Gauntlet</a> ·
-  <a href="#evie-band-planned">Evie Band</a> ·
   <a href="#technology">Technology</a> ·
   <a href="#credits">Credits</a> ·
   <a href="#releases">Releases</a> ·
@@ -40,32 +39,25 @@ She greets you by the time of day, understands made-up names through sound-alike
 
 **Evie** is a small app for your phone. She turns the phone into Aelina's wireless mic and remote. Clip a wired mic near your collar and Aelina hears you clearly from anywhere in the room, even over a noisy class. Evie also tells you, in Aelina's voice, when she is connected and how much battery is left.
 
-**Evie Band** (planned) is the same idea without a phone: an ESP32 wristband with a small mic, three buttons and a tiny screen. Use it if you want something lighter than a phone. Design only for now.
+You need Aelina. Evie is optional: it gives Aelina a far better mic than the panel's own.
 
-You need Aelina. Evie and Evie Band are optional, and you pick one: either is a better mic than the panel's own.
+| | Aelina | Evie |
+|:--|:--|:--|
+| Runs on | Smart panel | Phone |
+| Job | Hears, opens, answers, speaks | Mic and remote |
+| Needed | Yes | Optional |
 
-| | Aelina | Evie | Evie Band |
-|:--|:--|:--|:--|
-| Runs on | Smart panel | Phone | ESP32 wristband |
-| Job | Hears, opens, answers, speaks | Mic and remote | Mic and remote |
-| Needed | Yes | Optional | Optional |
-
-**How they talk:** Evie (or Evie Band) and Aelina must be on the same Wi-Fi. Aelina announces herself on the network; Evie finds her and shows LINKED. Aelina then turns off her own mic and listens through Evie; if Evie leaves, she switches back to her own mic by herself. When you tap Evie's core, Aelina starts listening and Evie sends your voice to her. Aelina does the rest. Nothing leaves the classroom network.
+**How they talk:** Evie and Aelina must be on the same Wi-Fi. Aelina announces herself on the network; Evie finds her and shows LINKED. Aelina then turns off her own mic and listens through Evie; if Evie leaves, she switches back to her own mic by herself. When you tap Evie's core, Aelina starts listening and Evie sends your voice to her. Aelina does the rest. Nothing leaves the classroom network.
 
 ```
-Your voice → Evie (phone) or Evie Band → Wi-Fi → Aelina (panel) → simulation opens, Aelina replies
+Your voice → Evie (phone) → Wi-Fi → Aelina (panel) → simulation opens, Aelina replies
 ```
 
 ## Screenshots
 
 <p align="center"><img src="assets/concept/aelina.webp" alt="Aelina on the smart panel" width="100%"><br><sub><b>Aelina</b> · on the smart panel (concept art)</sub></p>
 
-<table>
-  <tr>
-    <td width="34%"><img src="assets/concept/evie.webp" alt="Evie on a phone"><br><sub><b>Evie</b> · on the phone (concept art)</sub></td>
-    <td width="66%"><img src="assets/concept/evie_band.webp" alt="Evie Band, the ESP32 wristband"><br><sub><b>Evie Band</b> · the planned ESP32 wristband (concept art)</sub></td>
-  </tr>
-</table>
+<p align="center"><img src="assets/concept/evie.webp" alt="Evie on a phone" width="40%"><br><sub><b>Evie</b> · on the phone (concept art)</sub></p>
 
 <table>
   <tr>
@@ -207,16 +199,6 @@ A full-size copy for printing is in [`docs/gauntlet`](docs/gauntlet).
 
 </details>
 
-## Evie Band (planned)
-
-<p align="center"><img src="docs/vambrace/layout.svg" alt="Evie Band layout" width="60%"></p>
-
-**What it is:** Evie on your wrist, without a phone. A small strap-on pod with a mic, three buttons (Listen, Talk, Stop) and a tiny screen that shows whether Aelina is online.
-
-**How it differs from the Gauntlet:** the Gauntlet only has buttons. The Evie Band also has a mic, so it carries your voice to Aelina over Wi-Fi, exactly like Evie on a phone.
-
-**Status:** design only, with no code yet. Parts (ESP32-C3 SuperMini, INMP441 mic, 0.96" OLED, battery) cost about ₹850–900. The layout, parts list and wiring are in [`docs/vambrace`](docs/vambrace/README.md).
-
 ## Technology
 
 Kotlin · Jetpack Compose · Material 3 · Vosk (commands) · sherpa-onnx with Kroko streaming English (questions) and the Piper voice "Jenny (Dioco)" (speaking) · LiteRT-LM with Gemma 4 E2B (knowledge) · R8 · GitHub Actions
@@ -291,14 +273,14 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 
 ## Releases
 
-Latest: **[RC XXXIV · Comes](CHANGELOG.md#rc-xxxiv--comes)**, 16 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
+Latest: **[RC XXXIV · Vanessa](CHANGELOG.md#rc-xxxiv--vanessa)**, 16 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
 
 <details>
 <summary><b>All releases</b></summary>
 
 | Release | Title | Date |
 |:--|:--|:--|
-| [RC XXXIV](CHANGELOG.md#rc-xxxiv--comes) | Comes | 16 Dec 2026 |
+| [RC XXXIV](CHANGELOG.md#rc-xxxiv--vanessa) | Vanessa | 16 Dec 2026 |
 | [RC XXXIII](CHANGELOG.md#rc-xxxiii--nucleus) | Nucleus | 15 Dec 2026 |
 | [RC XXXII](CHANGELOG.md#rc-xxxii--claritas) | Claritas | 15 Dec 2026 |
 | [RC XXXI](CHANGELOG.md#rc-xxxi--phineus) | Phineus | 15 Dec 2026 |
