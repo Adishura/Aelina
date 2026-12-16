@@ -1,6 +1,7 @@
 <h1 align="center">Aelina Changelog</h1>
 
 <p align="center">
+  <a href="#rc-xxxiv--comes">RC XXXIV</a> ·
   <a href="#rc-xxxiii--nucleus">RC XXXIII</a> ·
   <a href="#rc-xxxii--claritas">RC XXXII</a> ·
   <a href="#rc-xxxi--phineus">RC XXXI</a> ·
@@ -40,6 +41,7 @@
 
 | Release | Title | Date | Focus |
 |---|---|---|---|
+| [RC XXXIV](#rc-xxxiv--comes) | Comes | 16 Dec 2026 | Evie, the phone app, released with Aelina; automatic microphone |
 | [RC XXXIII](#rc-xxxiii--nucleus) | Nucleus | 15 Dec 2026 | New Core logo in the header and as the app icon |
 | [RC XXXII](#rc-xxxii--claritas) | Claritas | 15 Dec 2026 | Higher-contrast light mode |
 | [RC XXXI](#rc-xxxi--phineus) | Phineus | 15 Dec 2026 | Backup export and import; start-up always completes; no double model in memory |
@@ -74,7 +76,9 @@
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
 
-## Unreleased
+## RC XXXIV · Comes
+
+*16 December 2026*
 
 **Added**
 - Automatic microphone: with Microphone on Auto (the new default), Aelina listens through Evie as soon as Evie connects and says "Evie connected, sir. I'm listening through Evie." When Evie leaves she switches back to the panel's own microphone ("Evie disconnected"), so she is never deaf. Panel only keeps the panel's microphone always. The MIC readout shows EVIE · LINKED or PANEL.
