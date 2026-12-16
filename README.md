@@ -260,11 +260,14 @@ The speech models (about 120 MB) are downloaded and checked by SHA-256, not stor
 
 | Contributor | Role |
 |:--|:--|
-| Aditya Sai Prasad, M.Sc Agri Entomology (ASRB NET) | Concept and Science |
+| Aditya Sai Prasad, M.Sc. Entomology (ASRB NET) | Concept and Science |
+| Anuradha | Constant support and motivation |
+| @niyush_04 | Special thanks |
+| @ZabukaZuzu | Special thanks |
+| Dr. Rahul Saini | Medical support |
 | Claude Opus 5.5 | Development |
-| [zabukadump](https://t.me/zabukadump) | Special thanks |
-| @niyush-04 | Special thanks |
-| Mrs Anuradha | Special thanks |
+| OpenAI 5 Astra | Debugging |
+| DeepSeek R1 · Kimi (Moonshot AI) | Scientific validation |
 | Canva AI | Gauntlet concept render |
 
 <details>
