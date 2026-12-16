@@ -1,14 +1,14 @@
 [
   {
     "say": "Snappy",
+    "name": "Prometheus Synotrix",
     "open": "https://prometheus-synotrix.adishura-05.workers.dev/",
-    "reply": "Opening Prometheus Synotrix, the joint simulator, {you}.",
     "category": "Physiology"
   },
   {
     "say": "Groot",
+    "name": "Phyto Morphix",
     "open": "https://phyto-morphix.adishura-05.workers.dev/",
-    "reply": "Opening Phyto Morphix, plant anatomy in 3D, {you}.",
     "category": "Botany"
   }
 ]
