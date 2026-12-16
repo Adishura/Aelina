@@ -1,5 +1,6 @@
 package com.adishura.caelus
 
+import com.adishura.design.*
 import android.content.res.AssetManager
 import com.k2fsa.sherpa.onnx.EndpointConfig
 import com.k2fsa.sherpa.onnx.EndpointRule

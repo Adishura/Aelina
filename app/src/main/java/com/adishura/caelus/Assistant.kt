@@ -1,5 +1,7 @@
 package com.adishura.caelus
 
+import com.adishura.design.*
+import com.adishura.link.Link
 import android.app.Application
 import android.content.Intent
 import android.app.ActivityManager

@@ -16,4 +16,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Aelina"
-include(":app")
+include(":app", ":evie")

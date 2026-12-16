@@ -1,5 +1,6 @@
 package com.adishura.caelus
 
+import com.adishura.design.*
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject

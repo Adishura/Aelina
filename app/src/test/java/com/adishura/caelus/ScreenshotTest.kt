@@ -1,5 +1,6 @@
 package com.adishura.caelus
 
+import com.adishura.design.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -53,7 +54,7 @@ class ScreenshotTest {
         Palette.light = light
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            CaelusTheme {
+            AelinaTheme {
                 Shell(state, tab, {}) { wide ->
                     when (tab) {
                         Tab.Core -> HudScreen(state, wide, {}, {})
@@ -213,7 +214,7 @@ class ScreenshotTest {
             storage = StorageInfo(voiceFiles = 42, voiceBytes = 18_400_000, freeBytes = 41_200_000_000),
             modelMb = 2468, modelName = "GEMMA 4 E2B",
         )
-        compose.setContent { CaelusTheme { DataDialog(st, DataActions(), {}, {}, {}) } }
+        compose.setContent { AelinaTheme { DataDialog(st, DataActions(), {}, {}, {}) } }
         compose.onNodeWithText("Memories").performClick()
         captureScreenRoboImage("build/outputs/roborazzi/phone_data.png")
     }

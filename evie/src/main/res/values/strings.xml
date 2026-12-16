@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Evie</string>
+    <string name="phone_mic_channel">Evie</string>
+    <string name="phone_mic_title">Evie is listening for Aelina</string>
+    <string name="phone_mic_text">Sends your voice to the panel while Aelina listens</string>
+    <string name="phone_mic_stop">Stop</string>
+</resources>

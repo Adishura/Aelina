@@ -1,5 +1,6 @@
 package com.adishura.caelus
 
+import com.adishura.design.*
 import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord

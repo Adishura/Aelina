@@ -1,58 +1,18 @@
 package com.adishura.caelus
 
+import com.adishura.link.Link
 import android.os.Handler
 import android.os.Looper
 import java.net.DatagramPacket
 import java.net.DatagramSocket
-import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.net.NetworkInterface
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
-
-/**
- * Phone mic: Stacy (a separate phone app, branch "stacy") streams the phone's microphone to the panel over Wi-Fi.
- * Ports, packet types and the command order must match Stacy's Link.kt.
- *
- * The panel announces itself on the local network a few times a second ([Link.BEACON_PORT]) and says
- * whether it is listening. The phone sends 20 ms blocks of 16 kHz audio to the panel
- * ([Link.AUDIO_PORT]) only while the panel listens, plus a keep-alive every second and the
- * LISTEN / CONVERSE / STOP buttons. Nothing leaves the local network.
- */
-object Link {
-    const val BEACON_PORT = 47810
-    const val AUDIO_PORT = 47811
-    const val RATE = 16000
-
-    val BEACON = "AELB".toByteArray()
-    val AUDIO = "AELA".toByteArray()
-    val COMMAND = "AELC".toByteArray()
-    // Any other packet from Stacy (her 1 s keep-alive, "AELK") only marks the phone as connected.
-
-    enum class Cmd { Listen, Converse, Stop }
-
-    fun startsWith(data: ByteArray, len: Int, magic: ByteArray) =
-        len >= magic.size && magic.indices.all { data[it] == magic[it] }
-
-    /** Broadcast addresses of this device's IPv4 networks (Wi-Fi, hotspot), plus the general one. */
-    fun broadcasts(): List<InetAddress> {
-        val out = mutableListOf<InetAddress>()
-        runCatching {
-            NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
-                .filter { it.isUp && !it.isLoopback }
-                .flatMap { it.interfaceAddresses }
-                .filter { it.address is Inet4Address }
-                .mapNotNullTo(out) { it.broadcast }
-        }
-        out += InetAddress.getByName("255.255.255.255")
-        return out.distinct()
-    }
-}
 
 /**
  * Panel side: announces the panel, receives the phone's audio and buttons.

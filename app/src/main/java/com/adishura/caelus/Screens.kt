@@ -1,5 +1,6 @@
 package com.adishura.caelus
 
+import com.adishura.design.*
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.semantics.semantics
@@ -419,7 +420,7 @@ private fun SettingsDialog(
                         when {
                             !state.phoneMic -> "Aelina listens through the panel's own microphone."
                             state.phoneConnected -> "Phone mic connected. Aelina listens through the phone."
-                            else -> "Waiting for the phone mic. Open Stacy on the phone, on the same Wi-Fi as the panel."
+                            else -> "Waiting for the phone mic. Open Evie on the phone, on the same Wi-Fi as the panel."
                         },
                     )
                 }

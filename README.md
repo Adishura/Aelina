@@ -14,6 +14,7 @@
   <a href="#features">Features</a> ·
   <a href="#controls">Controls</a> ·
   <a href="#knowledge-core-setup">Knowledge core</a> ·
+  <a href="#evie">Evie</a> ·
   <a href="#gauntlet-mk-ii">Gauntlet</a> ·
   <a href="#vambrace-mk-i">Vambrace</a> ·
   <a href="#technology">Technology</a> ·
@@ -70,6 +71,16 @@ She greets you by the time of day, understands made-up names through sound-alike
   </tr>
 </table>
 
+### Evie
+
+<table>
+  <tr>
+    <td width="33%"><img src="assets/screenshots/evie/linked.webp" alt="Evie linked to the panel"><br><sub><b>1 · Linked</b> · tap the core to listen</sub></td>
+    <td width="33%"><img src="assets/screenshots/evie/listening.webp" alt="Evie while Aelina listens"><br><sub><b>2 · Listening</b> · sending your voice</sub></td>
+    <td width="33%"><img src="assets/screenshots/evie/listening_light.webp" alt="Evie in light mode"><br><sub><b>3 · Light mode</b></sub></td>
+  </tr>
+</table>
+
 ## Features
 
 | Feature | What it does | How to use |
@@ -88,7 +99,7 @@ She greets you by the time of day, understands made-up names through sound-alike
 | Light and dark mode | Warm ink on paper for bright classrooms, or the gold-on-black HUD. Remembered across restarts | Hold the moon (or sun) at the top right |
 | Deep think | The knowledge core reasons before answering: more careful, a few seconds slower. Aelina says "One moment" at once; the DEPTH slider sets how long she may reason (128 tokens, quicker, to 256, more careful) | Ask → DEEP THINK ON, then DEPTH |
 | Remove or clear | Remove one protocol or clear them all. Each can be deleted for good or saved to the knowledge core, where Aelina still uses it to answer questions | Tap a protocol → Delete, or Protocols → SETTINGS → Clear all protocols |
-| Phone mic | [Stacy](https://github.com/Leonidas-Adi/Aelina/tree/stacy), a small separate phone app, makes an Android phone with an earphone or clip-on mic Aelina's wireless mic over Wi-Fi. Your voice is close to the mic, the room is far, so chatter drops away; the phone's own noise suppression cleans up the rest. Stacy's LISTEN, CONVERSE and STOP buttons work like the gauntlet | Phone: install and open Stacy. Panel: Protocols → SETTINGS → Microphone → Phone |
+| Phone mic | [Evie](#evie), Aelina's small phone app, makes an Android phone with an earphone or clip-on mic her wireless mic and remote over Wi-Fi. Your voice is close to the mic, the room is far, so chatter drops away | Phone: install `Evie.apk`. Panel: Protocols → SETTINGS → Microphone → Phone |
 | Address | Aelina calls you sir, ma'am or any name; `{you}` in a reply becomes that name | Protocols → SETTINGS → Aelina calls me |
 
 **Highlights:** fully offline · own voice, no cloud · sound-alike matching · wake word "Aelina" · works with a Bluetooth remote or ESP32 keyboard
@@ -104,7 +115,7 @@ She greets you by the time of day, understands made-up names through sound-alike
 | F9 · F10 · F11 · F12 (gauntlet) | Open Aelina · open and listen · stop everything · conversation mode (anywhere, with the gauntlet switched on) |
 | "Aelina, …" | Optional: say the name before a protocol |
 | "Question" | Aelina says "Go ahead" and listens for any question (knowledge core needed) |
-| LISTEN · CONVERSE · STOP (Stacy) | Same as tapping the core · holding the core · the gauntlet's stop key |
+| Evie: tap · hold the core, STOP | Same as tapping the core · holding the core · the gauntlet's stop key |
 | RUN | Runs a protocol without speaking it |
 | Hear reply · Test | Preview a protocol while editing it |
 | Hold the moon · sun | Switches to light · dark mode (a tap only says so) |
@@ -124,6 +135,19 @@ The language models are too large for the APK, so they are loaded once per devic
 2. Open Aelina → Ask → Model settings → LOAD next to the slot, and pick the file. Aelina copies it in and loads it (about 20 seconds). The downloaded copy can then be deleted.
 
 The knowledge core runs on the GPU where the device can, and on the CPU otherwise; Model settings shows which, and why if the GPU could not run it. It needs a 64-bit ARM processor and about 2 GB of free memory per model; the second model stays loaded only if memory is left over after the first, so switching is instant on devices with room to spare. A small model can state a wrong fact confidently: treat answers as quick explanations, not a reference.
+
+## Evie
+
+**E.V.I.E. · External Voice Input Endpoint.** Aelina's phone app: the phone becomes her wireless mic and remote. It is built and released with Aelina, carries the same version and the same design (dark and light mode, the Core logo, the holographic core), and is small, since the phone only sends your voice.
+
+| Step | Where | What to do |
+|:--|:--|:--|
+| 1 | Phone | Install `Evie.apk` from the release, open Evie and allow the microphone |
+| 2 | Panel | Protocols → SETTINGS → Microphone → Phone |
+| 3 | Both | Same Wi-Fi, or the panel on the phone's hotspot. Evie shows LINKED, the panel's MIC readout PHONE · LINKED |
+| 4 | Phone | Tap the core to listen, hold it to converse, STOP to end. The core turns ice blue while Aelina listens |
+
+The phone's screen can be off; Evie keeps working until you stop her (a notification has a Stop button). Hold the moon for light mode and the power button to stop Evie and close her. Nothing leaves the local network.
 
 ## Gauntlet Mk II
 
@@ -179,7 +203,7 @@ Full-size sheets (3200 × 2120) for printing are in [`docs/gauntlet`](docs/gaunt
 
 <p align="center"><img src="docs/vambrace/layout.svg" alt="Vambrace Mk I layout" width="60%"></p>
 
-A lighter wrist remote and mic: an ESP32-C3 SuperMini, a 0.96" OLED showing whether Aelina is online, three buttons (Listen, Talk, Stop) and an INMP441 mic in a 45 mm pod on a velcro strap. It talks to the panel over Wi-Fi like [Stacy](https://github.com/Leonidas-Adi/Aelina/tree/stacy), so it needs no Bluetooth pairing; parts come to about ₹850–900. Design only, no firmware yet. Layout, parts, wiring and an image prompt: [`docs/vambrace`](docs/vambrace/README.md).
+A lighter wrist remote and mic: an ESP32-C3 SuperMini, a 0.96" OLED showing whether Aelina is online, three buttons (Listen, Talk, Stop) and an INMP441 mic in a 45 mm pod on a velcro strap. It talks to the panel over Wi-Fi like [Evie](#evie), so it needs no Bluetooth pairing; parts come to about ₹850–900. Design only, no firmware yet. Layout, parts, wiring and an image prompt: [`docs/vambrace`](docs/vambrace/README.md).
 
 ## Technology
 
@@ -201,6 +225,8 @@ Kotlin · Jetpack Compose · Material 3 · Vosk (commands) · sherpa-onnx with K
 | `Screens.kt` | Speak and Protocols screens |
 | `tools/fetch_models.sh` | Downloads and checks the speech models (kept out of git) |
 | `app/src/test/` | Matching, knowledge core, voice effect and screenshot tests |
+| `evie/` | Evie, the phone app: microphone service, Wi-Fi link to the panel, screen |
+| `shared/src/` | Shared by both apps: the design (`Design.kt`) and the phone link (`Link.kt`) |
 
 </details>
 
@@ -214,7 +240,7 @@ You need Java 17 and the Android SDK (API 35).
 ./gradlew testDebugUnitTest lintRelease assembleRelease
 ```
 
-The speech models (about 120 MB) are downloaded and checked by SHA-256, not stored in git. GitHub Actions builds every push into a private **Latest build** draft. To publish a release, open **Actions → Build → Run workflow**, type the release (for example `RC-XXII`) and run it: GitHub signs the APK and publishes it with the checksums, the title from the changelog and the notes from `docs/releases/`. Pushing an `RC-*` tag still works too. Release builds are signed with the key in **Settings → Secrets and variables → Actions** (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
+The speech models (about 120 MB) are downloaded and checked by SHA-256, not stored in git. GitHub Actions builds every push into a private **Latest build** draft. To publish a release, open **Actions → Build → Run workflow**, type the release (for example `RC-XXII`) and run it: GitHub signs both APKs (`Aelina.apk`, `Evie.apk`) and publishes them with the checksums, the title from the changelog and the notes from `docs/releases/`. Pushing an `RC-*` tag still works too. Release builds are signed with the key in **Settings → Secrets and variables → Actions** (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
 
 </details>
 
@@ -298,5 +324,5 @@ Latest: **[RC XXXIII · Nucleus](CHANGELOG.md#rc-xxxiii--nucleus)**, 15 Dec 2026
 Aelina is free and open source under the **GNU General Public License v3.0** (see [LICENSE](LICENSE)), because it includes espeak-ng.
 
 <p align="center">
-  <sub><a href="https://github.com/Leonidas-Adi/Aelina">GitHub</a> · <a href="https://github.com/Leonidas-Adi/Aelina/tree/stacy">Stacy</a></sub>
+  <sub><a href="https://github.com/Leonidas-Adi/Aelina">GitHub</a></sub>
 </p>
