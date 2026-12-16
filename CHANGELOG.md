@@ -76,7 +76,12 @@
 
 ## Unreleased
 
+**Added**
+- Evie (E.V.I.E., External Voice Input Endpoint), the phone app that was Stacy: the phone becomes Aelina's wireless mic and remote over Wi-Fi. Now built and released with Aelina from the same code, with the same version, as `Evie.apk` next to `Aelina.apk`.
+- Evie has Aelina's design: the Core logo header, light and dark mode on the held moon, a held power button that stops Evie and closes her, and the holographic core. Tap the core to listen, hold it to converse, STOP to end. The core turns ice blue while the panel listens; the corner readouts show the panel, state, mic and noise suppression.
+
 **Changed**
+- The design (palette, theme, Core logo, holographic core, header buttons) and the Wi-Fi link to the phone are shared code that both apps compile, so they always look alike and always understand each other.
 - The Core screen no longer shows protocol names: no protocol chips on the phone, and the side panel on the smart panel shows only the protocol count. Every protocol still runs when said, and all of them stay listed on the Protocols screen.
 - The protocol editor's "Show on Core screen" switch and the HIDE tag are gone, since nothing is shown there now. Old backups with hidden protocols still import.
 
