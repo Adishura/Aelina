@@ -74,6 +74,12 @@
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
 
+## Unreleased
+
+**Changed**
+- The Core screen no longer shows protocol names: no protocol chips on the phone, and the side panel on the smart panel shows only the protocol count. Every protocol still runs when said, and all of them stay listed on the Protocols screen.
+- The protocol editor's "Show on Core screen" switch and the HIDE tag are gone, since nothing is shown there now. Old backups with hidden protocols still import.
+
 ## RC XXXIII · Nucleus
 
 *15 December 2026*

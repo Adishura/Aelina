@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -20,7 +19,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -41,9 +39,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -65,11 +60,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -226,37 +216,18 @@ fun Shell(
     }
 }
 
-/** Home: the core in the middle, systems on the left, protocols on the right. */
+/** Home: the core in the middle, systems on the left, the protocol count on the right. Protocol names are never shown here. */
 @Composable
-fun HudScreen(state: CaelusState, wide: Boolean, onListen: () -> Unit, onRun: (Protocol) -> Unit, onConverse: () -> Unit = {}) {
+fun HudScreen(state: CaelusState, wide: Boolean, onListen: () -> Unit, onConverse: () -> Unit = {}) {
     Column(Modifier.fillMaxSize()) {
         if (wide) {
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 SystemsPanel(state, Modifier.width(240.dp).fillMaxHeight())
                 CoreArea(state, onListen, onConverse, Modifier.weight(1f).fillMaxHeight())
-                ProtocolsPanel(state, onRun, Modifier.width(280.dp).fillMaxHeight())
+                ProtocolsPanel(state, Modifier.width(280.dp).fillMaxHeight())
             }
         } else {
             CoreArea(state, onListen, onConverse, Modifier.weight(1f).fillMaxWidth())
-            // A soft fade at the right edge shows the row scrolls instead of cutting a chip off sharply.
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(end = 40.dp),
-                // Holds its height while protocols load, so nothing above or below jumps.
-                modifier = Modifier.padding(top = 16.dp).heightIn(min = 42.dp)
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        val f = 48.dp.toPx()
-                        drawRect(
-                            Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - f, endX = size.width),
-                            topLeft = Offset(size.width - f, 0f), size = Size(f, size.height), blendMode = BlendMode.DstIn,
-                        )
-                    },
-            ) {
-                // Hidden protocols still answer when said; they just aren't offered here.
-                items(state.protocols.filterNot { it.hidden }, key = { it.id }) { c -> Chip(c) { onRun(c) } }
-            }
         }
         Spacer(Modifier.height(24.dp))
         Transcript(state)
@@ -454,28 +425,12 @@ private fun SystemsPanel(state: CaelusState, modifier: Modifier) {
     }
 }
 
+/** Protocols aren't listed on the Core screen: only how many there are. Say one to run it. */
 @Composable
-private fun ProtocolsPanel(state: CaelusState, onRun: (Protocol) -> Unit, modifier: Modifier) {
-    Column(modifier.padding(start = 32.dp)) {
-        PanelTitle("PROTOCOLS  %02d/%02d".format(state.protocols.size, ProtocolStore.MAX))
-        Spacer(Modifier.height(14.dp))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(state.protocols.filterNot { it.hidden }, key = { it.id }) { c ->
-                val live = c.hasLink || c.hasReply
-                Row(
-                    Modifier.fillMaxWidth().clickable { onRun(c) }.padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(5.dp).background(if (live) Gold else Line, RoundedCornerShape(50)))
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        c.phrase, color = if (live) Pale else Muted, fontSize = 15.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                    )
-                    Text(kind(c), color = Muted, fontFamily = Mono, fontSize = 10.sp)
-                }
-            }
-        }
+private fun ProtocolsPanel(state: CaelusState, modifier: Modifier) {
+    Column(modifier.padding(start = 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        PanelTitle("PROTOCOLS  %02d".format(state.protocols.size))
+        Text("Say a protocol to run it.", color = Muted, fontSize = 14.sp)
     }
 }
 
@@ -623,18 +578,6 @@ internal fun Readout(label: String, value: String, ok: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = Muted, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
         Text(value, color = if (ok) Pale else Muted, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 1.sp)
-    }
-}
-
-@Composable
-private fun Chip(c: Protocol, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .border(1.dp, Line, RoundedCornerShape(50))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-    ) {
-        Text(c.phrase, color = if (c.hasLink || c.hasReply) Pale else Muted, fontSize = 14.sp)
     }
 }
 

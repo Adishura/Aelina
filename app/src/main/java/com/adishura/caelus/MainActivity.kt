@@ -128,7 +128,7 @@ class MainActivity : ComponentActivity() {
                     onPower = ::powerOff,
                 ) { wide ->
                     when (tab) {
-                        Tab.Core -> HudScreen(s, wide, onListen = ::listen, onRun = caelus::run, onConverse = ::converse)
+                        Tab.Core -> HudScreen(s, wide, onListen = ::listen, onConverse = ::converse)
                         Tab.Speak -> SpeakScreen(s, wide, onSpeak = caelus::speak, onStop = caelus::stopAll, onForget = caelus::forgetSpoken)
                         Tab.Ask -> AskScreen(
                             s, wide,
