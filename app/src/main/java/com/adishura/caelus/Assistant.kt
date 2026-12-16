@@ -125,6 +125,13 @@ data class CaelusState(
     val evieAuto: Boolean = false,
     /** A phone mic is on the network and has been heard from recently. */
     val phoneConnected: Boolean = false,
+    /** Cloud protocols: the GitHub repo they come from (blank: off), how many there are, and the last sync result. */
+    val cloudRepo: String = "",
+    val cloudCount: Int = 0,
+    val cloudNote: String = "",
+    val syncing: Boolean = false,
+    /** The start-up sync has finished (or cloud protocols are off). */
+    val cloudDone: Boolean = true,
 )
 
 /**
@@ -156,9 +163,15 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     private var askJob: Job? = null
     private var sayJob: Job? = null
     private val main = Handler(Looper.getMainLooper())
+    /** Protocols made on this device, including any a cloud protocol with the same phrase replaces for now. */
+    private var local: List<Protocol> = store.load()
+    /** Cloud protocols from the last good sync. */
+    private var cloud: List<Protocol> = store.cloud
     private val _state = MutableStateFlow(
         CaelusState(
-            protocols = store.load(), address = store.address, spoken = store.spoken, notes = store.notes, recent = store.recent,
+            protocols = Cloud.merge(local, cloud),
+            cloudRepo = store.cloudRepo, cloudCount = cloud.size, cloudNote = syncedNote(store.cloudSynced, cloud.size),
+            cloudDone = Cloud.url(store.cloudRepo) == null, address = store.address, spoken = store.spoken, notes = store.notes, recent = store.recent,
             operational = false,
             memories = memory.memories, conversations = memory.conversations,
             gate = store.gate, deepThink = store.deepThink, thinkBudget = store.thinkBudget, evieAuto = store.evieAuto,
@@ -191,6 +204,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     private val you get() = _state.value.address
 
     init {
+        syncCloud()
         StorageService.unpack(app, "model-en-in", "model",
             { m -> model = m; maybeGreet() },
             { e -> _state.update { it.copy(mode = Mode.Broken, operational = true, line = "Speech recognition failed to load: ${e.message}") } },
@@ -520,6 +534,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
     private fun handle(heard: String) {
         Memory.command(heard)?.let { return memoryCommand(it) }
+        if (Matcher.isSync(heard)) return syncCloud(byVoice = true)
         if (Matcher.isQuestion(heard)) return askByVoice()
         when (val r = Matcher.match(heard, _state.value.protocols)) {
             is Matcher.Result.Match -> run(r.protocol)
@@ -644,14 +659,17 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
     /** False when the list is full. */
     fun saveProtocol(p: Protocol): Boolean {
+        if (p.cloud) return true // read-only here: changed on GitHub
         val list = _state.value.protocols
         val exists = list.any { it.id == p.id }
-        if (!exists && list.size >= ProtocolStore.MAX) return false
+        if (!exists && list.count { !it.cloud } >= ProtocolStore.MAX) return false
         setProtocols(if (exists) list.map { if (it.id == p.id) p else it } else list + p)
         return true
     }
 
-    fun deleteProtocol(p: Protocol) = setProtocols(_state.value.protocols.filterNot { it.id == p.id })
+    fun deleteProtocol(p: Protocol) {
+        if (!p.cloud) setProtocols(_state.value.protocols.filterNot { it.id == p.id })
+    }
 
     /** Removes [p] from the protocols; with [keep] it moves into the knowledge core instead of being deleted. */
     fun removeProtocol(p: Protocol, keep: Boolean) {
@@ -661,8 +679,10 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
     /** Clears every protocol. Yes: start fresh. No ([keep]): they move into the knowledge core. */
     fun clearProtocols(keep: Boolean) {
-        if (keep) addNotes(_state.value.protocols)
-        setProtocols(emptyList())
+        if (keep) addNotes(local)
+        local = emptyList()
+        store.save(local)
+        _state.update { it.copy(protocols = Cloud.merge(local, cloud)) }
     }
 
     private fun addNotes(moved: List<Protocol>) {
@@ -675,7 +695,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
     /** Moves notes back into the protocols, as many as fit. Returns how many were restored. */
     fun restoreNotes(list: List<Protocol>): Int {
-        val room = ProtocolStore.MAX - _state.value.protocols.size
+        val room = ProtocolStore.MAX - _state.value.protocols.count { !it.cloud }
         val back = list.take(room.coerceAtLeast(0))
         if (back.isEmpty()) return 0
         val ids = back.map { it.id }.toSet()
@@ -689,19 +709,94 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(notes = list) }
     }
 
+    /**
+     * Saves the local protocols in [list] (cloud ones are never saved here). Local protocols a cloud
+     * protocol replaces aren't in the list Aelina shows, so they are carried over unchanged.
+     */
     private fun setProtocols(list: List<Protocol>) {
-        store.save(list)
-        _state.update { it.copy(protocols = list) }
+        val keys = cloud.map { Matcher.clean(it.phrase) }.toSet()
+        val mine = list.filterNot { it.cloud }
+        val ids = mine.map { it.id }.toSet()
+        local = mine + local.filter { Matcher.clean(it.phrase) in keys && it.id !in ids }
+        store.save(local)
+        _state.update { it.copy(protocols = Cloud.merge(local, cloud)) }
     }
+
+    // ------------------------------------------------------------------ cloud protocols
+
+    /** Changes where the cloud protocols come from, then syncs. Blank turns them off. */
+    fun setCloudRepo(repo: String) {
+        store.cloudRepo = repo
+        _state.update { it.copy(cloudRepo = store.cloudRepo) }
+        if (Cloud.url(store.cloudRepo) == null) {
+            cloud = emptyList()
+            store.cloud = cloud
+            store.cloudSynced = 0L
+            _state.update { it.copy(protocols = Cloud.merge(local, cloud), cloudCount = 0, cloudNote = "") }
+        } else {
+            syncCloud()
+        }
+    }
+
+    /**
+     * Fetches the cloud protocols from GitHub. At start-up it is quiet; asked by voice ("update
+     * protocols"), Aelina says how it went. A failed sync keeps the last good copy.
+     */
+    fun syncCloud(byVoice: Boolean = false) {
+        val url = Cloud.url(store.cloudRepo)
+        if (url == null) {
+            _state.update { it.copy(cloudDone = true) }
+            if (byVoice) say("Cloud protocols are off, $you. Add a GitHub repo in Settings.")
+            return
+        }
+        if (_state.value.syncing) return
+        _state.update { it.copy(syncing = true) }
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.IO) { Cloud.fetch(url) }
+            val kept = cloud.size
+            val (note, line) = when (r) {
+                is Cloud.Result.Ok -> {
+                    cloud = r.protocols
+                    store.cloud = cloud
+                    store.cloudSynced = System.currentTimeMillis()
+                    syncedNote(store.cloudSynced, cloud.size) to
+                        "Protocols updated, $you. ${cloud.size} from the cloud."
+                }
+                Cloud.Result.NotFound ->
+                    "No ${Cloud.FILE} found in ${store.cloudRepo}" + keptNote(kept) to
+                        "I couldn't find the protocols file on GitHub, $you."
+                Cloud.Result.BadFile ->
+                    "${Cloud.FILE} has a mistake in it" + keptNote(kept) to
+                        "The protocols file on GitHub has a mistake, $you. I kept the saved protocols."
+                is Cloud.Result.Offline ->
+                    "Couldn't reach GitHub (${r.why})" + keptNote(kept) to
+                        "I couldn't reach GitHub, $you. Using the saved protocols."
+            }
+            _state.update {
+                it.copy(
+                    protocols = Cloud.merge(local, cloud), cloudCount = cloud.size, cloudNote = note,
+                    syncing = false, cloudDone = true,
+                )
+            }
+            if (byVoice) say(line)
+        }
+    }
+
+    private fun keptNote(n: Int) = if (n > 0) " · using the saved $n" else ""
+
+    private fun syncedNote(at: Long, n: Int): String =
+        if (at == 0L) "" else "Synced %s · %d protocol%s".format(
+            java.text.SimpleDateFormat("d MMM, HH:mm", Locale.getDefault()).format(java.util.Date(at)), n, if (n == 1) "" else "s",
+        )
 
     // ------------------------------------------------------------------ backup
 
     /** Protocols, knowledge notes and address as one file, for Data settings → Export. */
-    fun backup(): String = store.backupJson(_state.value.protocols, _state.value.notes, _state.value.address)
+    fun backup(): String = store.backupJson(_state.value.protocols.filterNot { it.cloud }, _state.value.notes, _state.value.address)
 
     /** Says how an export went, in Data settings. */
     fun exported(ok: Boolean) {
-        val n = _state.value.protocols.size
+        val n = _state.value.protocols.count { !it.cloud }
         _state.update { it.copy(dataNote = if (ok) "Exported $n protocol${if (n == 1) "" else "s"}." else "Export failed. Try another folder.") }
     }
 
@@ -715,7 +810,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(dataNote = "That file isn't an Aelina backup.") }
             return
         }
-        var list = _state.value.protocols
+        var list = _state.value.protocols.filterNot { it.cloud }
         var updated = 0
         var added = 0
         var full = 0
@@ -1126,6 +1221,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
     private fun onConversation(heard: String) {
         lastHeardAt = System.currentTimeMillis()
+        if (Matcher.isSync(heard)) return syncCloud(byVoice = true)
         when (val turn = Matcher.conversationTurn(heard, _state.value.protocols)) {
             Matcher.Turn.End -> endConversation("Conversation mode ended, $you.")
             Matcher.Turn.Noise -> converse()

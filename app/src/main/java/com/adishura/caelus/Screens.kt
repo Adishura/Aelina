@@ -157,6 +157,8 @@ fun ProtocolsScreen(
     onEvieAuto: (Boolean) -> Unit = {},
     onDeepThink: (Boolean) -> Unit = {},
     onBrainOn: (Boolean) -> Unit = {},
+    onCloudRepo: (String) -> Unit = {},
+    onSync: () -> Unit = {},
     data: DataActions = DataActions(),
 ) {
     var editing by remember { mutableStateOf<Protocol?>(null) }
@@ -164,7 +166,7 @@ fun ProtocolsScreen(
     var clearing by remember { mutableStateOf(false) }
     var showNotes by remember { mutableStateOf(false) }
     var address by remember(state.address) { mutableStateOf(state.address) }
-    val full = state.protocols.size >= ProtocolStore.MAX
+    val full = state.protocols.count { !it.cloud } >= ProtocolStore.MAX
 
     var settings by remember { mutableStateOf(false) }
     var storage by remember { mutableStateOf(false) }
@@ -222,7 +224,7 @@ fun ProtocolsScreen(
                     Modifier.fillMaxWidth().clickable { editing = p }.padding(vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(kind(p), color = Muted, fontFamily = Mono, fontSize = 11.sp, modifier = Modifier.width(56.dp))
+                    Text(if (p.cloud) "CLOUD" else kind(p), color = if (p.cloud) Gold else Muted, fontFamily = Mono, fontSize = 11.sp, modifier = Modifier.width(56.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(p.phrase, color = Pale, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
@@ -258,7 +260,11 @@ fun ProtocolsScreen(
         }
     }
 
-    editing?.let { p ->
+    editing?.takeIf { it.cloud }?.let { p ->
+        CloudDialog(p, state.cloudRepo, onRun = { onRun(it); editing = null }, onDismiss = { editing = null })
+    }
+
+    editing?.takeIf { !it.cloud }?.let { p ->
         ProtocolDialog(
             start = p,
             teaching = state.mode == Mode.Teaching,
@@ -321,7 +327,7 @@ fun ProtocolsScreen(
     if (settings) SettingsDialog(
         state = state, address = address, onAddressChange = { address = it.take(30) }, onAddress = onAddress,
         onGate = onGate, onEvieAuto = onEvieAuto, onGauntlet = onGauntlet, onPreview = onPreview,
-        onDeepThink = onDeepThink, onBrainOn = onBrainOn,
+        onDeepThink = onDeepThink, onBrainOn = onBrainOn, onCloudRepo = onCloudRepo, onSync = onSync,
         onStorage = { settings = false; data.refresh(); storage = true },
         onClose = { settings = false },
     )
@@ -386,9 +392,12 @@ private fun SettingsDialog(
     onPreview: (String) -> Unit,
     onDeepThink: (Boolean) -> Unit,
     onBrainOn: (Boolean) -> Unit,
+    onCloudRepo: (String) -> Unit,
+    onSync: () -> Unit,
     onStorage: () -> Unit,
     onClose: () -> Unit,
 ) {
+    var repo by remember(state.cloudRepo) { mutableStateOf(state.cloudRepo) }
     @Composable fun Note(t: String) = Text(t, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     @Composable fun Choice(label: String, on: Boolean, onClick: () -> Unit) =
         TextButton(onClick = onClick, modifier = Modifier.semantics { selected = on }) { Text(label, color = if (on) Gold else Muted) }
@@ -454,6 +463,28 @@ private fun SettingsDialog(
                     Toggle("Deep think", state.deepThink, onDeepThink)
                     Note("The knowledge core reasons before it answers: slower, more careful. Also on the top bar.")
                 }
+
+                Section("CLOUD PROTOCOLS")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        repo, { repo = it.take(120) }, label = { Text("GitHub repo") },
+                        placeholder = { Text(Cloud.DEFAULT_REPO) }, singleLine = true, modifier = Modifier.weight(1f),
+                    )
+                    if (repo.trim() != state.cloudRepo) TextButton(onClick = { onCloudRepo(repo) }) { Text("Save") }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Note(
+                        when {
+                            state.cloudRepo.isBlank() -> "Off. Add a repo to sync protocols from its ${Cloud.FILE}."
+                            state.syncing -> "Syncing…"
+                            state.cloudNote.isNotBlank() -> state.cloudNote
+                            else -> "Not synced yet"
+                        },
+                    )
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = onSync, enabled = state.cloudRepo.isNotBlank() && !state.syncing) { Text("Sync now") }
+                }
+                Note("Protocols from ${Cloud.FILE} in this repo sync at start-up, or say \"update protocols\". They are read-only here: change them on GitHub. Saved copies work without internet.")
 
                 Section("DATA")
                 TextButton(onClick = onStorage) { Text("Data & storage", color = Pale) }
@@ -740,5 +771,27 @@ private fun ProtocolDialog(
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
         },
+    )
+}
+
+/** A cloud protocol: shown read-only, since it is changed in the GitHub file. */
+@Composable
+private fun CloudDialog(p: Protocol, repo: String, onRun: (Protocol) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(p.phrase) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("CLOUD", color = Gold, fontFamily = Mono, fontSize = 12.sp, letterSpacing = 2.sp)
+                if (p.reply.isNotBlank()) Text("Says  “${p.reply}”", style = MaterialTheme.typography.bodyMedium)
+                if (p.link.isNotBlank()) Text("Opens  ${p.link}", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    "From ${Cloud.FILE} in $repo. To change or remove it, edit that file on GitHub, then sync.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onRun(p) }) { Text("Run") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
     )
 }

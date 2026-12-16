@@ -159,6 +159,8 @@ class MainActivity : ComponentActivity() {
                             onEvieAuto = caelus::setEvieAuto,
                             onDeepThink = caelus::setDeepThink,
                             onBrainOn = caelus::setBrainOn,
+                            onCloudRepo = caelus::setCloudRepo,
+                            onSync = { caelus.syncCloud(byVoice = false) },
                             data = DataActions(
                                 refresh = { caelus.refreshStorage(); caelus.clearDataNote() },
                                 deleteMemory = caelus::deleteMemory, clearMemories = caelus::clearMemories,

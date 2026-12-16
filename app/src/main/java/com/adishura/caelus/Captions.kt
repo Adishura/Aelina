@@ -58,7 +58,8 @@ object AppGuide {
         "Fourth, Protocols (three lines): the operator's voice commands, each with a reply, a link to open, or both, with search, categories and the Settings button.",
         "After a thin divider come two small buttons that work only when held: a moon or sun (hold it to switch between dark and light mode) and a power button (hold it to close Aelina safely).",
         "Deep think is on the Ask screen, with the SMART model: you think a question through before answering, slower but more careful. It is also in Settings.",
-        "Settings, on the Protocols screen, has four groups: Audio (microphone, noise gate, voice test), Hardware (Vambrace buttons), Assistant (how you address the operator, knowledge core, deep think) and Data.",
+        "Settings, on the Protocols screen, has five groups: Audio (microphone, noise gate, voice test), Hardware (Vambrace buttons), Assistant (how you address the operator, knowledge core, deep think), Cloud protocols and Data.",
+        "Cloud protocols come from a protocols file in a GitHub repo, set in Settings. They sync at start-up or when the operator says update protocols, are marked CLOUD on the Protocols screen, and are changed on GitHub, not here.",
     )
 
     fun facts(question: String): List<String> {

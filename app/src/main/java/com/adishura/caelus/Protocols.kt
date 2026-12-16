@@ -26,6 +26,8 @@ data class Protocol(
     val category: String = "",
     /** Kept and still answers when said, but not shown on the Core screen. */
     val hidden: Boolean = false,
+    /** Comes from the cloud protocols file on GitHub: read-only here, changed on GitHub. */
+    val cloud: Boolean = false,
 ) {
     fun allPhrases(): List<String> = (listOf(phrase) + sayings).filter { it.isNotBlank() }
     val hasReply get() = reply.isNotBlank()
@@ -89,6 +91,22 @@ class ProtocolStore(context: Context) {
             )
         }
     }.getOrNull()
+
+    /** Cloud protocols from the last good sync, kept so they work offline. */
+    var cloud: List<Protocol>
+        get() = prefs.getString(CLOUD_KEY, null)?.let { parse(it) }.orEmpty().map { it.copy(cloud = true) }
+        @android.annotation.SuppressLint("ApplySharedPref")
+        set(v) { prefs.edit().putString(CLOUD_KEY, toJson(v)).commit() }
+
+    /** Where the cloud protocols live: "owner/repo" (its protocols.json on main) or a full link. Blank: off. */
+    var cloudRepo: String
+        get() = prefs.getString("cloud_repo", Cloud.DEFAULT_REPO) ?: Cloud.DEFAULT_REPO
+        set(v) { prefs.edit().putString("cloud_repo", v.trim()).apply() }
+
+    /** When the cloud protocols were last fetched, 0 if never. */
+    var cloudSynced: Long
+        get() = prefs.getLong("cloud_synced", 0L)
+        set(v) { prefs.edit().putLong("cloud_synced", v).apply() }
 
     // commit(), not apply(): protocols are on disk before the app can be closed.
     @android.annotation.SuppressLint("ApplySharedPref")
@@ -202,6 +220,7 @@ class ProtocolStore(context: Context) {
     companion object {
         /** Backup file format version, for future changes. */
         const val BACKUP_FORMAT = 1
+        const val CLOUD_KEY = "cloud"
         const val MAX = 50
         const val MAX_SPOKEN = 6
         // A fresh list: nothing from earlier versions is carried over.
