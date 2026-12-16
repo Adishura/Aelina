@@ -9,7 +9,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
+import android.content.BroadcastReceiver
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.media.AudioFormat
@@ -43,6 +46,11 @@ data class PhoneMicState(
     /** The phone's own noise suppression is switched on. */
     val suppressor: Boolean = false,
     val error: String = "",
+    /** Phone battery in percent (-1 until known), and whether it is charging. */
+    val battery: Int = -1,
+    val charging: Boolean = false,
+    /** Evie is speaking a line. */
+    val speaking: Boolean = false,
 )
 
 /**
@@ -61,14 +69,23 @@ class PhoneMicService : Service() {
             this, NOTE_ID, notification(),
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0,
         )
-        if (engine == null) engine = Engine(this).also { it.start() }
+        if (engine == null) {
+            engine = Engine(this).also { it.start() }
+            ContextCompat.registerReceiver(this, battery, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(battery) }
         engine?.stop()
         engine = null
         super.onDestroy()
+    }
+
+    /** The phone's battery, live: the POWER readout and the low-power warnings. */
+    private val battery = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) { engine?.battery(intent) }
     }
 
     private fun notification(): Notification {
@@ -90,11 +107,22 @@ class PhoneMicService : Service() {
         @Volatile private var running = true
         @Volatile private var panel: InetAddress? = null
         @Volatile private var listeningAt = 0L
+        @Volatile private var beaconAt = 0L
+        private val voice = EvieVoice(context)
+        private val settings = EvieSettings(context)
+        /** Warnings already given since the phone last charged (see [Lines.WARN_AT]). */
+        private val warned = mutableSetOf<Int>()
+        private var greeted = false
+        @Volatile private var wasSending = false
         private var socket: DatagramSocket? = null
         private var lock: WifiManager.MulticastLock? = null
 
         fun start() {
             _state.value = PhoneMicState(running = true)
+            voice.onSpeaking = { on -> _state.update { it.copy(speaking = on) } }
+            voice.load()
+            // The greeting waits for the first battery reading, so it can say the power level.
+            context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { battery(it) }
             // Many phones drop broadcast packets unless an app asks for them.
             lock = context.applicationContext.getSystemService(WifiManager::class.java)
                 ?.createMulticastLock("evie-mic")?.apply { setReferenceCounted(false); acquire() }
@@ -114,7 +142,31 @@ class PhoneMicService : Service() {
             Thread(::record, "evie-mic").start()
         }
 
+        /** A battery update: shown live, greets on the first, warns at 20 and 10 percent. */
+        fun battery(intent: Intent) {
+            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+            if (level < 0 || scale <= 0) return
+            val pct = level * 100 / scale
+            val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+            val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+            _state.update { it.copy(battery = pct, charging = charging) }
+            val you = settings.you
+            if (!greeted) {
+                greeted = true
+                val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                voice.say(Lines.greeting(hour, you) + " " + Lines.power(pct, charging) + " " + Lines.connecting(you))
+                // Already below a warning level at start: the power level just said covers it.
+                Lines.WARN_AT.filter { pct <= it }.let { warned += it }
+                return
+            }
+            if (charging) { warned.clear(); return }
+            val due = Lines.WARN_AT.filter { pct <= it && it !in warned }
+            if (due.isNotEmpty()) { warned += due; voice.say(Lines.lowPower(pct, you)) }
+        }
+
         fun stop() {
+            voice.release()
             running = false
             runCatching { socket?.close() }
             runCatching { lock?.release() }
@@ -130,16 +182,30 @@ class PhoneMicService : Service() {
                     packet.length = buf.size
                     socket?.receive(packet) ?: break
                 } catch (_: java.net.SocketTimeoutException) {
+                    lostCheck()
                     continue
                 } catch (_: Exception) {
                     if (!running) break else continue
                 }
-                if (!Link.startsWith(buf, packet.length, Link.BEACON)) continue
+                if (!Link.startsWith(buf, packet.length, Link.BEACON)) { lostCheck(); continue }
+                beaconAt = System.currentTimeMillis()
                 if (panel != packet.address) {
+                    val first = panel == null
                     panel = packet.address
                     _state.update { it.copy(panel = packet.address.hostAddress) }
+                    if (first) voice.say(Lines.established(settings.you))
                 }
                 if (packet.length > Link.BEACON.size && buf[Link.BEACON.size].toInt() == 1) listeningAt = System.currentTimeMillis()
+            }
+        }
+
+        /** No announcement from the panel for a while: the connection is lost. */
+        private fun lostCheck() {
+            if (panel != null && System.currentTimeMillis() - beaconAt > LOST_MS) {
+                panel = null
+                _state.update { it.copy(panel = null, sending = false) }
+                voice.setListening(false)
+                voice.say(Lines.lost(settings.you))
             }
         }
 
@@ -173,6 +239,8 @@ class PhoneMicService : Service() {
                     val now = System.currentTimeMillis()
                     val to = panel
                     val sending = to != null && now - listeningAt < LISTENING_MS
+                    // Evie falls silent the moment the panel listens, so her voice never reaches it.
+                    if (sending != wasSending) { wasSending = sending; voice.setListening(sending) }
                     if (sending && to != null) {
                         packet.clear()
                         packet.put(Link.AUDIO)
@@ -216,6 +284,8 @@ class PhoneMicService : Service() {
         const val ACTION_STOP = "evie.stop"
         private const val CHANNEL = "phone_mic"
         private const val NOTE_ID = 47
+        /** No announcement from the panel for this long: the connection counts as lost. */
+        private const val LOST_MS = 5000L
         /** The panel counts as listening for this long after its last announcement saying so. */
         private const val LISTENING_MS = 700L
 

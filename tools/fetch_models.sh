@@ -8,7 +8,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 ASSETS=app/src/main/assets
-JNI=app/src/main/jniLibs
+# The voice (Jenny) and its native engine are shared by Aelina and Evie.
+VOICE=shared/assets
+JNI=shared/jniLibs
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
@@ -53,17 +55,17 @@ fi
 
 # 3. Voice: Piper "Jenny (Dioco)", British female, for sherpa-onnx, plus English espeak data.
 #    Dataset terms: free incl. commercial use; apps must credit the voice as "Jenny (Dioco)".
-if [ ! -f "$ASSETS/tts/en_GB-jenny_dioco-medium.onnx" ]; then
+if [ ! -f "$VOICE/tts/en_GB-jenny_dioco-medium.onnx" ]; then
   fetch https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-jenny_dioco-medium.tar.bz2 "$TMP/jenny.tar.bz2" \
     a0888024569bafbefc05a4b48ddf8419d8dbbf3205f4af37cf7c6f1a87cc20c5
-  rm -rf "$ASSETS/tts" && mkdir -p "$ASSETS/tts"
+  rm -rf "$VOICE/tts" && mkdir -p "$VOICE/tts"
   J=vits-piper-en_GB-jenny_dioco-medium
   tar xjf "$TMP/jenny.tar.bz2" -C "$TMP" "$J/en_GB-jenny_dioco-medium.onnx" "$J/tokens.txt" "$J/MODEL_CARD" \
     $(printf "$J/espeak-ng-data/%s " en_dict intonations phondata phonindex phontab \
       lang/gmw/en lang/gmw/en-029 lang/gmw/en-GB-scotland lang/gmw/en-GB-x-gbclan lang/gmw/en-GB-x-gbcwmd \
       lang/gmw/en-GB-x-rp lang/gmw/en-US lang/gmw/en-US-nyc)
-  cp -r "$TMP/$J/." "$ASSETS/tts/"
-  ( cd "$ASSETS/tts" && sha256sum -c --quiet ) <<'LIST'
+  cp -r "$TMP/$J/." "$VOICE/tts/"
+  ( cd "$VOICE/tts" && sha256sum -c --quiet ) <<'LIST'
 bd5207a2752d8766a8b771437776fd7575031a9f9876eaf13b8db778b150993a  en_GB-jenny_dioco-medium.onnx
 87c8ef66eae5473ed0cc0366b3964c736ca6c5f676c979522ea31234e47430b9  tokens.txt
 LIST

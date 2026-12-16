@@ -1,7 +1,6 @@
 package com.adishura.evie
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -10,6 +9,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,7 +24,7 @@ class MainActivity : ComponentActivity() {
         if (granted[Manifest.permission.RECORD_AUDIO] == true) PhoneMicService.start(this)
     }
 
-    private val prefs by lazy { getSharedPreferences("evie", Context.MODE_PRIVATE) }
+    private val settings by lazy { EvieSettings(this) }
 
     private fun start() {
         val wanted = buildList {
@@ -36,9 +38,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Palette.light = prefs.getBoolean("light", false)
+        Palette.light = settings.light
         setContent {
             val s by PhoneMicService.state.collectAsStateWithLifecycle()
+            var voice by remember { mutableStateOf(VoicePrefs(settings.you, settings.quiet, settings.earOnly)) }
             // Dark status bar icons on paper, light ones on the dark HUD.
             LaunchedEffect(Palette.light) {
                 WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = Palette.light
@@ -51,7 +54,14 @@ class MainActivity : ComponentActivity() {
                     onCommand = { PhoneMicService.command(it) },
                     onTheme = {
                         Palette.light = !Palette.light
-                        prefs.edit().putBoolean("light", Palette.light).apply()
+                        settings.light = Palette.light
+                    },
+                    prefs = voice,
+                    onPrefs = {
+                        voice = it
+                        settings.you = it.you
+                        settings.quiet = it.quiet
+                        settings.earOnly = it.earOnly
                     },
                     onPower = {
                         PhoneMicService.stop(this)

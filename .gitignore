@@ -10,7 +10,8 @@ tools/*.onnx*
 
 # Downloaded by tools/fetch_models.sh (about 120 MB), not kept in git.
 app/src/main/assets/model-en-in/
-app/src/main/assets/tts/
+shared/assets/
+shared/jniLibs/
 app/src/main/jniLibs/
 .kotlin/
 app/src/main/assets/asr/
