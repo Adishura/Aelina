@@ -260,7 +260,7 @@ The speech models (about 120 MB) are downloaded and checked by SHA-256, not stor
 
 | Contributor | Role |
 |:--|:--|
-| Aditya Sai Prasad, M.Sc. Entomology (ASRB NET) | Concept and Science |
+| Aditya Sai Prasad, M.Sc. Agri Entomology (ASRB NET) | Concept and Science |
 | Anuradha | Constant support and motivation |
 | @niyush_04 | Special thanks |
 | @ZabukaZuzu | Special thanks |
@@ -291,13 +291,14 @@ The voice is processed into Aelina's own sound on the device; it is not a copy o
 
 ## Releases
 
-Latest: **[RC XXXIII · Nucleus](CHANGELOG.md#rc-xxxiii--nucleus)**, 15 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
+Latest: **[RC XXXIV · Comes](CHANGELOG.md#rc-xxxiv--comes)**, 16 Dec 2026. Full notes are in the [changelog](CHANGELOG.md).
 
 <details>
 <summary><b>All releases</b></summary>
 
 | Release | Title | Date |
 |:--|:--|:--|
+| [RC XXXIV](CHANGELOG.md#rc-xxxiv--comes) | Comes | 16 Dec 2026 |
 | [RC XXXIII](CHANGELOG.md#rc-xxxiii--nucleus) | Nucleus | 15 Dec 2026 |
 | [RC XXXII](CHANGELOG.md#rc-xxxii--claritas) | Claritas | 15 Dec 2026 |
 | [RC XXXI](CHANGELOG.md#rc-xxxi--phineus) | Phineus | 15 Dec 2026 |

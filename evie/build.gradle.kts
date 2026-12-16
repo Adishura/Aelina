@@ -15,7 +15,7 @@ android {
         targetSdk = 35
         // Evie is released with Aelina and carries the same version (app/build.gradle.kts).
         versionCode = 35
-        versionName = "RC XXXIII Experimental"
+        versionName = "RC XXXIV Experimental"
         resourceConfigurations += listOf("en")
         // The voice engine ships for 64-bit ARM only, like Aelina.
         ndk { abiFilters += listOf("arm64-v8a") }
