@@ -70,8 +70,8 @@ class MainActivity : ComponentActivity() {
         if (uri != null) caelus.installBrain(uri)
     }
 
-    // With the phone mic, the panel's own microphone isn't used, so it needs no permission.
-    private fun hasMic() = caelus.state.value.phoneMic ||
+    // While Aelina listens through Evie, the panel's own microphone isn't used, so it needs no permission.
+    private fun hasMic() = (caelus.state.value.evieAuto && caelus.state.value.phoneConnected) ||
         ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     /** Listen, asking for the microphone the first time. */
@@ -156,7 +156,7 @@ class MainActivity : ComponentActivity() {
                             onAddress = caelus::setAddress,
                             onGauntlet = { Gauntlet.openSettings(this) },
                             onGate = caelus::setGate,
-                            onPhoneMic = caelus::setPhoneMic,
+                            onEvieAuto = caelus::setEvieAuto,
                             onDeepThink = caelus::setDeepThink,
                             onBrainOn = caelus::setBrainOn,
                             onCloudRepo = caelus::setCloudRepo,

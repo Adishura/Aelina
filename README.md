@@ -17,7 +17,7 @@
   <a href="#knowledge-core-setup">Knowledge core</a> ·
   <a href="#evie">Evie</a> ·
   <a href="#gauntlet-mk-ii">Gauntlet</a> ·
-  <a href="#vambrace-mk-i">Vambrace</a> ·
+  <a href="#evie-band-planned">Evie Band</a> ·
   <a href="#technology">Technology</a> ·
   <a href="#credits">Credits</a> ·
   <a href="#releases">Releases</a> ·
@@ -32,7 +32,7 @@
 
 Aelina is an offline voice assistant for Android smart panels and phones. Say a phrase and she answers in her own voice, opens a teaching simulation, or both. Ask a question and a small language model on the panel answers in two or three spoken sentences. No internet, no account and no cloud service.
 
-She greets you by the time of day, understands made-up names through sound-alike matching and a "Teach my voice" button, and reads aloud anything you type in a calm British voice. The Aelina Gauntlet, an ESP32 wrist controller, lets the teacher open Aelina, make her listen or stop her from anywhere in the room.
+She greets you by the time of day, understands made-up names through sound-alike matching and a "Teach my voice" button, and reads aloud anything you type in a calm British voice. You can control her from anywhere in the room with your phone ([Evie](#evie)) or a wrist controller ([Gauntlet](#gauntlet-mk-ii)).
 
 ## How it works
 
@@ -50,7 +50,7 @@ You need Aelina. Evie and Evie Band are optional, and you pick one: either is a 
 | Job | Hears, opens, answers, speaks | Mic and remote | Mic and remote |
 | Needed | Yes | Optional | Optional |
 
-**How they talk:** Evie (or Evie Band) and Aelina must be on the same Wi-Fi. Aelina announces herself on the network; Evie finds her and shows LINKED. When you tap Evie's core, Aelina starts listening and Evie sends your voice to her. Aelina does the rest. Nothing leaves the classroom network.
+**How they talk:** Evie (or Evie Band) and Aelina must be on the same Wi-Fi. Aelina announces herself on the network; Evie finds her and shows LINKED. Aelina then turns off her own mic and listens through Evie; if Evie leaves, she switches back to her own mic by herself. When you tap Evie's core, Aelina starts listening and Evie sends your voice to her. Aelina does the rest. Nothing leaves the classroom network.
 
 ```
 Your voice → Evie (phone) or Evie Band → Wi-Fi → Aelina (panel) → simulation opens, Aelina replies
@@ -99,7 +99,7 @@ Your voice → Evie (phone) or Evie Band → Wi-Fi → Aelina (panel) → simula
 | Light and dark mode | Warm ink on paper for bright classrooms, or the gold-on-black HUD. Remembered across restarts | Hold the moon (or sun) at the top right |
 | Deep think | The knowledge core reasons before answering: more careful, a few seconds slower. Aelina says "One moment" at once; the DEPTH slider sets how long she may reason (128 tokens, quicker, to 256, more careful) | Ask → DEEP THINK ON, then DEPTH |
 | Remove or clear | Remove one protocol or clear them all. Each can be deleted for good or saved to the knowledge core, where Aelina still uses it to answer questions | Tap a protocol → Delete, or Protocols → SETTINGS → Clear all protocols |
-| Phone mic | [Evie](#evie), Aelina's small phone app, makes an Android phone with an earphone or clip-on mic her wireless mic and remote over Wi-Fi. Your voice is close to the mic, the room is far, so chatter drops away | Phone: install `Evie.apk`. Panel: Protocols → SETTINGS → Microphone → Phone |
+| Phone mic | [Evie](#evie), Aelina's small phone app, makes an Android phone with an earphone or clip-on mic her wireless mic and remote over Wi-Fi. Your voice is close to the mic, the room is far, so chatter drops away | Phone: install and open `Evie.apk`. Aelina switches to Evie's mic by herself (Microphone: Auto) |
 | Address | Aelina calls you sir, ma'am or any name; `{you}` in a reply becomes that name | Protocols → SETTINGS → Aelina calls me |
 
 **Highlights:** fully offline · own voice, no cloud · sound-alike matching · wake word "Aelina" · works with a Bluetooth remote or ESP32 keyboard
@@ -143,8 +143,8 @@ The knowledge core runs on the GPU where the device can, and on the CPU otherwis
 | Step | Where | What to do |
 |:--|:--|:--|
 | 1 | Phone | Install `Evie.apk` from the release, open Evie and allow the microphone |
-| 2 | Panel | Protocols → SETTINGS → Microphone → Phone |
-| 3 | Both | Same Wi-Fi, or the panel on the phone's hotspot. Evie shows LINKED, the panel's MIC readout PHONE · LINKED |
+| 2 | Panel | Nothing to set: with Microphone on Auto (the default), Aelina switches to Evie's mic when Evie connects and back to her own when Evie leaves |
+| 3 | Both | Same Wi-Fi, or the panel on the phone's hotspot. Evie shows LINKED, the panel's MIC readout EVIE · LINKED, and Aelina says "Evie connected" |
 | 4 | Phone | Tap the core to listen, hold it to converse, STOP to end. The purple core turns white while Aelina listens |
 
 | Evie says | When |
@@ -164,16 +164,15 @@ The phone's screen can be off; Evie keeps working until you stop her (a notifica
   <img src="assets/gauntlet_render.jpg" alt="Aelina Gauntlet Mk II, labelled concept render" width="100%">
 </p>
 
-A wrist controller for Aelina, worn on the left forearm. The ESP32 pairs with the panel as a Bluetooth keyboard named "Aelina Gauntlet" and sends one key per button, and a fourth when Listen is held. Two buttons sit on the palm on a thin flex cable; Listen sits on the forearm deck beside the OLED and the power switch. A clip-on wireless mic carries the teacher's voice to the panel separately. The render is an AI concept illustration; the sheets below are the build reference.
+**What it is:** a wrist controller with three buttons, worn on the forearm. It connects to the panel by Bluetooth, the way a wireless keyboard does, so you can open Aelina, make her listen or stop her from anywhere in the room.
 
-<table>
-  <tr>
-    <td width="50%"><a href="assets/gauntlet_design.jpg"><img src="assets/gauntlet_design.jpg" alt="Design and circuit sheet"></a><br><sub><b>Sheet 1 · Design and circuit</b></sub></td>
-    <td width="50%"><a href="assets/gauntlet_wiring.png"><img src="assets/gauntlet_wiring.png" alt="Wiring sketch"></a><br><sub><b>Sheet 2 · Wiring sketch</b></sub></td>
-  </tr>
-</table>
+**What it is not:** a microphone. Your voice still reaches Aelina through the panel's mic or through [Evie](#evie).
 
-Full-size sheets (3200 × 2120) for printing are in [`docs/gauntlet`](docs/gauntlet).
+The picture above is concept art. The wiring sketch below is the build guide.
+
+<p align="center"><a href="assets/gauntlet_wiring.png"><img src="assets/gauntlet_wiring.png" alt="Gauntlet wiring sketch" width="70%"></a><br><sub><b>Wiring sketch</b> · tap to open full size</sub></p>
+
+A full-size copy for printing is in [`docs/gauntlet`](docs/gauntlet).
 
 | Button | Where | GPIO (to GND) | Key | Action |
 |:--|:--|:--|:--|:--|
@@ -182,11 +181,11 @@ Full-size sheets (3200 × 2120) for printing are in [`docs/gauntlet`](docs/gaunt
 | Stop | Centre of the palm, recessed | 25 | F11 | Stops speech, listening or an answer at once |
 | Power | Forearm deck | — | — | Push on, push off; cuts the battery to the regulator |
 
-**Setup on the panel**
+**Setup, once**
 
-1. Flash [`tools/gauntlet/AelinaGauntlet`](tools/gauntlet/AelinaGauntlet/AelinaGauntlet.ino) (library: ESP32 BLE Keyboard by T-vK; board package esp32 2.0.17).
-2. Pair "Aelina Gauntlet" in the panel's Bluetooth settings.
-3. In Aelina, go to Protocols → SETTINGS → Gauntlet (or the panel's Settings → Accessibility) and switch on **Aelina Gauntlet**, so the keys work when Aelina is closed. Aelina reads only F9 to F12; it does not read the screen or other typing.
+1. **Load the code onto the ESP32:** open [`AelinaGauntlet.ino`](tools/gauntlet/AelinaGauntlet/AelinaGauntlet.ino) in the Arduino IDE and upload it (needs the library "ESP32 BLE Keyboard" by T-vK and the board package esp32 2.0.17).
+2. **Pair it:** on the panel, open Bluetooth settings and pair "Aelina Gauntlet", like any Bluetooth keyboard.
+3. **Switch it on in Aelina:** Protocols → SETTINGS → Gauntlet → **Aelina Gauntlet** on. Now the buttons work even when Aelina is closed. Aelina only reads the gauntlet's four keys, never the screen or other typing.
 
 <details>
 <summary><b>Parts and wiring notes</b></summary>
@@ -208,11 +207,15 @@ Full-size sheets (3200 × 2120) for printing are in [`docs/gauntlet`](docs/gaunt
 
 </details>
 
-## Vambrace Mk I
+## Evie Band (planned)
 
-<p align="center"><img src="docs/vambrace/layout.svg" alt="Vambrace Mk I layout" width="60%"></p>
+<p align="center"><img src="docs/vambrace/layout.svg" alt="Evie Band layout" width="60%"></p>
 
-A lighter wrist remote and mic: an ESP32-C3 SuperMini, a 0.96" OLED showing whether Aelina is online, three buttons (Listen, Talk, Stop) and an INMP441 mic in a 45 mm pod on a velcro strap. It talks to the panel over Wi-Fi like [Evie](#evie), so it needs no Bluetooth pairing; parts come to about ₹850–900. Design only, no firmware yet. Layout, parts, wiring and an image prompt: [`docs/vambrace`](docs/vambrace/README.md).
+**What it is:** Evie on your wrist, without a phone. A small strap-on pod with a mic, three buttons (Listen, Talk, Stop) and a tiny screen that shows whether Aelina is online.
+
+**How it differs from the Gauntlet:** the Gauntlet only has buttons. The Evie Band also has a mic, so it carries your voice to Aelina over Wi-Fi, exactly like Evie on a phone.
+
+**Status:** design only, with no code yet. Parts (ESP32-C3 SuperMini, INMP441 mic, 0.96" OLED, battery) cost about ₹850–900. The layout, parts list and wiring are in [`docs/vambrace`](docs/vambrace/README.md).
 
 ## Technology
 
