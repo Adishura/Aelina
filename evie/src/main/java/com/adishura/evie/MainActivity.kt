@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.adishura.design.AelinaTheme
 import com.adishura.design.Palette
 
 /** Evie: this phone is Aelina's wireless mic and remote. */
@@ -47,7 +46,7 @@ class MainActivity : ComponentActivity() {
                 WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = Palette.light
                 WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = Palette.light
             }
-            AelinaTheme {
+            EvieTheme {
                 PhoneMicScreen(
                     s,
                     onStart = ::start,

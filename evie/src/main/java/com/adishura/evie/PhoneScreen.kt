@@ -27,8 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +68,7 @@ import com.adishura.design.Night
 import com.adishura.design.Pale
 import com.adishura.design.Palette
 import com.adishura.design.Reading
+import com.adishura.design.AelinaTheme
 import com.adishura.design.CoreMark
 import com.adishura.design.CoreTint
 import com.adishura.design.backdrop
@@ -131,8 +130,10 @@ fun PhoneMicScreen(
     onPower: () -> Unit = {},
     prefs: VoicePrefs = VoicePrefs(),
     onPrefs: (VoicePrefs) -> Unit = {},
+    /** For screenshots: start with Voice settings open. */
+    openSettings: Boolean = false,
 ) {
-    var settingsOpen by remember { mutableStateOf(false) }
+    var settingsOpen by remember { mutableStateOf(openSettings) }
     val p = phase(state)
     val cool by animateFloatAsState(if (p == Phase.Listening) 1f else 0f, tween(650, easing = FastOutSlowInEasing), label = "cool")
     Box(Modifier.fillMaxSize().background(Night).drawBehind { backdrop(cool, Listen) }) {
@@ -273,43 +274,82 @@ private fun DrawScope.slidersGlyph(c: Color, w: Float) {
     }
 }
 
+/**
+ * Aelina's theme in Evie's colours: dialogs, switches, chips and text fields in purple instead of
+ * gold, on a faintly violet surface.
+ */
+@Composable
+fun EvieTheme(content: @Composable () -> Unit) = AelinaTheme {
+    val base = MaterialTheme.colorScheme
+    val light = Palette.light
+    MaterialTheme(
+        colorScheme = base.copy(
+            primary = Purple,
+            onPrimary = if (light) Color.White else Color(0xFF1A0F2A),
+            secondaryContainer = if (light) Color(0xFFE9DEFA) else Color(0xFF2E2242),
+            onSecondaryContainer = if (light) Color(0xFF2A1A4A) else Color(0xFFEBDDFF),
+            surfaceContainerHigh = if (light) Color(0xFFFCFAFF) else Color(0xFF16111E),
+            surfaceContainerHighest = if (light) Color(0xFFEDE7F5) else Color(0xFF2A2236),
+            outline = if (light) Color(0xFFB9AED0) else Color(0xFF4A3D60),
+            outlineVariant = if (light) Color(0xFFDCD3EA) else Color(0xFF30283E),
+            onSurface = Pale,
+            onSurfaceVariant = Muted,
+        ),
+        content = content,
+    )
+}
+
 /** How Evie addresses you, quiet mode, and earphones only. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsDialog(prefs: VoicePrefs, onPrefs: (VoicePrefs) -> Unit, onClose: () -> Unit) {
     val presets = listOf("sir", "ma'am")
+    var custom by remember { mutableStateOf(prefs.you !in presets) }
     var name by remember { mutableStateOf(if (prefs.you in presets) "" else prefs.you) }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Voice") },
+        title = { Text("Voice settings", style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("Evie calls me", style = MaterialTheme.typography.bodyMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Label("EVIE CALLS ME")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     presets.forEach { v ->
-                        FilterChip(selected = prefs.you == v, onClick = { name = ""; onPrefs(prefs.copy(you = v)) }, label = { Text(v.replaceFirstChar { it.uppercase() }) })
+                        FilterChip(
+                            selected = !custom && prefs.you == v,
+                            onClick = { custom = false; name = ""; onPrefs(prefs.copy(you = v)) },
+                            label = { Text(v.replaceFirstChar { it.uppercase() }) },
+                        )
                     }
+                    FilterChip(selected = custom, onClick = { custom = true }, label = { Text("Name") })
                 }
-                OutlinedTextField(
-                    name, { name = it.take(30); if (it.isNotBlank()) onPrefs(prefs.copy(you = it.trim())) },
-                    label = { Text("Or a name") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                )
-                SwitchRow("Quiet mode", "No voice, only the screen. For exams.", prefs.quiet) { onPrefs(prefs.copy(quiet = it)) }
-                SwitchRow("Only through earphones", "Silent on the phone's speaker; speaks when earphones are in.", prefs.earOnly) { onPrefs(prefs.copy(earOnly = it)) }
+                if (custom) {
+                    OutlinedTextField(
+                        name, { name = it.take(30); if (it.isNotBlank()) onPrefs(prefs.copy(you = it.trim())) },
+                        placeholder = { Text("Your name") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
+                Label("SOUND")
+                SwitchRow("Quiet mode", "Screen only, no voice. For exams.", prefs.quiet) { onPrefs(prefs.copy(quiet = it)) }
+                SwitchRow("Only through earphones", "Silent on the speaker until earphones are in.", prefs.earOnly) { onPrefs(prefs.copy(earOnly = it)) }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onClose) { Text("DONE", fontFamily = Mono, letterSpacing = 1.5.sp) } },
     )
 }
+
+/** Small section heading inside the dialog. */
+@Composable
+private fun Label(text: String) =
+    Text(text, color = Purple, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 2.sp)
 
 @Composable
 private fun SwitchRow(title: String, note: String, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium)
-            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, color = Pale, fontSize = 16.sp)
+            Text(note, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Switch(checked = on, onCheckedChange = onChange)
     }
 }
