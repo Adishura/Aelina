@@ -1,9 +1,9 @@
-<h1 align="center">Aelina RC XXXIV · Comes</h1>
+<h1 align="center">Aelina RC XXXIV · Vanessa</h1>
 
 <p align="center"><i>16 December 2026</i></p>
 
 <p align="center">
-  <a href="https://github.com/Leonidas-Adi/Aelina/blob/main/CHANGELOG.md#rc-xxxiv--comes">RC XXXIV</a> ·
+  <a href="https://github.com/Leonidas-Adi/Aelina/blob/main/CHANGELOG.md#rc-xxxiv--vanessa">RC XXXIV</a> ·
   <a href="https://github.com/Leonidas-Adi/Aelina/blob/main/CHANGELOG.md">Full changelog</a> ·
   <a href="https://github.com/Leonidas-Adi/Aelina">Repository</a>
 </p>
@@ -12,13 +12,13 @@
 
 | Release | Title | Focus |
 |:--|:--|:--|
-| RC XXXIV | Comes | Evie, the phone app, released with Aelina; automatic microphone |
+| RC XXXIV | Vanessa | Evie, the phone app, released with Aelina; automatic microphone |
 | RC XXXIII | Nucleus | New Core logo in the header and as the app icon |
 | RC XXXII | Claritas | Higher-contrast light mode |
 
-## RC XXXIV · Comes
+## RC XXXIV · Vanessa
 
-*Comes: Latin for companion.* Aelina now ships with Evie, her phone app.
+Aelina now ships with Evie, her phone app.
 
 **Added**
 - Automatic microphone: with Microphone on Auto (the new default), Aelina listens through Evie as soon as Evie connects and says "Evie connected, sir. I'm listening through Evie." When Evie leaves she switches back to the panel's own microphone ("Evie disconnected"), so she is never deaf. Panel only keeps the panel's microphone always. The MIC readout shows EVIE · LINKED or PANEL.
