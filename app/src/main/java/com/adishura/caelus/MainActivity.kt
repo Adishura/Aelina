@@ -1,5 +1,7 @@
 package com.adishura.caelus
 
+import com.adishura.design.*
+import com.adishura.link.Link
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -120,7 +122,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val s by caelus.state.collectAsStateWithLifecycle()
-            CaelusTheme {
+            AelinaTheme {
                 BackHandler(enabled = tab != Tab.Core) { tab = Tab.Core }
                 Shell(
                     s, tab, onTab = { tab = it },

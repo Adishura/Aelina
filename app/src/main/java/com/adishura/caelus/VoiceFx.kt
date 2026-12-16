@@ -1,5 +1,6 @@
 package com.adishura.caelus
 
+import com.adishura.design.*
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos

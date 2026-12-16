@@ -1,5 +1,6 @@
 package com.adishura.caelus
 
+import com.adishura.design.*
 /**
  * Finds which protocol was asked for in what the speech model heard.
  *

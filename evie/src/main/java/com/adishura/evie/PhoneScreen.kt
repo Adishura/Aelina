@@ -1,0 +1,212 @@
+package com.adishura.evie
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.adishura.design.Gold
+import com.adishura.design.HoldIcon
+import com.adishura.design.HoloCore
+import com.adishura.design.IceGold
+import com.adishura.design.IcePale
+import com.adishura.design.Line
+import com.adishura.design.Ember
+import com.adishura.design.Mono
+import com.adishura.design.Muted
+import com.adishura.design.NoHaptics
+import com.adishura.design.Night
+import com.adishura.design.Pale
+import com.adishura.design.Palette
+import com.adishura.design.Reading
+import com.adishura.design.CoreMark
+import com.adishura.design.backdrop
+import com.adishura.design.corners
+import com.adishura.design.powerGlyph
+import com.adishura.design.themeGlyph
+import com.adishura.link.Link
+import kotlin.math.min
+
+/** What Evie is doing, in the words the header and caption use. */
+private enum class Phase(val label: String, val line: String) {
+    Off("OFF", "Evie is off. Tap the core to start."),
+    Searching("SEARCHING", "Looking for Aelina's panel on this Wi-Fi…"),
+    Linked("LINKED", "Linked to the panel. Tap the core to listen."),
+    Listening("LISTENING", "Aelina is listening. Speak now."),
+}
+
+private fun phase(s: PhoneMicState) = when {
+    !s.running -> Phase.Off
+    s.sending -> Phase.Listening
+    s.panel != null -> Phase.Linked
+    else -> Phase.Searching
+}
+
+/**
+ * Evie's one screen, in Aelina's design: the same header with the Core logo and the two hold
+ * buttons (light or dark mode, power), the same holographic core, and the same caption frame.
+ * The core works like Aelina's: tap to listen, hold to converse. Stop ends listening or a
+ * conversation, like the gauntlet's stop key.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun PhoneMicScreen(
+    state: PhoneMicState,
+    onStart: () -> Unit,
+    onCommand: (Link.Cmd) -> Unit,
+    onTheme: () -> Unit = {},
+    onPower: () -> Unit = {},
+) {
+    val p = phase(state)
+    val cool by animateFloatAsState(if (p == Phase.Listening) 1f else 0f, tween(650, easing = FastOutSlowInEasing), label = "cool")
+    Box(Modifier.fillMaxSize().background(Night).drawBehind { backdrop(cool) }) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 20.dp)) {
+            Header(p, onTheme, onPower)
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                var taps by remember { mutableIntStateOf(0) }
+                val side = min(maxWidth.value * 1.04f, maxHeight.value * 0.96f).dp
+                // No haptic tick on hold, as on the panel.
+                CompositionLocalProvider(LocalHapticFeedback provides NoHaptics) {
+                    HoloCore(
+                        listening = p == Phase.Listening,
+                        active = p == Phase.Listening,
+                        taps = taps,
+                        readouts = listOf(
+                            "PANEL" to (state.panel ?: if (state.running) "SEARCHING" else "--"),
+                            "STATE" to p.label,
+                            "MIC" to if (state.running) "ON" else "OFF",
+                            "NOISE" to if (!state.running) "--" else if (state.suppressor) "SUPPRESSED" else "RAW",
+                        ),
+                        modifier = Modifier
+                            .size(side)
+                            .combinedClickable(
+                                interactionSource = remember { MutableInteractionSource() }, indication = null,
+                                onLongClick = { taps++; if (state.running) onCommand(Link.Cmd.Converse) else onStart() },
+                            ) { taps++; if (state.running) onCommand(Link.Cmd.Listen) else onStart() },
+                    )
+                }
+            }
+            Caption(state, p, cool, onStop = { onCommand(Link.Cmd.Stop) })
+        }
+    }
+}
+
+/** Aelina's header: the Core logo and name, the status, then the two hold-to-act buttons. */
+@Composable
+private fun Header(p: Phase, onTheme: () -> Unit, onPower: () -> Unit) {
+    val t = rememberInfiniteTransition(label = "bar")
+    val blink by t.animateFloat(0f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "blink")
+    var hint by remember { mutableStateOf("") }
+    LaunchedEffect(hint) { if (hint.isNotEmpty()) { kotlinx.coroutines.delay(1800); hint = "" } }
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CoreMark(18.dp)
+            Spacer(Modifier.width(10.dp))
+            Text("EVIE", color = Pale, fontFamily = Mono, fontSize = 15.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Spacer(Modifier.weight(1f))
+            val color = when (p) { Phase.Listening -> IceGold; Phase.Linked -> Gold; else -> Muted }
+            Text(
+                if (hint.isNotEmpty()) hint else "● " + p.label,
+                color = if (hint.isNotEmpty()) Muted else color.copy(alpha = if (p == Phase.Listening || p == Phase.Searching) 0.4f + 0.6f * blink else 1f),
+                fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.sp, maxLines = 1, softWrap = false,
+            )
+        }
+        Spacer(Modifier.height(20.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("VOICE REMOTE FOR AELINA", color = Muted, fontFamily = Mono, fontSize = 11.sp, letterSpacing = 1.5.sp, modifier = Modifier.weight(1f))
+            Box(Modifier.width(1.dp).height(24.dp).background(Line))
+            Spacer(Modifier.width(8.dp))
+            val moon by animateFloatAsState(if (Palette.light) 0f else 1f, tween(450, easing = FastOutSlowInEasing), label = "moon")
+            HoldIcon(
+                label = if (Palette.light) "Light mode. Hold for dark mode" else "Dark mode. Hold for light mode", compact = true,
+                onTap = { hint = if (Palette.light) "HOLD FOR DARK" else "HOLD FOR LIGHT" }, onHold = onTheme,
+            ) { c, w -> themeGlyph(c, w, moon) }
+            HoldIcon(
+                label = "Power. Hold to stop Evie and close", compact = true,
+                onTap = { hint = "HOLD TO POWER OFF" }, onHold = onPower,
+            ) { c, w -> powerGlyph(c, w) }
+        }
+    }
+}
+
+/** The caption frame under the core, as on the panel: what is happening, the mic level, and Stop. */
+@Composable
+private fun Caption(state: PhoneMicState, p: Phase, cool: Float, onStop: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth()
+            .drawBehind { corners(lerp(Gold, IceGold, cool).copy(alpha = 0.5f), 12.dp.toPx(), 1.dp.toPx()) }
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            if (state.error.isNotBlank()) state.error else p.line,
+            color = if (state.error.isNotBlank()) Ember else lerp(Pale, IcePale, cool),
+            fontSize = 18.sp, fontWeight = Reading, textAlign = TextAlign.Center, lineHeight = 26.sp,
+        )
+        Meter(if (state.running) state.level else Level.SILENT, p == Phase.Listening)
+        Text(
+            when (p) {
+                Phase.Off, Phase.Searching -> "Same Wi-Fi as the panel. On the panel: Protocols → Settings → Microphone → Phone."
+                else -> "Tap the core · hold to converse"
+            },
+            color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center, lineHeight = 18.sp,
+        )
+        if (state.running) {
+            Text(
+                "STOP", color = Ember, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 2.sp,
+                modifier = Modifier
+                    .clickable(onClick = onStop)
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+/** A slim level bar: gold while idle, ice blue while the panel is listening. */
+@Composable
+private fun Meter(db: Float, live: Boolean) {
+    // -70 dB (quiet) to -10 dB (loud) fills the bar.
+    val fill = ((db + 70f) / 60f).coerceIn(0f, 1f)
+    Box(Modifier.fillMaxWidth().height(4.dp).background(Line)) {
+        Box(Modifier.fillMaxWidth(fill).height(4.dp).background(if (live) IceGold else Gold))
+    }
+}

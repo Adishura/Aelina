@@ -65,6 +65,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // Shared with Evie (the phone app in evie/): the design and the Wi-Fi link to the phone.
+    sourceSets["main"].java.srcDir("../shared/src")
 
     testOptions {
         unitTests.isIncludeAndroidResources = true

@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Phone mic: audio from Stacy on a phone over the local Wi-Fi. -->
+    <!-- Phone mic: audio from Evie on a phone over the local Wi-Fi. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <queries>

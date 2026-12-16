@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Evie" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF070504</item>
+        <item name="android:statusBarColor">#FF070504</item>
+        <item name="android:navigationBarColor">#FF070504</item>
+    </style>
+</resources>

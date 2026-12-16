@@ -1,5 +1,6 @@
 package com.adishura.caelus
 
+import com.adishura.design.*
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
 import android.content.Context

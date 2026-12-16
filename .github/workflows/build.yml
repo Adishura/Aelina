@@ -72,15 +72,19 @@ jobs:
           if-no-files-found: ignore
           path: |
             app/build/outputs/roborazzi/*.png
+            evie/build/outputs/roborazzi/*.png
             app/build/reports/lint-results-release.*
+            evie/build/reports/lint-results-release.*
 
       - name: Prepare APK
         run: |
           mkdir -p out
+          # Aelina for the panel, Evie (the phone's wireless mic and remote) built from the same code.
           cp app/build/outputs/apk/release/*.apk out/Aelina.apk
+          cp evie/build/outputs/apk/release/*.apk out/Evie.apk
           cd out
-          sha256sum Aelina.apk > SHA256SUMS.txt
-          sha1sum Aelina.apk > SHA1SUMS.txt
+          sha256sum Aelina.apk Evie.apk > SHA256SUMS.txt
+          sha1sum Aelina.apk Evie.apk > SHA1SUMS.txt
           cat SHA256SUMS.txt
 
       # Every build: refresh a private draft release named "Latest build" with the APK.
