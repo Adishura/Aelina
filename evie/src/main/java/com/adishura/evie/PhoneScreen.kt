@@ -238,7 +238,7 @@ private fun Caption(state: PhoneMicState, p: Phase, cool: Float, onStop: () -> U
         Meter(if (state.running) state.level else Level.SILENT, p == Phase.Listening)
         Text(
             when (p) {
-                Phase.Off, Phase.Searching -> "Same Wi-Fi as the panel. On the panel: Protocols → Settings → Microphone → Phone."
+                Phase.Off, Phase.Searching -> "Same Wi-Fi as the panel. Aelina switches to Evie's mic by herself."
                 else -> "Tap the core · hold to converse"
             } + if (state.running) "\nNoise suppression " + if (state.suppressor) "on" else "not on this phone" else "",
             color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center, lineHeight = 18.sp,

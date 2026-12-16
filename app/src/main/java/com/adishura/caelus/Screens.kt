@@ -154,7 +154,7 @@ fun ProtocolsScreen(
     onAddress: (String) -> Unit,
     onGauntlet: () -> Unit = {},
     onGate: (Int) -> Unit = {},
-    onPhoneMic: (Boolean) -> Unit = {},
+    onEvieAuto: (Boolean) -> Unit = {},
     onDeepThink: (Boolean) -> Unit = {},
     onBrainOn: (Boolean) -> Unit = {},
     data: DataActions = DataActions(),
@@ -320,7 +320,7 @@ fun ProtocolsScreen(
 
     if (settings) SettingsDialog(
         state = state, address = address, onAddressChange = { address = it.take(30) }, onAddress = onAddress,
-        onGate = onGate, onPhoneMic = onPhoneMic, onGauntlet = onGauntlet, onPreview = onPreview,
+        onGate = onGate, onEvieAuto = onEvieAuto, onGauntlet = onGauntlet, onPreview = onPreview,
         onDeepThink = onDeepThink, onBrainOn = onBrainOn,
         onStorage = { settings = false; data.refresh(); storage = true },
         onClose = { settings = false },
@@ -381,7 +381,7 @@ private fun SettingsDialog(
     onAddressChange: (String) -> Unit,
     onAddress: (String) -> Unit,
     onGate: (Int) -> Unit,
-    onPhoneMic: (Boolean) -> Unit,
+    onEvieAuto: (Boolean) -> Unit,
     onGauntlet: () -> Unit,
     onPreview: (String) -> Unit,
     onDeepThink: (Boolean) -> Unit,
@@ -406,12 +406,12 @@ private fun SettingsDialog(
                 Section("AUDIO", first = true)
                 Column {
                     Text("Microphone", style = MaterialTheme.typography.titleSmall)
-                    Row { Choice("Panel", !state.phoneMic) { onPhoneMic(false) }; Choice("Phone", state.phoneMic) { onPhoneMic(true) } }
+                    Row { Choice("Auto", state.evieAuto) { onEvieAuto(true) }; Choice("Panel only", !state.evieAuto) { onEvieAuto(false) } }
                     Note(
                         when {
-                            !state.phoneMic -> "Aelina listens through the panel's own microphone."
-                            state.phoneConnected -> "Phone mic connected. Aelina listens through the phone."
-                            else -> "Waiting for the phone mic. Open Evie on the phone, on the same Wi-Fi as the panel."
+                            !state.evieAuto -> "Aelina always listens through the panel's own microphone."
+                            state.phoneConnected -> "Evie is connected: Aelina listens through Evie. If Evie leaves, she switches back to the panel's microphone."
+                            else -> "Aelina listens through the panel's microphone, and switches to Evie by herself when Evie connects on the same Wi-Fi."
                         },
                     )
                 }

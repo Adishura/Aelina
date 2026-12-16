@@ -77,6 +77,7 @@
 ## Unreleased
 
 **Added**
+- Automatic microphone: with Microphone on Auto (the new default), Aelina listens through Evie as soon as Evie connects and says "Evie connected, sir. I'm listening through Evie." When Evie leaves she switches back to the panel's own microphone ("Evie disconnected"), so she is never deaf. Panel only keeps the panel's microphone always. The MIC readout shows EVIE · LINKED or PANEL.
 - Evie (E.V.I.E., External Voice Input Endpoint), the phone app that was Stacy: the phone becomes Aelina's wireless mic and remote over Wi-Fi. Now built and released with Aelina from the same code, with the same version, as `Evie.apk` next to `Aelina.apk`.
 - Evie speaks with Aelina's voice, Jenny, fully offline. On start: a greeting by time of day (a "Working late" line after 9 pm), the phone's power level, then "Initiating and establishing connection". She says when the connection is established or lost, and warns at 20 and 10 percent battery.
 - Evie never speaks while the panel listens: a line playing then is cut, and the rest wait, so her voice never reaches the panel.

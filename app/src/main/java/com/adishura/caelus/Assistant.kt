@@ -122,7 +122,7 @@ data class CaelusState(
     /** Result of the last export or import, shown in Data settings. */
     val dataNote: String = "",
     /** Listening through the phone mic instead of the panel's microphone. */
-    val phoneMic: Boolean = false,
+    val evieAuto: Boolean = false,
     /** A phone mic is on the network and has been heard from recently. */
     val phoneConnected: Boolean = false,
 )
@@ -161,7 +161,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
             protocols = store.load(), address = store.address, spoken = store.spoken, notes = store.notes, recent = store.recent,
             operational = false,
             memories = memory.memories, conversations = memory.conversations,
-            gate = store.gate, deepThink = store.deepThink, thinkBudget = store.thinkBudget, phoneMic = store.phoneMic,
+            gate = store.gate, deepThink = store.deepThink, thinkBudget = store.thinkBudget, evieAuto = store.evieAuto,
             slot = if (store.fastModel) Slot.Fast else Slot.Smart, gpuOn = store.gpuOn, gpuNote = store.gpuNote,
         ),
     )
@@ -207,15 +207,15 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(knowledgeOn = store.brainOn, modelMb = modelMb(), modelName = brain.modelName(), knowledge = restingKnowledge(), crashNote = lastCrash()) }
         refreshSlots()
         if (store.brainOn) loadModels()
-        if (store.phoneMic) startLink()
+        if (store.evieAuto) startLink()
     }
 
     // ------------------------------------------------------------------ phone mic
 
-    /** Listen through a phone in phone-mic mode (true) or the panel's own microphone (false). */
-    fun setPhoneMic(on: Boolean) {
-        store.phoneMic = on
-        _state.update { it.copy(phoneMic = on) }
+    /** Microphone on Auto: Evie's mic whenever Evie is connected, the panel's otherwise (true), or always the panel's (false). */
+    fun setEvieAuto(on: Boolean) {
+        store.evieAuto = on
+        _state.update { it.copy(evieAuto = on) }
         if (on) startLink() else stopLink()
     }
 
@@ -229,11 +229,29 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         linkJob = viewModelScope.launch {
             launch { l.commands.collect { _remote.emit(it) } }
             while (true) {
-                _state.update { it.copy(phoneConnected = l.connected) }
+                val now = l.connected
+                val was = _state.value.phoneConnected
+                _state.update { it.copy(phoneConnected = now) }
+                if (now != was) evieChanged(now)
                 delay(1000)
             }
         }
     }
+
+    /**
+     * Evie connected or left: the microphone switches by itself, and Aelina says so when she is
+     * free to (not during start-up, and never over a reply or while listening).
+     */
+    private fun evieChanged(connected: Boolean) {
+        val s = _state.value
+        // Evie left while Aelina was listening through her: stop, so the next listen uses the panel's mic.
+        if (!connected && (s.mode == Mode.Listening || s.mode == Mode.Teaching)) stopAll()
+        if (!s.operational || _state.value.mode != Mode.Idle) return
+        say(if (connected) "Evie connected, $you. I'm listening through Evie." else "Evie disconnected, $you. Back to the panel microphone.")
+    }
+
+    /** Aelina listens through Evie now: Auto is on and Evie is connected. */
+    private fun throughEvie(): Boolean = _state.value.evieAuto && link?.connected == true
 
     private fun stopLink() {
         linkJob?.cancel()
@@ -428,11 +446,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
     ) {
         stopListening()
         val l = link
-        if (_state.value.phoneMic && (l == null || !l.connected)) {
-            _state.update { it.copy(conversation = false) }
-            say("The phone mic is not connected, $you.")
-            return
-        }
+        val evie = throughEvie()
         val k = kroko
         val rec: Ear = runCatching {
             // Questions and conversation use the far more accurate Kroko model; protocols and
@@ -490,7 +504,7 @@ class Assistant(app: Application) : AndroidViewModel(app) {
                 _state.update { it.copy(conversation = false) }
                 say("Audio input reported a fault, $you.")
             }
-        }, if (_state.value.phoneMic && l != null) l.source() else Mic.DeviceSource())
+        }, if (evie && l != null) l.source() else Mic.DeviceSource())
         runCatching { mic.start(ms) }.onFailure {
             _state.update { it.copy(conversation = false) }
             say("Audio input is unavailable, $you.")

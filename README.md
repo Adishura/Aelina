@@ -50,7 +50,7 @@ You need Aelina. Evie and Evie Band are optional, and you pick one: either is a 
 | Job | Hears, opens, answers, speaks | Mic and remote | Mic and remote |
 | Needed | Yes | Optional | Optional |
 
-**How they talk:** Evie (or Evie Band) and Aelina must be on the same Wi-Fi. Aelina announces herself on the network; Evie finds her and shows LINKED. When you tap Evie's core, Aelina starts listening and Evie sends your voice to her. Aelina does the rest. Nothing leaves the classroom network.
+**How they talk:** Evie (or Evie Band) and Aelina must be on the same Wi-Fi. Aelina announces herself on the network; Evie finds her and shows LINKED. Aelina then turns off her own mic and listens through Evie; if Evie leaves, she switches back to her own mic by herself. When you tap Evie's core, Aelina starts listening and Evie sends your voice to her. Aelina does the rest. Nothing leaves the classroom network.
 
 ```
 Your voice → Evie (phone) or Evie Band → Wi-Fi → Aelina (panel) → simulation opens, Aelina replies
@@ -99,7 +99,7 @@ Your voice → Evie (phone) or Evie Band → Wi-Fi → Aelina (panel) → simula
 | Light and dark mode | Warm ink on paper for bright classrooms, or the gold-on-black HUD. Remembered across restarts | Hold the moon (or sun) at the top right |
 | Deep think | The knowledge core reasons before answering: more careful, a few seconds slower. Aelina says "One moment" at once; the DEPTH slider sets how long she may reason (128 tokens, quicker, to 256, more careful) | Ask → DEEP THINK ON, then DEPTH |
 | Remove or clear | Remove one protocol or clear them all. Each can be deleted for good or saved to the knowledge core, where Aelina still uses it to answer questions | Tap a protocol → Delete, or Protocols → SETTINGS → Clear all protocols |
-| Phone mic | [Evie](#evie), Aelina's small phone app, makes an Android phone with an earphone or clip-on mic her wireless mic and remote over Wi-Fi. Your voice is close to the mic, the room is far, so chatter drops away | Phone: install `Evie.apk`. Panel: Protocols → SETTINGS → Microphone → Phone |
+| Phone mic | [Evie](#evie), Aelina's small phone app, makes an Android phone with an earphone or clip-on mic her wireless mic and remote over Wi-Fi. Your voice is close to the mic, the room is far, so chatter drops away | Phone: install and open `Evie.apk`. Aelina switches to Evie's mic by herself (Microphone: Auto) |
 | Address | Aelina calls you sir, ma'am or any name; `{you}` in a reply becomes that name | Protocols → SETTINGS → Aelina calls me |
 
 **Highlights:** fully offline · own voice, no cloud · sound-alike matching · wake word "Aelina" · works with a Bluetooth remote or ESP32 keyboard
@@ -143,8 +143,8 @@ The knowledge core runs on the GPU where the device can, and on the CPU otherwis
 | Step | Where | What to do |
 |:--|:--|:--|
 | 1 | Phone | Install `Evie.apk` from the release, open Evie and allow the microphone |
-| 2 | Panel | Protocols → SETTINGS → Microphone → Phone |
-| 3 | Both | Same Wi-Fi, or the panel on the phone's hotspot. Evie shows LINKED, the panel's MIC readout PHONE · LINKED |
+| 2 | Panel | Nothing to set: with Microphone on Auto (the default), Aelina switches to Evie's mic when Evie connects and back to her own when Evie leaves |
+| 3 | Both | Same Wi-Fi, or the panel on the phone's hotspot. Evie shows LINKED, the panel's MIC readout EVIE · LINKED, and Aelina says "Evie connected" |
 | 4 | Phone | Tap the core to listen, hold it to converse, STOP to end. The purple core turns white while Aelina listens |
 
 | Evie says | When |
