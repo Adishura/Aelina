@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="#about">About</a> ·
+  <a href="#how-it-works">How it works</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#features">Features</a> ·
   <a href="#controls">Controls</a> ·
@@ -33,51 +34,50 @@ Aelina is an offline voice assistant for Android smart panels and phones. Say a 
 
 She greets you by the time of day, understands made-up names through sound-alike matching and a "Teach my voice" button, and reads aloud anything you type in a calm British voice. The Aelina Gauntlet, an ESP32 wrist controller, lets the teacher open Aelina, make her listen or stop her from anywhere in the room.
 
+## How it works
+
+**Aelina** is the app on the classroom smart panel. She is the brain: she hears you, opens your simulations, answers questions and speaks in her own voice. Everything runs on the panel, offline.
+
+**Evie** is a small app for your phone. She turns the phone into Aelina's wireless mic and remote. Clip a wired mic near your collar and Aelina hears you clearly from anywhere in the room, even over a noisy class. Evie also tells you, in Aelina's voice, when she is connected and how much battery is left.
+
+**Evie Band** (planned) is the same idea without a phone: an ESP32 wristband with a small mic, three buttons and a tiny screen. Use it if you want something lighter than a phone. Design only for now.
+
+You need Aelina. Evie and Evie Band are optional, and you pick one: either is a better mic than the panel's own.
+
+| | Aelina | Evie | Evie Band |
+|:--|:--|:--|:--|
+| Runs on | Smart panel | Phone | ESP32 wristband |
+| Job | Hears, opens, answers, speaks | Mic and remote | Mic and remote |
+| Needed | Yes | Optional | Optional |
+
+**How they talk:** Evie (or Evie Band) and Aelina must be on the same Wi-Fi. Aelina announces herself on the network; Evie finds her and shows LINKED. When you tap Evie's core, Aelina starts listening and Evie sends your voice to her. Aelina does the rest. Nothing leaves the classroom network.
+
+```
+Your voice → Evie (phone) or Evie Band → Wi-Fi → Aelina (panel) → simulation opens, Aelina replies
+```
+
 ## Screenshots
 
-### Smart panel
+<p align="center"><img src="assets/concept/aelina.webp" alt="Aelina on the smart panel" width="100%"><br><sub><b>Aelina</b> · on the smart panel (concept art)</sub></p>
 
 <table>
   <tr>
-    <td width="50%"><img src="assets/screenshots/panel/core.webp" alt="Core screen on the smart panel"><br><sub><b>1 · Core</b> · standing by, tap to listen, hold to converse</sub></td>
-    <td width="50%"><img src="assets/screenshots/panel/listening.webp" alt="Listening, with voice and room meters"><br><sub><b>2 · Listening</b> · ice blue, with voice and room meters</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="assets/screenshots/panel/core_light.webp" alt="Core screen in light mode"><br><sub><b>3 · Light mode</b> · hold the moon to switch</sub></td>
-    <td width="50%"><img src="assets/screenshots/panel/listening_light.webp" alt="Listening in light mode"><br><sub><b>4 · Listening, light</b></sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="assets/screenshots/panel/ask.webp" alt="Ask screen with an answer"><br><sub><b>5 · Ask</b> · answered offline, with time and model</sub></td>
-    <td width="50%"><img src="assets/screenshots/panel/ask_models.webp" alt="Model settings window"><br><sub><b>6 · Model settings</b> · FAST and SMART slots, GPU or CPU</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="assets/screenshots/panel/speak.webp" alt="Speak screen"><br><sub><b>7 · Speak</b> · type a line, Aelina says it</sub></td>
-    <td width="50%"><img src="assets/screenshots/panel/protocols.webp" alt="Protocols list"><br><sub><b>8 · Protocols</b> · phrases that reply, open a link, or both</sub></td>
+    <td width="34%"><img src="assets/concept/evie.webp" alt="Evie on a phone"><br><sub><b>Evie</b> · on the phone (concept art)</sub></td>
+    <td width="66%"><img src="assets/concept/evie_band.webp" alt="Evie Band, the ESP32 wristband"><br><sub><b>Evie Band</b> · the planned ESP32 wristband (concept art)</sub></td>
   </tr>
 </table>
 
-### Phone
-
 <table>
   <tr>
-    <td width="33%"><img src="assets/screenshots/phone/core.webp" alt="Core screen on a phone"><br><sub><b>1 · Core</b> · responding</sub></td>
-    <td width="33%"><img src="assets/screenshots/phone/ask.webp" alt="Ask on a phone with deep think"><br><sub><b>2 · Ask</b> · deep think and DEPTH</sub></td>
-    <td width="33%"><img src="assets/screenshots/phone/ask_models.webp" alt="Model settings on a phone"><br><sub><b>3 · Model settings</b></sub></td>
-  </tr>
-  <tr>
-    <td width="33%"><img src="assets/screenshots/phone/core_light.webp" alt="Core on a phone in light mode"><br><sub><b>4 · Light mode</b></sub></td>
-    <td width="33%"><img src="assets/screenshots/phone/ask_light.webp" alt="Ask on a phone in light mode with FAST"><br><sub><b>5 · Ask, light</b> · FAST model</sub></td>
-    <td width="33%"><img src="assets/screenshots/phone/protocols.webp" alt="Protocols on a phone"><br><sub><b>6 · Protocols</b> · search and categories</sub></td>
+    <td width="50%"><img src="assets/screenshots/panel/core.webp" alt="Aelina on the smart panel"><br><sub><b>1 · Aelina</b> · standing by: tap to listen, hold to converse</sub></td>
+    <td width="50%"><img src="assets/screenshots/panel/listening.webp" alt="Aelina listening"><br><sub><b>2 · Aelina listening</b> · turns ice blue</sub></td>
   </tr>
 </table>
 
-### Evie
-
 <table>
   <tr>
-    <td width="33%"><img src="assets/screenshots/evie/linked.webp" alt="Evie linked to the panel"><br><sub><b>1 · Linked</b> · tap the core to listen</sub></td>
-    <td width="33%"><img src="assets/screenshots/evie/listening.webp" alt="Evie while Aelina listens"><br><sub><b>2 · Listening</b> · sending your voice</sub></td>
-    <td width="33%"><img src="assets/screenshots/evie/listening_light.webp" alt="Evie in light mode"><br><sub><b>3 · Light mode</b></sub></td>
+    <td width="50%"><img src="assets/screenshots/evie/linked.webp" alt="Evie linked to the panel"><br><sub><b>3 · Evie</b> · linked to the panel</sub></td>
+    <td width="50%"><img src="assets/screenshots/evie/listening.webp" alt="Evie while Aelina listens"><br><sub><b>4 · Evie listening</b> · turns white, sending your voice</sub></td>
   </tr>
 </table>
 
