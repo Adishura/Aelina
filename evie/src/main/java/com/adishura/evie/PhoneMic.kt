@@ -51,6 +51,8 @@ data class PhoneMicState(
     val charging: Boolean = false,
     /** Evie is speaking a line. */
     val speaking: Boolean = false,
+    /** Jenny's voice has loaded (or failed to): the loading screen's first step. */
+    val voiceReady: Boolean = false,
 )
 
 /**
@@ -120,6 +122,7 @@ class PhoneMicService : Service() {
         fun start() {
             _state.value = PhoneMicState(running = true)
             voice.onSpeaking = { on -> _state.update { it.copy(speaking = on) } }
+            voice.onReady = { _ -> _state.update { it.copy(voiceReady = true) } }
             voice.load()
             // The greeting waits for the first battery reading, so it can say the power level.
             context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { battery(it) }

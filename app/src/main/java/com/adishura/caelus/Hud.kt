@@ -425,6 +425,18 @@ fun kind(p: Protocol) = when {
  * Shown under the core while Aelina loads: a slim Material 3 progress bar with one status line
  * beneath it. Each step fades in as the last one fades out, so the block never grows or moves.
  */
+/** The loading screen's steps (label to done); "fully operational" follows later, under the core. */
+internal fun bootSteps(state: CaelusState): List<Pair<String, Boolean>> {
+    val hearing = state.mode != Mode.Starting
+    val voice = state.voiceReady || state.textOnly
+    return listOf(
+        "LOADING HEARING MODEL" to hearing,
+        "LOADING VOICE CORE" to voice,
+        "IMPORTING %02d PROTOCOLS".format(state.protocols.size) to (hearing && voice),
+        "SYNCING CLOUD PROTOCOLS" to (hearing && voice && state.cloudDone),
+    )
+}
+
 @Composable
 private fun BootReadout(state: CaelusState) {
     val hearing = state.mode != Mode.Starting

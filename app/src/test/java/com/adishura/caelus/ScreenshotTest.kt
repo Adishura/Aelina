@@ -79,6 +79,31 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 
+    /** The Core logo loading screen, halfway (points assembling) and locked. */
+    private fun boot(name: String, ms: Long, done: Boolean) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            AelinaTheme {
+                CoreBoot(
+                    "AELINA",
+                    listOf("LOADING HEARING MODEL" to true, "LOADING VOICE CORE" to done, "IMPORTING 08 PROTOCOLS" to done, "SYNCING CLOUD PROTOCOLS" to done),
+                    aelinaBootTint(), finished = done, onFinished = {},
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(ms)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    }
+
+    @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
+    fun panelBoot() = boot("panel_boot", 1100, false)
+
+    @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
+    fun phoneBoot() = boot("phone_boot", 1100, false)
+
+    @Test @Config(qualifiers = "w400dp-h860dp-port-xxhdpi")
+    fun phoneBootLocked() = boot("phone_boot_locked", 3000, true)
+
     @Test @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
     fun panelBooting() = shot("panel_booting", ready.copy(mode = Mode.Starting, voiceReady = false, line = "Aelina is starting up…"), settle = 900)
 
