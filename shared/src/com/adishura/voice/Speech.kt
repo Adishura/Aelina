@@ -199,6 +199,7 @@ class Speech(private val context: Context) {
 
         // "Aelina" needs no respelling: the voice already says it "Ay-LEE-nuh" (eɪˈliːnə).
         // The old respelling "Ayleena" added an extra syllable ("ay-uh-LEE-na").
-        val FIXES = mapOf("Phyto" to "Fyto", "Oekos" to "Eekos", "ApolloX" to "Apollo X")
+        // Spelling stays as written on screen; only the voice changes. "Evie" is said "Eeeviee".
+        val FIXES = mapOf("Phyto" to "Fyto", "Oekos" to "Eekos", "ApolloX" to "Apollo X", "Evie" to "Eeevee")
     }
 }

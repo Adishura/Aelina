@@ -85,7 +85,7 @@ class EvieVoice(private val context: Context) {
         playing = true
         onSpeaking(true)
         worker.execute {
-            val file = speech.render(speech.spoken(line, mapOf("Evie" to "Eevee")))
+            val file = speech.render(speech.spoken(line))
             main.post {
                 if (closed || file == null || listening || !allowed()) { finished(); return@post }
                 if (!speech.play(file) { finished() }) finished()
