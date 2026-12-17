@@ -12,15 +12,16 @@
 
 | Release | Title | Focus |
 |:--|:--|:--|
-| RC XXXIV | Vanessa | Evie, the phone app, released with Aelina; automatic microphone |
+| RC XXXIV | Vanessa | Evie, the phone app, released with Aelina; automatic microphone; protocols from GitHub |
 | RC XXXIII | Nucleus | New Core logo in the header and as the app icon |
 | RC XXXII | Claritas | Higher-contrast light mode |
 
 ## RC XXXIV · Vanessa
 
-Aelina now ships with Evie, her phone app.
-
 **Added**
+- Cloud protocols, from the experimental branch: Aelina reads her protocols from `protocols.json` on GitHub (the `protocols` branch of this repo), so a protocol added on a phone reaches the panel with no APK. They are marked CLOUD on the Protocols screen, kept on the panel for use offline, and changed on GitHub.
+- Always up to date: Aelina syncs at start-up, quietly every 10 minutes while she runs, and when you come back to her (from a simulation, say). "Update protocols" still syncs at once and says the result.
+- A protocol needs only a code name and a link. Add `"name"` (the simulation's full name) and, with no reply of its own, Aelina says "Opening Phyto Morphix, sir."
 - Automatic microphone: with Microphone on Auto (the new default), Aelina listens through Evie as soon as Evie connects and says "Evie connected, sir. I'm listening through Evie." When Evie leaves she switches back to the panel's own microphone ("Evie disconnected"), so she is never deaf. Panel only keeps the panel's microphone always. The MIC readout shows EVIE · LINKED or PANEL.
 - Evie (E.V.I.E., External Voice Input Endpoint), the phone app that was Stacy: the phone becomes Aelina's wireless mic and remote over Wi-Fi. Now built and released with Aelina from the same code, with the same version, as `Evie.apk` next to `Aelina.apk`.
 - Evie speaks with Aelina's voice, Jenny, fully offline. On start: a greeting by time of day (a "Working late" line after 9 pm), the phone's power level, then "Initiating and establishing connection". She says when the connection is established or lost, and warns at 20 and 10 percent battery.
@@ -32,6 +33,7 @@ Aelina now ships with Evie, her phone app.
 - Evie has Aelina's design: the Core logo header, light and dark mode on the held moon, a held power button that stops Evie and closes her, and the holographic core. Tap the core to listen, hold it to converse, STOP to end. The core turns ice blue while the panel listens; the corner readouts show the panel, state, mic and noise suppression.
 
 **Changed**
+- Minor refinements in phonetics: Aelina and Evie say "Evie" as "Eeeviee"; the spelling is unchanged.
 - The design (palette, theme, Core logo, holographic core, header buttons) and the Wi-Fi link to the phone are shared code that both apps compile, so they always look alike and always understand each other.
 - The Core screen no longer shows protocol names: no protocol chips on the phone, and the side panel on the smart panel shows only the protocol count. Every protocol still runs when said, and all of them stay listed on the Protocols screen.
 - The protocol editor's "Show on Core screen" switch and the HIDE tag are gone, since nothing is shown there now. Old backups with hidden protocols still import.
