@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
                         settings.earOnly = it.earOnly
                     },
                     onPower = {
-                        PhoneMicService.stop(this)
+                        PhoneMicService.stop(this@MainActivity)
                         finishAndRemoveTask()
                     },
                 )

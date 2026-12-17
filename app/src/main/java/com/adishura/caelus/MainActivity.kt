@@ -167,7 +167,7 @@ class MainActivity : ComponentActivity() {
                             onTeach = ::teach,
                             onCancelTeach = caelus::cancelTeach,
                             onAddress = caelus::setAddress,
-                            onGauntlet = { Gauntlet.openSettings(this) },
+                            onGauntlet = { Gauntlet.openSettings(this@MainActivity) },
                             onGate = caelus::setGate,
                             onEvieAuto = caelus::setEvieAuto,
                             onDeepThink = caelus::setDeepThink,
