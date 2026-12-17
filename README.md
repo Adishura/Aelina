@@ -35,13 +35,13 @@ She greets you by the time of day, understands made-up names through sound-alike
 
 ## How it works
 
-Aelina comes in three parts. Only the first one is needed.
+Aelina comes in three parts. Only the first one is needed, and you use **one remote at a time**: Evie or Veronica.
 
 | | Aelina | Evie | Veronica |
 |:--|:--|:--|:--|
 | What it is | App on the smart panel | App on your phone | Gauntlet on your wrist |
-| Its job | The brain: hears, opens, answers, speaks | Your wireless mic and remote | Buttons: open, listen, stop |
-| Talks to Aelina by | — | Wi-Fi | Bluetooth |
+| Its job | The brain: hears, opens, answers, speaks | Your wireless mic and remote | Your wireless mic and buttons, on the wrist |
+| Talks to Aelina by | — | Wi-Fi (panel hotspot) | Wi-Fi (panel hotspot) |
 | Needed | Yes | Optional | Optional |
 
 <p align="center"><img src="assets/how_it_works.webp" alt="How the signal travels from Veronica and Evie to Aelina" width="100%"><br><sub><b>How the signal travels</b> · from your hand and your voice to the panel</sub></p>
@@ -50,12 +50,19 @@ Aelina comes in three parts. Only the first one is needed.
 
 - **Aelina** does all the thinking. She runs on the panel, offline: she hears you, opens your simulations, answers questions and speaks in her own voice.
 - **Evie** carries your **voice**. Clip a wired mic near your collar and Aelina hears you clearly from anywhere in the room, even over a noisy class.
-- **Veronica** carries your **button presses**. Press a button on your wrist and Aelina opens, listens or stops, like a wireless keyboard.
+- **Veronica** does the same from your **wrist**: a mic and buttons on a gauntlet, so your phone stays in your pocket.
 
-**How they connect:** Evie and Aelina join the same Wi-Fi (or the panel joins the phone's hotspot). Evie finds Aelina by herself and shows LINKED; Aelina then listens through Evie instead of her own mic, and switches back if Evie leaves. Veronica is paired once in the panel's Bluetooth settings. Nothing leaves the classroom.
+**How they connect**
+
+1. Turn on the **panel's hotspot**.
+2. Switch on **Evie or Veronica**. It joins the hotspot and finds Aelina by itself.
+3. Aelina says **"Evie connected, sir"** or **"Veronica connected, sir"** and listens through it instead of her own mic.
+4. If it leaves, Aelina says so and goes back to the panel's mic.
+
+**One at a time:** the first remote to connect keeps control. If the other one tries to join, Aelina says "Evie is already connected, sir" and ignores it, and Evie shows **BUSY**. This keeps two mics from talking over each other. Nothing leaves the classroom.
 
 ```
-Press or tap → Aelina listens → you speak → Evie sends your voice → simulation opens, Aelina replies
+Panel hotspot → Evie or Veronica connects → you speak → simulation opens, Aelina replies
 ```
 
 ## Screenshots
@@ -175,7 +182,7 @@ The phone's screen can be off; Evie keeps working until you stop her (a notifica
 
 **What it is not (yet):** a microphone. Your voice still reaches Aelina through the panel's mic or through [Evie](#evie).
 
-The render above shows where Veronica is heading (more buttons and a built-in mic). The wiring sketch below is the build guide for today's three-button version.
+**Next version:** the render above shows Veronica on the panel's hotspot with a built-in mic, like Evie. Aelina is already ready for her: she greets Veronica by name and keeps to one remote at a time. Veronica's Wi-Fi firmware comes once the parts are in. The wiring sketch below is the build guide for today's three-button Bluetooth version.
 
 <p align="center"><a href="assets/gauntlet_wiring.png"><img src="assets/gauntlet_wiring.png" alt="Gauntlet wiring sketch" width="70%"></a><br><sub><b>Wiring sketch</b> · tap to open full size</sub></p>
 
