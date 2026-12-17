@@ -30,21 +30,6 @@ class EvieScreenshotTest {
         else compose.onRoot().captureRoboImage("build/outputs/roborazzi/evie_$name.png")
     }
 
-    @Test fun boot() {
-        Palette.light = false
-        compose.mainClock.autoAdvance = false
-        compose.setContent {
-            EvieTheme {
-                com.adishura.design.CoreBoot(
-                    "EVIE", listOf("LOADING VOICE" to true, "READING POWER LEVEL" to true, "ESTABLISHING CONNECTION" to false),
-                    evieBootTint(), finished = false, onFinished = {},
-                )
-            }
-        }
-        compose.mainClock.advanceTimeBy(1400)
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/evie_boot.png")
-    }
-
     @Test fun off() = shot("off", PhoneMicState())
     @Test fun searching() = shot("searching", PhoneMicState(running = true, level = -62f, suppressor = true, battery = 47))
     @Test fun linked() = shot("linked", linked)

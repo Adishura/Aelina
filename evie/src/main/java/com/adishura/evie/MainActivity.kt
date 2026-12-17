@@ -6,11 +6,6 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import com.adishura.design.CoreBoot
-import androidx.compose.ui.Modifier
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.Box
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,9 +16,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adishura.design.Palette
-
-/** Evie waits this long for the panel on the loading screen before showing her own screen. */
-private const val CONNECT_WAIT_MS = 4_000L
 
 /** Evie: this phone is Aelina's wireless mic and remote. */
 class MainActivity : ComponentActivity() {
@@ -54,12 +46,7 @@ class MainActivity : ComponentActivity() {
                 WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = Palette.light
                 WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = Palette.light
             }
-            // The Core logo loading screen, once per start of the app.
-            var booting by rememberSaveable { mutableStateOf(true) }
-            var waited by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit) { kotlinx.coroutines.delay(CONNECT_WAIT_MS); waited = true }
             EvieTheme {
-              Box(Modifier.fillMaxSize()) {
                 PhoneMicScreen(
                     s,
                     onStart = ::start,
@@ -76,24 +63,10 @@ class MainActivity : ComponentActivity() {
                         settings.earOnly = it.earOnly
                     },
                     onPower = {
-                        PhoneMicService.stop(this@MainActivity)
+                        PhoneMicService.stop(this)
                         finishAndRemoveTask()
                     },
                 )
-                if (booting) {
-                    val steps = listOf(
-                        "LOADING VOICE" to (s.voiceReady || (!s.running && waited)),
-                        "READING POWER LEVEL" to (s.battery >= 0 || (!s.running && waited)),
-                        "ESTABLISHING CONNECTION" to (s.panel != null),
-                    )
-                    CoreBoot(
-                        title = "EVIE", steps = steps, tint = evieBootTint(),
-                        // Not linked within a few seconds: carry on, Evie keeps searching on her screen.
-                        finished = steps.take(2).all { it.second } && (steps[2].second || waited),
-                        onFinished = { booting = false },
-                    )
-                }
-              }
             }
         }
         if (savedInstanceState == null && !PhoneMicService.state.value.running) start()
