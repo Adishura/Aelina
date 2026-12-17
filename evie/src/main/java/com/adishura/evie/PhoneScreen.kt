@@ -70,7 +70,6 @@ import com.adishura.design.Palette
 import com.adishura.design.Reading
 import com.adishura.design.AelinaTheme
 import com.adishura.design.CoreMark
-import com.adishura.design.BootTint
 import com.adishura.design.CoreTint
 import com.adishura.design.backdrop
 import com.adishura.design.corners
@@ -274,9 +273,6 @@ private fun DrawScope.slidersGlyph(c: Color, w: Float) {
         drawCircle(c, s * 0.09f, Offset(s * knob, s * y), style = Stroke(w))
     }
 }
-
-/** Evie's loading screen colours: purple ring, violet inner ring, white core. */
-fun evieBootTint() = BootTint(ring = Purple, inner = Violet, dot = Color.White, track = if (Palette.light) Color(0xFFDCD3EA) else Color(0xFF30283E))
 
 /**
  * Aelina's theme in Evie's colours: dialogs, switches, chips and text fields in purple instead of
