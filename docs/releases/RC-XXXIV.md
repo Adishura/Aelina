@@ -19,6 +19,7 @@
 ## RC XXXIV · Vanessa
 
 **Added**
+- Loading screen for Aelina and Evie: glowing points swirl in and assemble into the Core logo while the outer rings spin; when loading is done the logo turns solid, the rings lock with a soft flash, and the Core screen fades in. An M3 progress bar underneath follows the real steps (hearing, voice, protocols, cloud sync for Aelina; voice, power level, connection for Evie). Gold for Aelina, purple for Evie. Drawn live, no images.
 - Cloud protocols, from the experimental branch: Aelina reads her protocols from `protocols.json` on GitHub (the `protocols` branch of this repo), so a protocol added on a phone reaches the panel with no APK. They are marked CLOUD on the Protocols screen, kept on the panel for use offline, and changed on GitHub.
 - Always up to date: Aelina syncs at start-up, quietly every 10 minutes while she runs, and when you come back to her (from a simulation, say). "Update protocols" still syncs at once and says the result.
 - A protocol needs only a code name and a link. Add `"name"` (the simulation's full name) and, with no reply of its own, Aelina says "Opening Phyto Morphix, sir."
