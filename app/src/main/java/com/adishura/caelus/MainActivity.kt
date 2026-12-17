@@ -11,6 +11,11 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +28,9 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** The loading screen never stays longer than this, even if a step hangs. */
+private const val BOOT_GIVE_UP_MS = 30_000L
 
 class MainActivity : ComponentActivity() {
     private val caelus: Assistant by viewModels()
@@ -122,7 +130,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val s by caelus.state.collectAsStateWithLifecycle()
+            // The Core logo loading screen, once per start of the app.
+            var booting by rememberSaveable { mutableStateOf(true) }
+            var gaveUp by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { kotlinx.coroutines.delay(BOOT_GIVE_UP_MS); gaveUp = true }
             AelinaTheme {
+              Box(Modifier.fillMaxSize()) {
                 BackHandler(enabled = tab != Tab.Core) { tab = Tab.Core }
                 Shell(
                     s, tab, onTab = { tab = it },
@@ -154,7 +167,7 @@ class MainActivity : ComponentActivity() {
                             onTeach = ::teach,
                             onCancelTeach = caelus::cancelTeach,
                             onAddress = caelus::setAddress,
-                            onGauntlet = { Gauntlet.openSettings(this) },
+                            onGauntlet = { Gauntlet.openSettings(this@MainActivity) },
                             onGate = caelus::setGate,
                             onEvieAuto = caelus::setEvieAuto,
                             onDeepThink = caelus::setDeepThink,
@@ -172,6 +185,15 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+                if (booting) {
+                    val steps = bootSteps(s)
+                    CoreBoot(
+                        title = "AELINA", steps = steps, tint = aelinaBootTint(),
+                        finished = steps.all { it.second } || s.mode == Mode.Broken || gaveUp,
+                        onFinished = { booting = false },
+                    )
+                }
+              }
             }
         }
     }

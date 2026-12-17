@@ -76,6 +76,11 @@
 | RC II | Herald | 12 Dec 2026 | Startup speech, chat reply, three launch lines |
 | RC I | Ignition | 12 Dec 2026 | Caelus: wake word and time-of-day greetings |
 
+## Unreleased
+
+**Added**
+- Loading screen for Aelina and Evie: glowing points swirl in and assemble into the Core logo while the outer rings spin; when loading is done the logo turns solid, the rings lock with a soft flash, and the Core screen fades in. An M3 progress bar underneath follows the real steps (hearing, voice, protocols, cloud sync for Aelina; voice, power level, connection for Evie). Gold for Aelina, purple for Evie. Drawn live, no images.
+
 ## RC XXXIV · Vanessa
 
 *16 December 2026*
