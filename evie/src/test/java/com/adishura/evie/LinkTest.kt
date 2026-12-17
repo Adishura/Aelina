@@ -26,5 +26,27 @@ class LinkTest {
         assertFalse(Link.startsWith(msg, 2, Link.BEACON))
     }
 
+    @Test fun keepAliveCarriesTheName() {
+        val msg = Link.named(Link.ALIVE, Link.VERONICA)
+        assertTrue(Link.startsWith(msg, msg.size, Link.ALIVE))
+        assertEquals("Veronica", Link.nameIn(msg, msg.size, Link.ALIVE))
+    }
+
+    @Test fun bareKeepAliveHasNoName() = assertEquals(null, Link.nameIn(Link.ALIVE, Link.ALIVE.size, Link.ALIVE))
+
+    @Test fun namesAreCleanedAndShort() {
+        val msg = Link.ALIVE + "Ve<r>on\nica!!\u0000 Mark II Extra Long".toByteArray()
+        assertEquals("Veronica Mark II", Link.nameIn(msg, msg.size, Link.ALIVE))
+        val junk = Link.ALIVE + "!!!".toByteArray()
+        assertEquals(null, Link.nameIn(junk, junk.size, Link.ALIVE))
+    }
+
+    @Test fun busyIsItsOwnPacket() {
+        val msg = Link.named(Link.BUSY, Link.EVIE)
+        assertFalse(Link.startsWith(msg, msg.size, Link.BEACON))
+        assertFalse(Link.startsWith(msg, msg.size, Link.ALIVE))
+        assertEquals("Evie", Link.nameIn(msg, msg.size, Link.BUSY))
+    }
+
     @Test fun silenceIsSilent() = assertEquals(Level.SILENT, Level.dbfs(ShortArray(320), 320))
 }

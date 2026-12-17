@@ -51,6 +51,8 @@ data class PhoneMicState(
     val charging: Boolean = false,
     /** Evie is speaking a line. */
     val speaking: Boolean = false,
+    /** The panel is connected to another remote (its name, such as "Veronica"); Evie waits. */
+    val busyWith: String? = null,
 )
 
 /**
@@ -108,6 +110,9 @@ class PhoneMicService : Service() {
         @Volatile private var panel: InetAddress? = null
         @Volatile private var listeningAt = 0L
         @Volatile private var beaconAt = 0L
+        @Volatile private var busyAt = 0L
+        /** The other remote the panel is using, or null. */
+        @Volatile private var busyWith: String? = null
         private val voice = EvieVoice(context)
         private val settings = EvieSettings(context)
         /** Warnings already given since the phone last charged (see [Lines.WARN_AT]). */
@@ -187,8 +192,17 @@ class PhoneMicService : Service() {
                 } catch (_: Exception) {
                     if (!running) break else continue
                 }
+                if (Link.startsWith(buf, packet.length, Link.BUSY)) {
+                    busy(Link.nameIn(buf, packet.length, Link.BUSY) ?: "another remote")
+                    continue
+                }
                 if (!Link.startsWith(buf, packet.length, Link.BEACON)) { lostCheck(); continue }
                 beaconAt = System.currentTimeMillis()
+                // The panel answers each keep-alive with BUSY while another remote is in use; silence means it is free.
+                if (busyWith != null && beaconAt - busyAt > BUSY_MS) {
+                    busyWith = null
+                    _state.update { it.copy(busyWith = null) }
+                }
                 if (panel != packet.address) {
                     val first = panel == null
                     panel = packet.address
@@ -199,11 +213,22 @@ class PhoneMicService : Service() {
             }
         }
 
+        /** The panel is using another remote: Evie says so once, then waits quietly. */
+        private fun busy(name: String) {
+            busyAt = System.currentTimeMillis()
+            if (busyWith == name) return
+            val first = busyWith == null
+            busyWith = name
+            _state.update { it.copy(busyWith = name) }
+            if (first) voice.say(Lines.busy(name, settings.you))
+        }
+
         /** No announcement from the panel for a while: the connection is lost. */
         private fun lostCheck() {
             if (panel != null && System.currentTimeMillis() - beaconAt > LOST_MS) {
                 panel = null
-                _state.update { it.copy(panel = null, sending = false) }
+                busyWith = null
+                _state.update { it.copy(panel = null, sending = false, busyWith = null) }
                 voice.setListening(false)
                 voice.say(Lines.lost(settings.you))
             }
@@ -229,6 +254,7 @@ class PhoneMicService : Service() {
             val block = ShortArray(Link.BLOCK)
             val packet = ByteBuffer.allocate(Link.AUDIO.size + Link.BLOCK * 2).order(ByteOrder.LITTLE_ENDIAN)
             var aliveAt = 0L
+            val alive = Link.named(Link.ALIVE, Link.EVIE)
             var shownAt = 0L
             var loudest = Level.SILENT
             try {
@@ -238,7 +264,8 @@ class PhoneMicService : Service() {
                     if (n <= 0) continue
                     val now = System.currentTimeMillis()
                     val to = panel
-                    val sending = to != null && now - listeningAt < LISTENING_MS
+                    // While the panel uses another remote, its "listening" is for that remote, not Evie.
+                    val sending = to != null && busyWith == null && now - listeningAt < LISTENING_MS
                     // Evie falls silent the moment the panel listens, so her voice never reaches it.
                     if (sending != wasSending) { wasSending = sending; voice.setListening(sending) }
                     if (sending && to != null) {
@@ -249,7 +276,7 @@ class PhoneMicService : Service() {
                     }
                     if (to != null && now - aliveAt > 1000) {
                         aliveAt = now
-                        send(Link.ALIVE, Link.ALIVE.size, to)
+                        send(alive, alive.size, to)
                     }
                     loudest = maxOf(loudest, Level.dbfs(block, n))
                     if (now - shownAt > 100) {
@@ -270,6 +297,7 @@ class PhoneMicService : Service() {
 
         fun command(cmd: Link.Cmd) {
             val to = panel ?: return
+            if (busyWith != null) return
             val msg = Link.COMMAND + byteArrayOf(cmd.ordinal.toByte())
             // Sent three times: a lost button press would be confusing.
             Thread({ repeat(3) { send(msg, msg.size, to); Thread.sleep(30) } }, "evie-cmd").start()
@@ -288,6 +316,8 @@ class PhoneMicService : Service() {
         private const val LOST_MS = 5000L
         /** The panel counts as listening for this long after its last announcement saying so. */
         private const val LISTENING_MS = 700L
+        /** No BUSY from the panel for this long (it answers every keep-alive): the other remote has gone. */
+        private const val BUSY_MS = 2500L
 
         @Volatile private var engine: Engine? = null
         private val _state = MutableStateFlow(PhoneMicState())

@@ -419,8 +419,8 @@ private fun SettingsDialog(
                     Note(
                         when {
                             !state.evieAuto -> "Aelina always listens through the panel's own microphone."
-                            state.phoneConnected -> "Evie is connected: Aelina listens through Evie. If Evie leaves, she switches back to the panel's microphone."
-                            else -> "Aelina listens through the panel's microphone, and switches to Evie by herself when Evie connects on the same Wi-Fi."
+                            state.phoneConnected -> "${state.remoteName} is connected: Aelina listens through ${state.remoteName}. If it leaves, she switches back to the panel's microphone. One remote at a time."
+                            else -> "Aelina listens through the panel's microphone, and switches to Evie or Veronica by herself when one connects on the same Wi-Fi or the panel's hotspot. One at a time."
                         },
                     )
                 }

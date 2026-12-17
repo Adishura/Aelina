@@ -15,15 +15,49 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 
 /**
- * Panel side: announces the panel, receives the phone's audio and buttons.
+ * Which remote the panel is connected to. The first remote heard is taken; any other is refused
+ * until the first has been silent for [holdMs]. The remote counts as connected once its name has
+ * arrived (its keep-alive), so the panel never announces the wrong name.
+ */
+internal class Gate(private val holdMs: Long) {
+    private var owner: InetAddress? = null
+    private var ownerName: String? = null
+    private var seenAt = 0L
+
+    /** A packet from [from] at [now]; [name] if it was a keep-alive. True if it may be used. */
+    @Synchronized fun admit(from: InetAddress, now: Long, name: String?): Boolean {
+        val free = owner == null || now - seenAt >= holdMs
+        if (!free && from != owner) return false
+        if (from != owner) { owner = from; ownerName = null }
+        if (name != null) ownerName = name
+        seenAt = now
+        return true
+    }
+
+    /** The connected remote's address, or null. */
+    @Synchronized fun address(now: Long): InetAddress? = if (owner != null && now - seenAt < holdMs) owner else null
+
+    /** The connected remote's name, or null while none is connected or its name has not arrived yet. */
+    @Synchronized fun name(now: Long): String? = if (address(now) != null) ownerName else null
+}
+
+/**
+ * Panel side: announces the panel, receives the remote's audio and buttons.
  * [source] feeds the audio to [Mic] in place of the panel's own microphone.
  */
 class PanelLink {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var running = true
     @Volatile private var listening = false
-    @Volatile private var lastHeardAt = 0L
-    @Volatile private var phone: InetAddress? = null
+    private val gate = Gate(CONNECTED_MS)
+    // Remotes refused while another is connected (receive thread only): when each was last heard,
+    // when it was last told BUSY, and whether Aelina has already said so.
+    private val heardAt = HashMap<InetAddress, Long>()
+    private val toldAt = HashMap<InetAddress, Long>()
+    private val announced = HashSet<InetAddress>()
+    private val _refused = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    /** A second remote tried to connect while one is in use; its name. Once per attempt. */
+    val refused: SharedFlow<String> = _refused
     private val queue = ArrayBlockingQueue<ShortArray>(QUEUE)
     private val socket = DatagramSocket(null).apply {
         reuseAddress = true
@@ -35,8 +69,11 @@ class PanelLink {
     /** Buttons pressed on the phone. */
     val commands: SharedFlow<Link.Cmd> = _commands
 
-    /** A phone has been heard from in the last few seconds. */
-    val connected get() = System.currentTimeMillis() - lastHeardAt < CONNECTED_MS
+    /** A remote is connected and has said its name. */
+    val connected get() = gate.name(System.currentTimeMillis()) != null
+
+    /** The connected remote: "Evie" or "Veronica", or null. */
+    val device: String? get() = gate.name(System.currentTimeMillis())
 
     init {
         Thread(::receive, "aelina-link-rx").start()
@@ -56,8 +93,11 @@ class PanelLink {
                 if (!running) break else continue
             }
             val n = packet.length
-            lastHeardAt = System.currentTimeMillis()
-            phone = packet.address
+            val from = packet.address ?: continue
+            val now = System.currentTimeMillis()
+            val name = if (Link.startsWith(buf, n, Link.ALIVE)) Link.nameIn(buf, n, Link.ALIVE) ?: Link.EVIE else null
+            if (!gate.admit(from, now, name)) { refuse(from, now, name); continue }
+            if (heardAt.remove(from) != null) { toldAt.remove(from); announced.remove(from) }
             when {
                 Link.startsWith(buf, n, Link.AUDIO) -> if (listening) {
                     val samples = (n - Link.AUDIO.size) / 2
@@ -75,10 +115,27 @@ class PanelLink {
         }
     }
 
+    /**
+     * A second remote while one is in use: told so at most once a second, and Aelina says so once
+     * per attempt (a remote silent for half a minute is forgotten, so trying again later counts anew).
+     */
+    private fun refuse(from: InetAddress, now: Long, name: String?) {
+        heardAt.entries.removeAll { (addr, at) ->
+            (now - at > REFUSED_MS).also { if (it) { toldAt.remove(addr); announced.remove(addr) } }
+        }
+        heardAt[from] = now
+        if (name != null && announced.add(from)) main.post { _refused.tryEmit(name) }
+        if (now - (toldAt[from] ?: 0L) >= 1000) {
+            toldAt[from] = now
+            val inUse = gate.name(now) ?: Link.EVIE
+            runCatching { val m = Link.named(Link.BUSY, inUse); socket.send(DatagramPacket(m, m.size, from, Link.BEACON_PORT)) }
+        }
+    }
+
     private fun announce() {
         while (running) {
             val msg = Link.BEACON + byteArrayOf(if (listening) 1 else 0)
-            val targets = Link.broadcasts() + listOfNotNull(phone)
+            val targets = Link.broadcasts() + listOfNotNull(gate.address(System.currentTimeMillis()))
             for (to in targets) runCatching { socket.send(DatagramPacket(msg, msg.size, to, Link.BEACON_PORT)) }
             try { Thread.sleep(if (listening) 150 else 500) } catch (_: InterruptedException) { }
         }
@@ -130,5 +187,7 @@ class PanelLink {
         /** Half a second of audio. */
         const val QUEUE = 25
         const val CONNECTED_MS = 3500L
+        /** A refused remote silent this long is forgotten; trying again is a new attempt. */
+        const val REFUSED_MS = 30_000L
     }
 }

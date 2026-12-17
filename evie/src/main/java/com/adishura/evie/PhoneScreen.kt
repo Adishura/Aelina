@@ -104,12 +104,14 @@ private enum class Phase(val label: String, val line: String) {
     Off("OFF", "Evie is off. Tap the core to start."),
     Searching("SEARCHING", "Looking for Aelina's panel on this Wi-Fi…"),
     Linked("LINKED", "Linked to the panel. Tap the core to listen."),
+    Busy("BUSY", "Aelina is using another remote. Evie connects when it is free."),
     Listening("LISTENING", "Aelina is listening. Speak now."),
 }
 
 private fun phase(s: PhoneMicState) = when {
     !s.running -> Phase.Off
     s.sending -> Phase.Listening
+    s.panel != null && s.busyWith != null -> Phase.Busy
     s.panel != null -> Phase.Linked
     else -> Phase.Searching
 }
@@ -231,7 +233,11 @@ private fun Caption(state: PhoneMicState, p: Phase, cool: Float, onStop: () -> U
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            if (state.error.isNotBlank()) state.error else p.line,
+            when {
+                state.error.isNotBlank() -> state.error
+                p == Phase.Busy -> "Aelina is connected to ${state.busyWith}. Evie connects when it is free."
+                else -> p.line
+            },
             color = if (state.error.isNotBlank()) Ember else lerp(Pale, ListenPale, cool),
             fontSize = 18.sp, fontWeight = Reading, textAlign = TextAlign.Center, lineHeight = 26.sp,
         )
@@ -239,6 +245,7 @@ private fun Caption(state: PhoneMicState, p: Phase, cool: Float, onStop: () -> U
         Text(
             when (p) {
                 Phase.Off, Phase.Searching -> "Same Wi-Fi as the panel. Aelina switches to Evie's mic by herself."
+                Phase.Busy -> "One remote at a time: Evie or Veronica."
                 else -> "Tap the core · hold to converse"
             } + if (state.running) "\nNoise suppression " + if (state.suppressor) "on" else "not on this phone" else "",
             color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center, lineHeight = 18.sp,

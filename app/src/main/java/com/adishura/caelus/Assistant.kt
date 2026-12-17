@@ -125,6 +125,8 @@ data class CaelusState(
     val evieAuto: Boolean = false,
     /** A phone mic is on the network and has been heard from recently. */
     val phoneConnected: Boolean = false,
+    /** The connected remote, "Evie" or "Veronica", while [phoneConnected]. */
+    val remoteName: String = "Evie",
     /** Cloud protocols: the GitHub repo they come from (blank: off), how many there are, and the last sync result. */
     val cloudRepo: String = "",
     val cloudCount: Int = 0,
@@ -249,26 +251,39 @@ class Assistant(app: Application) : AndroidViewModel(app) {
         link = l
         linkJob = viewModelScope.launch {
             launch { l.commands.collect { _remote.emit(it) } }
+            launch { l.refused.collect { refusedRemote(it) } }
             while (true) {
-                val now = l.connected
-                val was = _state.value.phoneConnected
-                _state.update { it.copy(phoneConnected = now) }
-                if (now != was) evieChanged(now)
+                val name = l.device
+                val s = _state.value
+                val was = if (s.phoneConnected) s.remoteName else null
+                if (name != was) {
+                    _state.update { it.copy(phoneConnected = name != null, remoteName = name ?: it.remoteName) }
+                    // A remote that leaves and another that joins in the same second: both are said.
+                    if (was != null) evieChanged(false, was)
+                    if (name != null) evieChanged(true, name)
+                }
                 delay(1000)
             }
         }
     }
 
     /**
-     * Evie connected or left: the microphone switches by itself, and Aelina says so when she is
-     * free to (not during start-up, and never over a reply or while listening).
+     * A remote (Evie or Veronica) connected or left: the microphone switches by itself, and Aelina
+     * says so when she is free to (not during start-up, and never over a reply or while listening).
      */
-    private fun evieChanged(connected: Boolean) {
+    private fun evieChanged(connected: Boolean, name: String) {
         val s = _state.value
-        // Evie left while Aelina was listening through her: stop, so the next listen uses the panel's mic.
+        // The remote left while Aelina was listening through it: stop, so the next listen uses the panel's mic.
         if (!connected && (s.mode == Mode.Listening || s.mode == Mode.Teaching)) stopAll()
         if (!s.operational || _state.value.mode != Mode.Idle) return
-        say(if (connected) "Evie connected, $you. I'm listening through Evie." else "Evie disconnected, $you. Back to the panel microphone.")
+        say(remoteLine(connected, name, you))
+    }
+
+    /** A second remote tried to connect while one is in use: only one at a time. */
+    private fun refusedRemote(name: String) {
+        val s = _state.value
+        if (!s.operational || s.mode != Mode.Idle || !s.phoneConnected) return
+        say(busyLine(s.remoteName, name, you))
     }
 
     /** Aelina listens through Evie now: Auto is on and Evie is connected. */
@@ -1297,3 +1312,13 @@ class Assistant(app: Application) : AndroidViewModel(app) {
 
 /** Figures for the Data & storage screen. [freeBytes] is -1 when the panel did not report it. */
 data class StorageInfo(val voiceFiles: Int = 0, val voiceBytes: Long = 0, val freeBytes: Long = -1)
+
+/** What Aelina says when a remote (Evie or Veronica) connects or leaves. */
+internal fun remoteLine(connected: Boolean, name: String, you: String) =
+    if (connected) "$name connected, $you. I'm listening through $name."
+    else "$name disconnected, $you. Back to the panel microphone."
+
+/** What Aelina says when [other] tries to connect while [inUse] is connected. */
+internal fun busyLine(inUse: String, other: String, you: String) =
+    if (inUse == other) "Another $other is trying to connect, $you. $inUse is already connected."
+    else "$inUse is already connected, $you. Disconnect $inUse to use $other."

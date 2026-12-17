@@ -268,7 +268,7 @@ private fun SystemsPanel(state: CaelusState, modifier: Modifier) {
         Readout("HEARING", if (state.mode == Mode.Starting) "LOADING" else if (state.mode == Mode.Broken) "FAULT" else "ONLINE", state.mode != Mode.Starting)
         Readout("VOICE", when { state.voiceReady -> "JENNY (DIOCO)"; state.textOnly -> "TEXT ONLY"; else -> "LOADING" }, state.voiceReady)
         Readout("KNOWLEDGE", knowledgeLabel(state.knowledge) + if (state.knowledge == Knowledge.Online && state.brainBackend.isNotBlank()) "  ·  ${state.brainBackend}" else "", state.knowledge == Knowledge.Online)
-        Readout("MIC", if (state.evieAuto && state.phoneConnected) "EVIE · LINKED" else "PANEL", true)
+        Readout("MIC", if (state.evieAuto && state.phoneConnected) "${state.remoteName.uppercase()} · LINKED" else "PANEL", true)
         Readout("GAUNTLET", if (state.gauntletOn) "ON" else "OFF", state.gauntletOn)
         if (state.gate > 0) Readout("NOISE GATE", Mic.GATE_NAMES[state.gate], true)
     }

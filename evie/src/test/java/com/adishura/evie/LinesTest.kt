@@ -13,6 +13,9 @@ class LinesTest {
         assertEquals("Good evening, sir. Working late, I see.", Lines.greeting(3, "sir"))
     }
 
+    @Test fun busyNamesTheOtherRemote() =
+        assertEquals("Aelina is connected to Veronica, sir. I'll wait until Veronica disconnects.", Lines.busy("Veronica", "sir"))
+
     @Test fun powerLevel() {
         assertEquals("Power level is 82 percent.", Lines.power(82, false))
         assertEquals("Power level is 82 percent, and charging.", Lines.power(82, true))

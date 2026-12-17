@@ -132,6 +132,7 @@ object Lines {
     fun connecting(you: String) = "Initiating and establishing connection, $you."
     fun established(you: String) = "Connection established, $you. Aelina is online."
     fun lost(you: String) = "Connection lost, $you."
+    fun busy(other: String, you: String) = "Aelina is connected to $other, $you. I'll wait until $other disconnects."
 
     fun lowPower(percent: Int, you: String) =
         if (percent <= 10) "Power at $percent percent, $you. Please charge me soon." else "Power at $percent percent, $you."

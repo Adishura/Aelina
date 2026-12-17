@@ -38,5 +38,6 @@ class EvieScreenshotTest {
     @Test fun speaking() = shot("speaking", linked.copy(speaking = true, charging = false, battery = 64))
     @Test fun settings() = shot("settings", linked, settings = true)
     @Test fun settingsLight() = shot("settings_light", linked, light = true, settings = true)
+    @Test fun busy() = shot("busy", linked.copy(busyWith = "Veronica"))
     @Test fun listeningLight() = shot("listening_light", linked.copy(sending = true, level = -26f), light = true)
 }
