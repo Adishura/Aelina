@@ -55,9 +55,9 @@ Your voice → Evie (phone) → Wi-Fi → Aelina (panel) → simulation opens, A
 
 ## Screenshots
 
-<p align="center"><img src="assets/concept/aelina.webp" alt="Aelina on the smart panel" width="100%"><br><sub><b>Aelina</b> · on the smart panel (concept art)</sub></p>
+<p align="center"><img src="assets/concept/aelina.webp" alt="Aelina on the smart panel" width="100%"><br><sub><b>AELINA MRC-I</b> · on the smart panel (concept art)</sub></p>
 
-<p align="center"><img src="assets/concept/evie.webp" alt="Evie on a phone" width="40%"><br><sub><b>Evie</b> · on the phone (concept art)</sub></p>
+<p align="center"><img src="assets/concept/evie.webp" alt="Evie on a phone" width="40%"><br><sub><b>EVIE MRC-I</b> · on the phone (concept art)</sub></p>
 
 <table>
   <tr>
@@ -154,8 +154,8 @@ The phone's screen can be off; Evie keeps working until you stop her (a notifica
 ## Gauntlet Mk II
 
 <p align="center">
-  <img src="assets/concept/veronica_marc2.webp" alt="Veronica MARC II gauntlet worn on the forearm" width="100%"><br>
-  <sub><b>Veronica MARC II</b> · Hypothetical concept generated image for hands-on Aelina experience</sub>
+  <img src="assets/concept/veronica_mrc1.webp" alt="VERONICA MRC-I gauntlet worn on the forearm" width="100%"><br>
+  <sub><b>VERONICA MRC-I</b> · Hypothetical concept generated image for hands-on Aelina experience</sub>
 </p>
 
 **What it is:** a wrist controller with three buttons, worn on the forearm. It connects to the panel by Bluetooth, the way a wireless keyboard does, so you can open Aelina, make her listen or stop her from anywhere in the room.
