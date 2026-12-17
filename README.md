@@ -154,7 +154,8 @@ The phone's screen can be off; Evie keeps working until you stop her (a notifica
 ## Gauntlet Mk II
 
 <p align="center">
-  <img src="assets/gauntlet_render.jpg" alt="Aelina Gauntlet Mk II, labelled concept render" width="100%">
+  <img src="assets/concept/ichtyor_marc1.webp" alt="Ichtyor MARC 1 gauntlet worn on the forearm" width="100%"><br>
+  <sub><b>Ichtyor MARC 1</b> · Hypothetical concept generated image for hands-on Aelina experience</sub>
 </p>
 
 **What it is:** a wrist controller with three buttons, worn on the forearm. It connects to the panel by Bluetooth, the way a wireless keyboard does, so you can open Aelina, make her listen or stop her from anywhere in the room.
