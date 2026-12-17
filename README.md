@@ -31,26 +31,31 @@
 
 Aelina is an offline voice assistant for Android smart panels and phones. Say a phrase and she answers in her own voice, opens a teaching simulation, or both. Ask a question and a small language model on the panel answers in two or three spoken sentences. No internet, no account and no cloud service.
 
-She greets you by the time of day, understands made-up names through sound-alike matching and a "Teach my voice" button, and reads aloud anything you type in a calm British voice. You can control her from anywhere in the room with your phone ([Evie](#evie)) or a wrist controller ([Gauntlet](#gauntlet-mk-ii)).
+She greets you by the time of day, understands made-up names through sound-alike matching and a "Teach my voice" button, and reads aloud anything you type in a calm British voice. You can control her from anywhere in the room with your phone ([Evie](#evie)) or a wrist gauntlet ([Veronica](#gauntlet-mk-ii)).
 
 ## How it works
 
-**Aelina** is the app on the classroom smart panel. She is the brain: she hears you, opens your simulations, answers questions and speaks in her own voice. Everything runs on the panel, offline.
+Aelina comes in three parts. Only the first one is needed.
 
-**Evie** is a small app for your phone. She turns the phone into Aelina's wireless mic and remote. Clip a wired mic near your collar and Aelina hears you clearly from anywhere in the room, even over a noisy class. Evie also tells you, in Aelina's voice, when she is connected and how much battery is left.
+| | Aelina | Evie | Veronica |
+|:--|:--|:--|:--|
+| What it is | App on the smart panel | App on your phone | Gauntlet on your wrist |
+| Its job | The brain: hears, opens, answers, speaks | Your wireless mic and remote | Buttons: open, listen, stop |
+| Talks to Aelina by | — | Wi-Fi | Bluetooth |
+| Needed | Yes | Optional | Optional |
 
-You need Aelina. Evie is optional: it gives Aelina a far better mic than the panel's own.
+<p align="center"><img src="assets/how_it_works.webp" alt="How the signal travels from Veronica and Evie to Aelina" width="100%"><br><sub><b>How the signal travels</b> · from your hand and your voice to the panel</sub></p>
 
-| | Aelina | Evie |
-|:--|:--|:--|
-| Runs on | Smart panel | Phone |
-| Job | Hears, opens, answers, speaks | Mic and remote |
-| Needed | Yes | Optional |
+**In plain words**
 
-**How they talk:** Evie and Aelina must be on the same Wi-Fi. Aelina announces herself on the network; Evie finds her and shows LINKED. Aelina then turns off her own mic and listens through Evie; if Evie leaves, she switches back to her own mic by herself. When you tap Evie's core, Aelina starts listening and Evie sends your voice to her. Aelina does the rest. Nothing leaves the classroom network.
+- **Aelina** does all the thinking. She runs on the panel, offline: she hears you, opens your simulations, answers questions and speaks in her own voice.
+- **Evie** carries your **voice**. Clip a wired mic near your collar and Aelina hears you clearly from anywhere in the room, even over a noisy class.
+- **Veronica** carries your **button presses**. Press a button on your wrist and Aelina opens, listens or stops, like a wireless keyboard.
+
+**How they connect:** Evie and Aelina join the same Wi-Fi (or the panel joins the phone's hotspot). Evie finds Aelina by herself and shows LINKED; Aelina then listens through Evie instead of her own mic, and switches back if Evie leaves. Veronica is paired once in the panel's Bluetooth settings. Nothing leaves the classroom.
 
 ```
-Your voice → Evie (phone) → Wi-Fi → Aelina (panel) → simulation opens, Aelina replies
+Press or tap → Aelina listens → you speak → Evie sends your voice → simulation opens, Aelina replies
 ```
 
 ## Screenshots
@@ -74,6 +79,8 @@ Your voice → Evie (phone) → Wi-Fi → Aelina (panel) → simulation opens, A
 </table>
 
 ## Features
+
+Everything Aelina can do, in one table: what it does and where to find it.
 
 | Feature | What it does | How to use |
 |:--|:--|:--|
@@ -99,13 +106,15 @@ Your voice → Evie (phone) → Wi-Fi → Aelina (panel) → simulation opens, A
 
 ## Controls
 
+Every tap, hold, key and spoken word that controls Aelina.
+
 | Control | Function |
 |:--|:--|
 | Tap the core | Aelina answers "Yes, sir?" and listens |
 | Hold the core | Conversation mode on or off |
 | "Goodbye" · "Stop" | Ends conversation mode (it also ends after 3 minutes of silence) |
 | Space · Enter · F1 · headset button | Same as tapping the core (on the Core screen) |
-| F9 · F10 · F11 · F12 (gauntlet) | Open Aelina · open and listen · stop everything · conversation mode (anywhere, with the gauntlet switched on) |
+| F9 · F10 · F11 · F12 (Veronica) | Open Aelina · open and listen · stop everything · conversation mode (anywhere, with the gauntlet switched on) |
 | "Aelina, …" | Optional: say the name before a protocol |
 | "Question" | Aelina says "Go ahead" and listens for any question (knowledge core needed) |
 | Evie: tap · hold the core, STOP | Same as tapping the core · holding the core · the gauntlet's stop key |
@@ -116,6 +125,8 @@ Your voice → Evie (phone) → Wi-Fi → Aelina (panel) → simulation opens, A
 | Back | Returns to the Core screen |
 
 ## Knowledge core setup
+
+Aelina can answer any question offline using a small AI model that you add once. This part is optional: protocols and simulations work without it.
 
 The language models are too large for the APK, so they are loaded once per device from a file (no sign-in needed). Aelina has two slots, chosen with FAST | SMART at the top of the Ask screen:
 
@@ -155,14 +166,16 @@ The phone's screen can be off; Evie keeps working until you stop her (a notifica
 
 <p align="center">
   <img src="assets/concept/veronica_mrc1.webp" alt="VERONICA MRC-I gauntlet worn on the forearm" width="100%"><br>
-  <sub><b>VERONICA MRC-I</b> · Hypothetical concept generated image for hands-on Aelina experience</sub>
+  <sub><b>VERONICA MRC-I</b> · Conceptual render · hypothetical concept generated image for hands-on Aelina experience</sub>
 </p>
 
-**What it is:** a wrist controller with three buttons, worn on the forearm. It connects to the panel by Bluetooth, the way a wireless keyboard does, so you can open Aelina, make her listen or stop her from anywhere in the room.
+**Veronica** is the gauntlet: buttons on your wrist that control Aelina from anywhere in the room.
 
-**What it is not:** a microphone. Your voice still reaches Aelina through the panel's mic or through [Evie](#evie).
+**What it is:** a wrist controller with three buttons, worn on the forearm. It connects to the panel by Bluetooth, the way a wireless keyboard does, so you can open Aelina, make her listen or stop her with one press.
 
-The picture above is concept art. The wiring sketch below is the build guide.
+**What it is not (yet):** a microphone. Your voice still reaches Aelina through the panel's mic or through [Evie](#evie).
+
+The render above shows where Veronica is heading (more buttons and a built-in mic). The wiring sketch below is the build guide for today's three-button version.
 
 <p align="center"><a href="assets/gauntlet_wiring.png"><img src="assets/gauntlet_wiring.png" alt="Gauntlet wiring sketch" width="70%"></a><br><sub><b>Wiring sketch</b> · tap to open full size</sub></p>
 
