@@ -29,41 +29,27 @@
 
 ## About
 
-Aelina is an offline voice assistant for Android smart panels and phones. Say a phrase and she answers in her own voice, opens a teaching simulation, or both. Ask a question and a small language model on the panel answers in two or three spoken sentences. No internet, no account and no cloud service.
-
-She greets you by the time of day, understands made-up names through sound-alike matching and a "Teach my voice" button, and reads aloud anything you type in a calm British voice. You can control her from anywhere in the room with your phone ([Evie](#evie)) or a wrist gauntlet ([Veronica](#gauntlet-mk-ii)).
+Aelina is an offline voice assistant for the classroom smart panel. Say a phrase and she opens a teaching simulation, answers in her own voice, or both. Ask a question and a small AI model on the panel answers in a few spoken sentences. No internet, no account, no cloud.
 
 ## How it works
 
-Aelina comes in three parts. Only the first one is needed, and you use **one remote at a time**: Evie or Veronica.
+Aelina has three parts. Only Aelina is needed; Evie and Veronica are optional remotes, used **one at a time**.
 
 | | Aelina | Evie | Veronica |
 |:--|:--|:--|:--|
 | What it is | App on the smart panel | App on your phone | Gauntlet on your wrist |
-| Its job | The brain: hears, opens, answers, speaks | Your wireless mic and remote | Your wireless mic and buttons, on the wrist |
-| Talks to Aelina by | — | Wi-Fi (panel hotspot) | Wi-Fi (panel hotspot) |
+| Its job | The brain: hears, opens, answers, speaks | Wireless mic and remote | Wireless mic and buttons |
+| Connects by | — | Panel hotspot (Wi-Fi) | Panel hotspot (Wi-Fi) |
 | Needed | Yes | Optional | Optional |
 
-<p align="center"><img src="assets/how_it_works.webp" alt="How the signal travels from Veronica and Evie to Aelina" width="100%"><br><sub><b>How the signal travels</b> · from your hand and your voice to the panel</sub></p>
-
-**In plain words**
-
-- **Aelina** does all the thinking. She runs on the panel, offline: she hears you, opens your simulations, answers questions and speaks in her own voice.
-- **Evie** carries your **voice**. Clip a wired mic near your collar and Aelina hears you clearly from anywhere in the room, even over a noisy class.
-- **Veronica** does the same from your **wrist**: a mic and buttons on a gauntlet, so your phone stays in your pocket.
-
-**How they connect**
+<p align="center"><img src="assets/how_it_works.webp" alt="How the signal travels from Veronica or Evie to Aelina" width="100%"><br><sub><b>How the signal travels</b> · from your voice to the panel</sub></p>
 
 1. Turn on the **panel's hotspot**.
-2. Switch on **Evie or Veronica**. It joins the hotspot and finds Aelina by itself.
-3. Aelina says **"Evie connected, sir"** or **"Veronica connected, sir"** and listens through it instead of her own mic.
-4. If it leaves, Aelina says so and goes back to the panel's mic.
+2. Switch on **Evie or Veronica**. It joins and finds Aelina by itself.
+3. Aelina says **"Evie connected, sir"** (or Veronica) and listens through it.
+4. Speak: the simulation opens and Aelina replies. If the remote leaves, she goes back to the panel's own mic.
 
-**One at a time:** the first remote to connect keeps control. If the other one tries to join, Aelina says "Evie is already connected, sir" and ignores it, and Evie shows **BUSY**. This keeps two mics from talking over each other. Nothing leaves the classroom.
-
-```
-Panel hotspot → Evie or Veronica connects → you speak → simulation opens, Aelina replies
-```
+**One at a time:** the first remote keeps control. If the other tries to join, Aelina says "Evie is already connected, sir" and Evie shows **BUSY**, so two mics never talk over each other.
 
 ## Screenshots
 
@@ -87,87 +73,72 @@ Panel hotspot → Evie or Veronica connects → you speak → simulation opens, 
 
 ## Features
 
-Everything Aelina can do, in one table: what it does and where to find it.
-
 | Feature | What it does | How to use |
 |:--|:--|:--|
-| Core | Greets you by the time of day, then listens for one protocol | Tap the core, or press Space, Enter or a headset button |
-| Protocols | Up to 50 phrases. Each one replies (VOX), opens a link (ACT), or replies then opens (A+V) | Protocols → + NEW: "When I say", a reply, a link |
-| Conversation mode | The mic stays on: ask follow-up questions and say protocols freely, without tapping each time | Hold the core; hold again, tap it, or say "goodbye" to end |
-| Speak | Says anything you type; keeps your last 6 lines for one-tap repeats | Speak → type → SPEAK |
-| Teach my voice | Learns how you pronounce a phrase, so made-up names are understood | In a protocol, tap Teach my voice and say the phrase |
-| Launch lines | Three spoken lines for opening a link, picked at random, never the same twice in a row | Automatic for ACT protocols |
-| Ask | Answers any question offline from the knowledge core, shown on screen and read aloud | Ask → type a question → ASK, or tap the core and say "Question" |
-| Knowledge core | Offline language model (Gemma 4 E2B recommended), loaded from a file once, switchable on and off | Ask → LOAD MODEL FILE (see Knowledge core setup) |
-| Noise gate | Ignores speech quieter than a level you choose, so classroom chatter isn't taken as a command or question. VOICE and ROOM meters under the core show where your voice and the room sit against the gate | Protocols → SETTINGS → Noise gate: Off · Low · Medium · High |
-| FAST · SMART | Two model slots: FAST (a small model such as Gemma 3 1B, quicker) and SMART (Gemma 4 E2B, better answers, deep think). Both stay loaded when the device has memory to spare after the first, so switching is instant; otherwise switching loads the other. Each answer shows its time to first words, e.g. "3.1 s · SMART · GPU" | Ask → FAST or SMART; slots in Model settings |
-| Protocols from GitHub | Add a code name and a simulation link to [`protocols.json`](https://github.com/Leonidas-Adi/Aelina/blob/protocols/protocols.json) from your phone; Aelina picks it up by herself within 10 minutes (or at once: say "update protocols") and remembers it, offline too. Marked CLOUD on the Protocols screen | Edit `protocols.json` on the `protocols` branch, in Octavia or on GitHub. [Format](docs/cloud/README.md) |
-| Backup | Export protocols, knowledge notes and address to one file; Import adds them back (same phrase updated, nothing lost). For a reinstall, a new panel or a colleague | Protocols → SETTINGS → Data → Export · Import |
-| Light and dark mode | Warm ink on paper for bright classrooms, or the gold-on-black HUD. Remembered across restarts | Hold the moon (or sun) at the top right |
-| Deep think | The knowledge core reasons before answering: more careful, a few seconds slower. Aelina says "One moment" at once; the DEPTH slider sets how long she may reason (128 tokens, quicker, to 256, more careful) | Ask → DEEP THINK ON, then DEPTH |
-| Remove or clear | Remove one protocol or clear them all. Each can be deleted for good or saved to the knowledge core, where Aelina still uses it to answer questions | Tap a protocol → Delete, or Protocols → SETTINGS → Clear all protocols |
-| Phone mic | [Evie](#evie), Aelina's small phone app, makes an Android phone with an earphone or clip-on mic her wireless mic and remote over Wi-Fi. Your voice is close to the mic, the room is far, so chatter drops away | Phone: install and open `Evie.apk`. Aelina switches to Evie's mic by herself (Microphone: Auto) |
-| Address | Aelina calls you sir, ma'am or any name; `{you}` in a reply becomes that name | Protocols → SETTINGS → Aelina calls me |
-
-**Highlights:** fully offline · own voice, no cloud · sound-alike matching · wake word "Aelina" · works with a Bluetooth remote or ESP32 keyboard
+| Core | Greets you by the time of day, then listens | Tap the core, or press Space, Enter or a headset button |
+| Protocols | Up to 50 phrases: each replies, opens a link, or both | Protocols → + NEW |
+| Protocols from GitHub | Add a code name and link to [`protocols.json`](https://github.com/Leonidas-Adi/Aelina/blob/protocols/protocols.json) from your phone; Aelina picks it up within 10 minutes and keeps it offline | Edit on GitHub, or say "update protocols". [Format](docs/cloud/README.md) |
+| Conversation mode | The mic stays on for follow-up questions and protocols | Hold the core; say "goodbye" to end |
+| Ask | Answers any question offline, on screen and aloud | Ask → type, or say "Question" |
+| Knowledge core | The offline AI model behind Ask: FAST (quick) or SMART (better, with deep think) | Ask → Model settings ([setup](#knowledge-core-setup)) |
+| Speak | Reads aloud anything you type | Speak → type → SPEAK |
+| Teach my voice | Learns how you say a phrase, so made-up names are understood | In a protocol → Teach my voice |
+| Noise gate | Ignores classroom chatter quieter than your voice | Protocols → SETTINGS → Noise gate |
+| Remote mic | Listens through Evie or Veronica when one connects, and back to the panel when it leaves | Microphone: Auto (default) |
+| Backup | Saves protocols, notes and settings to one file, for a reinstall or a colleague | Protocols → SETTINGS → Data |
+| Light and dark mode | Paper-like light, or gold-on-black | Hold the moon (or sun) |
+| Address | Aelina calls you sir, ma'am or any name | Protocols → SETTINGS → Aelina calls me |
 
 ## Controls
 
-Every tap, hold, key and spoken word that controls Aelina.
-
 | Control | Function |
 |:--|:--|
-| Tap the core | Aelina answers "Yes, sir?" and listens |
+| Tap the core | Aelina says "Yes, sir?" and listens |
 | Hold the core | Conversation mode on or off |
-| "Goodbye" · "Stop" | Ends conversation mode (it also ends after 3 minutes of silence) |
-| Space · Enter · F1 · headset button | Same as tapping the core (on the Core screen) |
-| F9 · F10 · F11 · F12 (Veronica) | Open Aelina · open and listen · stop everything · conversation mode (anywhere, with the gauntlet switched on) |
+| "Goodbye" · "Stop" | Ends conversation mode (also after 3 minutes of silence) |
+| Space · Enter · F1 · headset button | Same as tapping the core |
+| F9 · F10 · F11 · F12 (gauntlet) | Open Aelina · listen · stop everything · conversation mode |
 | "Aelina, …" | Optional: say the name before a protocol |
-| "Question" | Aelina says "Go ahead" and listens for any question (knowledge core needed) |
-| Evie: tap · hold the core, STOP | Same as tapping the core · holding the core · the gauntlet's stop key |
+| "Question" | Aelina says "Go ahead" and listens for any question |
+| Evie: tap · hold · STOP | Same as tapping · holding the core · stop |
 | RUN | Runs a protocol without speaking it |
-| Hear reply · Test | Preview a protocol while editing it |
-| Hold the moon · sun | Switches to light · dark mode (a tap only says so) |
-| Hold the power button | Stops everything and closes Aelina safely (a tap only says so) |
+| Hold the moon · sun | Light · dark mode |
+| Hold the power button | Stops everything and closes Aelina |
 | Back | Returns to the Core screen |
 
 ## Knowledge core setup
 
-Aelina can answer any question offline using a small AI model that you add once. This part is optional: protocols and simulations work without it.
-
-The language models are too large for the APK, so they are loaded once per device from a file (no sign-in needed). Aelina has two slots, chosen with FAST | SMART at the top of the Ask screen:
+Optional: protocols and simulations work without it. The AI model is too large for the APK, so you add it once from a file.
 
 | Slot | Model | Use |
 |:--|:--|:--|
 | SMART | [`gemma-4-E2B-it.litertlm`](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm) (2.5 GB) | Better answers and deep think; the default |
-| FAST | A small `.litertlm` model from [litert-community](https://huggingface.co/litert-community), such as Gemma 3 1B | Quicker answers for quick facts; weaker on "why" questions |
+| FAST | A small `.litertlm` model from [litert-community](https://huggingface.co/litert-community), such as Gemma 3 1B | Quicker, simpler answers |
 
-1. Download the model and copy it to the device.
-2. Open Aelina → Ask → Model settings → LOAD next to the slot, and pick the file. Aelina copies it in and loads it (about 20 seconds). The downloaded copy can then be deleted.
+1. Download the model and copy it to the panel.
+2. Aelina → Ask → Model settings → **LOAD** next to the slot, and pick the file (about 20 seconds). You can then delete the downloaded copy.
 
-The knowledge core runs on the GPU where the device can, and on the CPU otherwise; Model settings shows which, and why if the GPU could not run it. It needs a 64-bit ARM processor and about 2 GB of free memory per model; the second model stays loaded only if memory is left over after the first, so switching is instant on devices with room to spare. A small model can state a wrong fact confidently: treat answers as quick explanations, not a reference.
+It needs a 64-bit ARM device with about 2 GB of free memory per model, and uses the GPU where it can. A small model can be confidently wrong: treat answers as quick explanations, not a reference.
 
 ## Evie
 
-**E.V.I.E. · External Voice Input Endpoint.** Aelina's phone app: the phone becomes her wireless mic and remote. It is built and released with Aelina, carries the same version and the same design (dark and light mode, the Core logo, the holographic core) in purple. She speaks with Aelina's own voice, Jenny, fully offline.
+**E.V.I.E. · External Voice Input Endpoint.** Aelina's phone app: your phone becomes her wireless mic and remote. Same design as Aelina in purple, same voice, fully offline.
 
-| Step | Where | What to do |
-|:--|:--|:--|
-| 1 | Phone | Install `Evie.apk` from the release, open Evie and allow the microphone |
-| 2 | Panel | Nothing to set: with Microphone on Auto (the default), Aelina switches to Evie's mic when Evie connects and back to her own when Evie leaves |
-| 3 | Both | Same Wi-Fi, or the panel on the phone's hotspot. Evie shows LINKED, the panel's MIC readout EVIE · LINKED, and Aelina says "Evie connected" |
-| 4 | Phone | Tap the core to listen, hold it to converse, STOP to end. The purple core turns white while Aelina listens |
+| Step | What to do |
+|:--|:--|
+| 1 | Install `Evie.apk` from the release on your phone, open it and allow the microphone |
+| 2 | Connect the phone to the panel's hotspot (or the same Wi-Fi). Evie shows LINKED and Aelina says "Evie connected" |
+| 3 | Tap the core to listen, hold it to converse, STOP to end. The core turns white while Aelina listens |
 
 | Evie says | When |
 |:--|:--|
-| "Good morning, sir. Power level is 82 percent. Initiating and establishing connection, sir." | On start (afternoon, evening, or "Working late" after 9 pm) |
+| "Good morning, sir. Power level is 82 percent. Initiating and establishing connection, sir." | On start |
 | "Connection established, sir. Aelina is online." | The panel is found |
-| "Connection lost, sir." | No word from the panel for 5 seconds |
-| "Power at 20 percent, sir." · "Power at 10 percent, sir. Please charge me soon." | Once each, until the phone charges |
+| "Connection lost, sir." | The panel is gone for 5 seconds |
+| "Aelina is connected to Veronica, sir. I'll wait until Veronica disconnects." | Another remote is in use (Evie shows BUSY) |
+| "Power at 20 percent, sir." | Low battery (and again at 10 percent) |
 
-Evie never speaks while the panel listens, so her voice is never sent to it. The POWER readout in the core shows the battery live. The sliders button opens Voice settings: how Evie addresses you (sir, ma'am or a name), Quiet mode (no voice, for exams) and Only through earphones.
-
-The phone's screen can be off; Evie keeps working until you stop her (a notification has a Stop button). Hold the moon for light mode and the power button to stop Evie and close her. Nothing leaves the local network.
+Evie works with the screen off, never speaks while Aelina listens, and has a Quiet mode for exams (sliders button).
 
 ## Gauntlet Mk II
 
@@ -176,17 +147,12 @@ The phone's screen can be off; Evie keeps working until you stop her (a notifica
   <sub><b>VERONICA MRC-I</b> · Conceptual render · hypothetical concept generated image for hands-on Aelina experience</sub>
 </p>
 
-**Veronica** is the gauntlet: buttons on your wrist that control Aelina from anywhere in the room.
+**Veronica** is the gauntlet: Aelina's controls on your wrist.
 
-**What it is:** a wrist controller with three buttons, worn on the forearm. It connects to the panel by Bluetooth, the way a wireless keyboard does, so you can open Aelina, make her listen or stop her with one press.
+- **Today (Mk II):** three buttons, connected by Bluetooth like a wireless keyboard. Open Aelina, make her listen or stop her with one press. Your voice still goes through the panel's mic or Evie.
+- **Next (shown above):** a built-in mic on the panel's hotspot, just like Evie. Aelina is already ready for it; the firmware follows once the parts are in.
 
-**What it is not (yet):** a microphone. Your voice still reaches Aelina through the panel's mic or through [Evie](#evie).
-
-**Next version:** the render above shows Veronica on the panel's hotspot with a built-in mic, like Evie. Aelina is already ready for her: she greets Veronica by name and keeps to one remote at a time. Veronica's Wi-Fi firmware comes once the parts are in. The wiring sketch below is the build guide for today's three-button Bluetooth version.
-
-<p align="center"><a href="assets/gauntlet_wiring.png"><img src="assets/gauntlet_wiring.png" alt="Gauntlet wiring sketch" width="70%"></a><br><sub><b>Wiring sketch</b> · tap to open full size</sub></p>
-
-A full-size copy for printing is in [`docs/gauntlet`](docs/gauntlet).
+<p align="center"><a href="assets/gauntlet_wiring.png"><img src="assets/gauntlet_wiring.png" alt="Gauntlet wiring sketch" width="70%"></a><br><sub><b>Wiring sketch (Mk II)</b> · tap to open full size · print copy in <a href="docs/gauntlet">docs/gauntlet</a></sub></p>
 
 | Button | Where | GPIO (to GND) | Key | Action |
 |:--|:--|:--|:--|:--|
@@ -197,9 +163,9 @@ A full-size copy for printing is in [`docs/gauntlet`](docs/gauntlet).
 
 **Setup, once**
 
-1. **Load the code onto the ESP32:** open [`AelinaGauntlet.ino`](tools/gauntlet/AelinaGauntlet/AelinaGauntlet.ino) in the Arduino IDE and upload it (needs the library "ESP32 BLE Keyboard" by T-vK and the board package esp32 2.0.17).
-2. **Pair it:** on the panel, open Bluetooth settings and pair "Aelina Gauntlet", like any Bluetooth keyboard.
-3. **Switch it on in Aelina:** Protocols → SETTINGS → Gauntlet → **Aelina Gauntlet** on. Now the buttons work even when Aelina is closed. Aelina only reads the gauntlet's four keys, never the screen or other typing.
+1. **Load the code:** open [`AelinaGauntlet.ino`](tools/gauntlet/AelinaGauntlet/AelinaGauntlet.ino) in the Arduino IDE and upload it to the ESP32 (library "ESP32 BLE Keyboard" by T-vK, board package esp32 2.0.17).
+2. **Pair it:** in the panel's Bluetooth settings, pair "Aelina Gauntlet".
+3. **Turn it on in Aelina:** Protocols → SETTINGS → Gauntlet → **Aelina Gauntlet**. The buttons now work even when Aelina is closed.
 
 <details>
 <summary><b>Parts and wiring notes</b></summary>
