@@ -85,6 +85,7 @@ Aelina has three parts. Only Aelina is needed; Evie and Veronica are optional re
 | Teach my voice | Learns how you say a phrase, so made-up names are understood | In a protocol → Teach my voice |
 | Noise gate | Ignores classroom chatter quieter than your voice | Protocols → SETTINGS → Noise gate |
 | Remote mic | Listens through Evie or Veronica when one connects, and back to the panel when it leaves | Microphone: Auto (default) |
+| Delete | Removes one protocol, or all of them; each can be deleted for good or kept as a note Aelina still uses to answer. GitHub protocols are deleted on GitHub | Tap a protocol → Delete, or Protocols → SETTINGS → Clear all protocols |
 | Backup | Saves protocols, notes and settings to one file, for a reinstall or a colleague | Protocols → SETTINGS → Data |
 | Light and dark mode | Paper-like light, or gold-on-black | Hold the moon (or sun) |
 | Address | Aelina calls you sir, ma'am or any name | Protocols → SETTINGS → Aelina calls me |
