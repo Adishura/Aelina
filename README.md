@@ -24,7 +24,4 @@ Aelina then answers "Code name" with "Opening Simulation name, sir." and opens t
 
 ## Protocols
 
-| Say | Opens |
-|:--|:--|
-| Snappy | Prometheus Synotrix, joint simulator |
-| Groot | Phyto Morphix, plant anatomy in 3D |
+None yet. Add them to `protocols.json` with the template above.
